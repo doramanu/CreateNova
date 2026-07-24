@@ -1,0 +1,290 @@
+/* === Dark Neon Thumbnail Generator === */
+:root {
+    --neon-pink: #ff2a6d;
+    --neon-purple: #d300c5;
+    --neon-blue: #05d9e8;
+    --neon-cyan: #00f7ff;
+    --dark-bg: #0d0221;
+    --darker-bg: #070119;
+    --primary: #6d28d9;
+    --secondary: #8b5cf6;
+    --light: #f5f3ff;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background: var(--dark-bg);
+    color: white;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+}
+
+/* Navigation */
+nav {
+    background: rgba(13, 2, 33, 0.8);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--neon-purple);
+}
+
+.gradient-bg {
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+}
+
+/* Main Content */
+main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2rem;
+}
+
+/* Combined Generator Styles */
+.combined-generator {
+    background: rgba(7, 1, 25, 0.6);
+    border-radius: 12px;
+    padding: 2rem;
+    margin-top: 2rem;
+    border: 1px solid var(--neon-purple);
+    box-shadow: 0 0 20px rgba(211, 0, 197, 0.2);
+}
+
+.input-group {
+    margin-bottom: 1.5rem;
+}
+
+.input-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--neon-cyan);
+    font-weight: 500;
+}
+
+#combined-prompt {
+    width: 100%;
+    min-height: 120px;
+    padding: 1rem;
+    background: rgba(13, 2, 33, 0.7);
+    border: 2px solid var(--neon-purple);
+    border-radius: 8px;
+    color: white;
+    font-size: 1rem;
+    resize: none;
+    box-shadow: 0 0 15px rgba(211, 0, 197, 0.3);
+}
+
+#text-style {
+    width: 100%;
+    padding: 0.75rem;
+    background: rgba(13, 2, 33, 0.7);
+    border: 2px solid var(--neon-blue);
+    border-radius: 8px;
+    color: white;
+    font-size: 1rem;
+}
+
+.generate-btn {
+    background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: 50px;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    transition: all 0.3s ease;
+    box-shadow: 0 0 15px rgba(255, 42, 109, 0.4);
+}
+
+.generate-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 25px rgba(255, 42, 109, 0.6);
+}
+
+/* Results Container */
+.combined-results {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    background: rgba(7, 1, 25, 0.6);
+    border-radius: 12px;
+    padding: 2rem;
+    border: 1px solid var(--neon-blue);
+}
+
+.combined-preview img {
+    max-width: 100%;
+    border-radius: 8px;
+    border: 2px solid var(--neon-pink);
+    box-shadow: 0 0 20px rgba(255, 42, 109, 0.3);
+}
+
+.text-output {
+    color: var(--light);
+}
+
+.text-output h3 {
+    color: var(--neon-cyan);
+    font-size: 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.download-btn {
+    background: var(--neon-cyan);
+    color: var(--dark-bg);
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: 50px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 1.5rem;
+    transition: all 0.3s ease;
+}
+
+.download-btn:hover {
+    background: var(--neon-blue);
+    transform: translateY(-2px);
+}
+
+/* Loading and Error States */
+.loading-spinner {
+    border: 3px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top: 3px solid var(--neon-cyan);
+    width: 24px;
+    height: 24px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.hidden {
+    display: none;
+}
+
+.error-message {
+    color: var(--neon-pink);
+    background: rgba(255, 42, 109, 0.1);
+    padding: 1rem;
+    border-radius: 8px;
+    border-left: 4px solid var(--neon-pink);
+    margin-top: 1rem;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+    .combined-results {
+        grid-template-columns: 1fr;
+    }
+    
+    main {
+        padding: 1rem;
+    }
+}
+/* Combined Generator Styles */
+.combined-generator {
+    background: rgba(7, 1, 25, 0.6);
+    border-radius: 12px;
+    padding: 2rem;
+    margin-top: 2rem;
+    border: 1px solid var(--neon-purple);
+    box-shadow: 0 0 20px rgba(211, 0, 197, 0.2);
+  }
+  
+  .input-group {
+    margin-bottom: 1.5rem;
+  }
+  
+  .input-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--neon-cyan);
+    font-weight: 500;
+  }
+  
+  #combined-prompt {
+    width: 100%;
+    min-height: 120px;
+    padding: 1rem;
+    background: rgba(13, 2, 33, 0.7);
+    border: 2px solid var(--neon-purple);
+    border-radius: 8px;
+    color: white;
+    font-size: 1rem;
+    resize: none;
+  }
+  
+  #text-style {
+    width: 100%;
+    padding: 0.75rem;
+    background: rgba(13, 2, 33, 0.7);
+    border: 2px solid var(--neon-blue);
+    border-radius: 8px;
+    color: white;
+  }
+  
+  .generate-btn {
+    background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: 50px;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    transition: all 0.3s ease;
+  }
+  
+  .results-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-top: 2rem;
+  }
+  
+  .image-preview img {
+    max-width: 100%;
+    border-radius: 8px;
+    border: 2px solid var(--neon-pink);
+  }
+  
+  .download-btn {
+    background: var(--neon-cyan);
+    color: var(--dark-bg);
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: 50px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 1.5rem;
+  }
+  
+  .spinner {
+    border: 3px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top: 3px solid var(--neon-cyan);
+    width: 24px;
+    height: 24px;
+    animation: spin 1s linear infinite;
+  }
+  
+  .hidden {
+    display: none;
+  }
+  
+  /* Responsive adjustments */
+  @media (max-width: 768px) {
+    .results-container {
+      grid-template-columns: 1fr;
+    }
+  }
