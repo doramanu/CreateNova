@@ -281,6 +281,16 @@ test('no route lets one account read or change another account\'s data', async (
     // Files: A's upload is not served to B or to nobody.
     assert.equal((await fetch(`${srv.base}${asset.src}`, { headers: { Cookie: b.cookie } })).status, 404);
     assert.equal((await fetch(`${srv.base}${asset.src}`)).status, 404);
+    // Knowing a file's name and writing it into your own copy doesn't make the file yours.
+    const bBrief = (await b.call('POST', '/api/projects', { title: 'B brief', transcript: DEMO_TRANSCRIPT })).body.project;
+    await srv.runner.wait((await b.call('POST', `/api/projects/${bBrief.id}/generate`, {})).body.job.id);
+    let bVariant = (await b.call('GET', `/api/projects/${bBrief.id}`)).body.variants[0];
+    for (const title of [`See ${asset.src}`, `"src":"${asset.src}"`]) {
+      const saved = await b.call('PUT', `/api/variants/${bVariant.id}`, { baseVersion: bVariant.version, title });
+      assert.equal(saved.status, 200);
+      bVariant = saved.body;
+      assert.equal((await fetch(`${srv.base}${asset.src}`, { headers: { Cookie: b.cookie } })).status, 404, `title ${title} unlocked the file`);
+    }
     const own = await fetch(`${srv.base}${asset.src}`, { headers: { Cookie: a.cookie } });
     assert.equal(own.status, 200);
     assert.match(own.headers.get('cache-control'), /^private/);

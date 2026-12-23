@@ -89,6 +89,22 @@ brief to a reference would have been deleted during the upgrade.
 A test builds a real version-6 database with links and lessons, upgrades it, and checks that every row and
 link survived and still cascades.
 
+## 8. A title that could unlock someone else's image
+
+**What happened.** With accounts on, an image file is served only to its owner. A file counts as yours if
+your project uploaded it, or if one of your saved options refers to it. Generated backgrounds have no
+upload row, which is why the second rule exists. The check looked for `/assets/<file>` anywhere in an
+option's saved data, and that includes the title. So anyone who learned the name of another account's
+image could type it into a title of their own and download the image. Names are random UUIDs, so this
+needed a leaked name. It was still a hole, and the route sweep couldn't see it: every route did return 404
+until a title was edited. It was found by re-reading the riskiest new code before opening the pull
+request.
+
+**Fix.** The check now matches only a real image reference, the exact JSON `"src":"/assets/<file>"`.
+Quotes typed into a title are stored escaped, so no text can produce that sequence. The isolation test now
+writes the file name into a second account's title, both bare and dressed up as JSON. It was confirmed to
+fail before the fix.
+
 ## Patterns
 
 - **Make every check able to fail.** Break the thing on purpose once and watch the test go red.

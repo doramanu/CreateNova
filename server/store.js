@@ -627,7 +627,9 @@ export class Store {
    * background that one of their option versions uses.
    */
   ownsAssetFile(ownerId, file) {
-    const src = `/assets/${file}`;
+    // Match the image reference exactly as JSON.stringify writes it. Any quote a person types (in a title or
+    // thumbnail text) is stored escaped as \", so typed text can never produce this sequence.
+    const src = `"src":"/assets/${file}"`;
     return Boolean(this.db.prepare(`SELECT 1 FROM assets a JOIN projects p ON p.id = a.project_id WHERE a.file = ? AND p.owner_id = ?
       UNION ALL SELECT 1 FROM variant_versions vv JOIN variants v ON v.id = vv.variant_id JOIN projects p ON p.id = v.project_id
         WHERE p.owner_id = ? AND instr(vv.data, ?) > 0 LIMIT 1`).get(file, ownerId, ownerId, src));
