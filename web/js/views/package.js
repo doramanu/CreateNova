@@ -3,6 +3,7 @@ import { h, mount, toast, choose, highlight, timeAgo } from '../dom.js';
 import { renderDoc } from '../render.js';
 import { ThumbnailEditor } from '../editor.js';
 import { reviewPackage } from '/shared/review.js';
+import { SOURCE_LABEL } from './research.js';
 import { applySuggestion } from '/shared/rewrite.js';
 import { formatTimestamp } from '/shared/transcript.js';
 import { ANGLES } from '/shared/angles.js';
@@ -47,7 +48,7 @@ export async function render(ctx) {
 
   // ---------- checks ----------
   function recheck() {
-    review = reviewPackage(ready(), segments());
+    review = reviewPackage(ready(), segments(), { references: ctx.bundle.references });
     for (const v of ready()) updateCardChip(v.id);
     renderInspector();
   }
@@ -495,6 +496,9 @@ export async function render(ctx) {
           f.suggestion ? h('button', { class: 'btn small primary', type: 'button', onclick: () => applyFix(v, f) }, `Apply: ${f.suggestion.text}`) : null,
           (f.evidence || []).map(evLink)) : null))) : null,
       v.rationale ? h('div', { class: 'stack-sm' }, h('h3', null, 'Why this framing'), h('p', { class: 'muted' }, v.rationale)) : null,
+      v.references?.length ? h('div', { class: 'stack-sm' }, h('h3', null, 'Shaped by'),
+        h('p', { class: 'muted small' }, 'Reference videos linked to the brief when this version was generated. They inform structure only; every fact is checked against your transcript.'),
+        h('ul', { class: 'lineage' }, v.references.map((r) => h('li', null, h('a', { href: `#/research?ref=${r.id}` }, r.title), h('span', { class: 'faint small' }, ` · ${SOURCE_LABEL[r.source] || r.source}`))))) : null,
       h('div', { class: 'stack-sm' },
         h('h3', null, 'Evidence from the transcript'),
         shown.length
@@ -514,7 +518,7 @@ export async function render(ctx) {
     if (!selectedId) selectedId = ctx.bundle.variants.find((v) => v.version > 0)?.id || null;
     mount(headerEl, ctx.projectHeader('package'));
     renderJob();
-    review = reviewPackage(ready(), segments());
+    review = reviewPackage(ready(), segments(), { references: ctx.bundle.references });
     renderOptions();
     renderEditor();
     renderInspector();
@@ -529,7 +533,7 @@ export async function render(ctx) {
   document.addEventListener('keydown', onKey);
 
   selectedId = ctx.bundle.variants.find((v) => v.version > 0)?.id || null;
-  review = reviewPackage(ready(), segments());
+  review = reviewPackage(ready(), segments(), { references: ctx.bundle.references });
   renderJob();
   renderOptions();
   renderEditor();

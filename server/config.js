@@ -14,6 +14,14 @@ export function loadConfig(env = process.env) {
       model: env.OPENAI_MODEL || 'gpt-4o-mini',
       baseUrl: env.OPENAI_BASE_URL || 'https://api.openai.com/v1'
     },
+    // Research board metadata: the documented YouTube Data API with a key, demo fixtures without one.
+    youtubeProvider: env.YOUTUBE_PROVIDER || (env.YOUTUBE_API_KEY ? 'youtube' : 'fixture'),
+    youtube: {
+      apiKey: env.YOUTUBE_API_KEY || '',
+      baseUrl: env.YOUTUBE_BASE_URL || 'https://www.googleapis.com/youtube/v3',
+      // Local budget, below YouTube's default 10,000 units a day, so research can't starve other uses of the key.
+      dailyUnits: Number(env.YOUTUBE_DAILY_UNITS) || 2000
+    },
     // Comma-separated slots (0-2) the fixture provider fails on, to rehearse partial failures.
     fixtureFailSlots: (env.FIXTURE_FAIL_SLOTS || '').split(',').filter(Boolean).map(Number),
     seedDemo: env.SEED_DEMO !== 'false',

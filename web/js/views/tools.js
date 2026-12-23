@@ -1,6 +1,7 @@
 // The original CreateNova quick tools, kept for one-off use outside a project.
 import { h, mount, toast } from '../dom.js';
 import { scoreTitle } from '/shared/titleScore.js';
+import { clusterPhrases } from '/shared/keywords.js';
 
 function fetchYouTubeSuggest(query) {
   return new Promise((resolve, reject) => {
@@ -64,10 +65,13 @@ export async function render(ctx) {
     try {
       let items;
       try { items = await fetchYouTubeSuggest(q); } catch { items = await fetchWikipediaRelated(q); source = 'Related Wikipedia topics (YouTube suggestions unavailable)'; }
+      const copy = (item) => h('button', { type: 'button', title: 'Copy',
+        onclick: () => { navigator.clipboard?.writeText(item).then(() => toast(`Copied "${item}"`), () => {}); } }, item);
       mount(kwOut,
-        h('p', { class: 'faint small', style: { margin: '10px 0 6px' } }, `Source: ${source}. These are search phrasings, not search volumes.`),
-        h('div', { class: 'kw-chips' }, items.map((item) => h('button', { type: 'button', title: 'Copy',
-          onclick: () => { navigator.clipboard?.writeText(item).then(() => toast(`Copied "${item}"`), () => {}); } }, item))));
+        h('p', { class: 'faint small', style: { margin: '10px 0 6px' } }, `Source: ${source}. Grouped by what the viewer seems to want. These are phrasing ideas, not search volumes.`),
+        h('div', { class: 'stack-sm' }, clusterPhrases(q, items).map((g) => h('div', { class: 'kw-group' },
+          h('div', { class: 'small', style: { fontWeight: 600 } }, g.label, h('span', { class: 'faint' }, ` · ${g.phrases.length}`)),
+          h('div', { class: 'kw-chips' }, g.phrases.map(copy))))));
     } catch {
       mount(kwOut, h('p', { class: 'status err' }, 'Couldn\'t fetch suggestions right now. Try again in a moment.'));
     } finally {

@@ -43,6 +43,19 @@ export const api = {
   deleteAsset: (id) => request('DELETE', `/assets/${id}`),
   metrics: () => request('GET', '/metrics'),
 
+  // research board
+  youtubeStatus: () => request('GET', '/youtube/status'),
+  channel: (q) => request('GET', `/youtube/channel?q=${encodeURIComponent(q)}`),
+  references: () => request('GET', '/references'),
+  reference: (id) => request('GET', `/references/${id}`),
+  addReference: (body) => request('POST', '/references', body),
+  updateReference: (id, body) => request('PATCH', `/references/${id}`, body),
+  refreshReference: (id) => request('POST', `/references/${id}/refresh`),
+  deleteReference: (id) => request('DELETE', `/references/${id}`),
+  briefFromReference: (id) => request('POST', `/references/${id}/brief`, {}),
+  linkReference: (projectId, refId, note) => request('PUT', `/projects/${projectId}/references/${refId}`, { note }),
+  unlinkReference: (projectId, refId) => request('DELETE', `/projects/${projectId}/references/${refId}`),
+
   /** Uploads raw bytes; the server identifies the image from its content. */
   async uploadAsset(projectId, file) {
     let res;

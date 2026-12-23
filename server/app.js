@@ -15,6 +15,7 @@ import { validateLayerDoc, validateBrand, assetSources, thumbnailTextOf, THUMB_W
 import { summarizeJobs } from './metrics.js';
 import { reviewPackage } from '../shared/review.js';
 import { ANGLES } from '../shared/angles.js';
+import { researchRouter } from './routes/research.js';
 
 const root = path.dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 export const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024; // YouTube's custom thumbnail limit
@@ -43,6 +44,15 @@ function projectFields(body, { partial }) {
     if (problems.length) throw badRequest('Invalid brand kit', problems);
     out.brand = { palette: brand.palette, textColor: brand.textColor, strokeColor: brand.strokeColor, font: brand.font, face: brand.face };
   }
+  if (body?.plannedFor !== undefined) {
+    const d = body.plannedFor;
+    const t = typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? Date.parse(`${d}T00:00:00Z`) : NaN;
+    // Round-tripping rejects dates that roll over, like 2026-02-31.
+    if (d !== null && (Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== d)) {
+      throw badRequest('plannedFor must be a date (YYYY-MM-DD) or null');
+    }
+    out.plannedFor = d;
+  }
   if (!partial && !out.title) throw badRequest('title is required');
   if (partial && out.title === '') throw badRequest('title cannot be empty');
   return out;
@@ -55,7 +65,7 @@ const STUDIO_HANDOFF = [
   'Record the outcome against these exact versions, including "no clear winner".'
 ];
 
-export function createApp({ store, runner, config, log, dataDir }) {
+export function createApp({ store, runner, youtube, config, log, dataDir }) {
   const app = express();
   const exportsDir = path.join(dataDir, 'exports');
   const assetsDir = path.join(dataDir, 'assets');
@@ -69,7 +79,7 @@ export function createApp({ store, runner, config, log, dataDir }) {
         "default-src 'self'",
         "script-src 'self' https://suggestqueries.google.com", // keyword tool (JSONP)
         "connect-src 'self' https://en.wikipedia.org",        // keyword tool fallback
-        "img-src 'self' data: blob:",
+        "img-src 'self' data: blob: https://i.ytimg.com", // reference thumbnails from the YouTube Data API
         "style-src 'self'",
         "frame-ancestors 'none'"
       ].join('; ')
@@ -102,7 +112,7 @@ export function createApp({ store, runner, config, log, dataDir }) {
   };
 
   api.get('/health', (req, res) => {
-    res.json({ ok: true, textProvider: runner.textProvider.name, imageProvider: runner.imageProvider.name, demoMode: runner.textProvider.name === 'fixture' });
+    res.json({ ok: true, textProvider: runner.textProvider.name, imageProvider: runner.imageProvider.name, youtube: youtube.name, demoMode: runner.textProvider.name === 'fixture' });
   });
 
   api.get('/angles', (req, res) => res.json(ANGLES));
@@ -259,7 +269,7 @@ export function createApp({ store, runner, config, log, dataDir }) {
   api.get('/projects/:id/review', (req, res) => {
     loadProject(req.params.id);
     const bundle = store.projectBundle(req.params.id);
-    res.json(reviewPackage(bundle.variants.filter((v) => v.version > 0), bundle.segments));
+    res.json(reviewPackage(bundle.variants.filter((v) => v.version > 0), bundle.segments, { references: bundle.references }));
   });
 
   // ---- exports ----
@@ -287,7 +297,8 @@ export function createApp({ store, runner, config, log, dataDir }) {
     });
 
     // The server re-runs the checks itself; the client's view is never trusted for this decision.
-    const review = reviewPackage(prepared.map((p) => p.variant), segments);
+    const linked = store.projectReferences(project.id);
+    const review = reviewPackage(prepared.map((p) => p.variant), segments, { references: linked });
     const unresolved = prepared.flatMap((p) => review[p.variant.id].flags.filter((f) => f.severity === 'error').map((f) => ({ option: p.variant.slot + 1, ...f })));
     if (unresolved.length && req.body.acknowledgeFlags !== true) {
       throw new HttpError(422, 'unresolved_flags', `${unresolved.length} unsupported promise${unresolved.length > 1 ? 's' : ''} still in the package.`, { flags: unresolved });
@@ -307,12 +318,16 @@ export function createApp({ store, runner, config, log, dataDir }) {
         file, format: info.format, width: info.width, height: info.height, bytes: buf.length,
         sha256: createHash('sha256').update(buf).digest('hex'),
         checks: r.counts,
+        // Lineage: the references this version was generated with (a snapshot, so it survives later edits to the board).
+        references: (variant.references || []).map(({ id, title, url, source }) => ({ id, title, url, source })),
         acknowledgedFlags: r.flags.filter((f) => f.severity === 'error').map((f) => f.message)
       };
     });
     const manifest = {
       schema: 'createnova.export/1', exportId, projectId: project.id, projectTitle: project.title, createdAt,
-      generator: runner.textProvider.name, variants, studioHandoff: STUDIO_HANDOFF
+      generator: runner.textProvider.name, variants,
+      references: linked.map((x) => ({ id: x.id, title: x.title, url: x.url, channel: x.channelTitle, source: x.source, fetchedAt: x.fetchedAt, note: x.note })),
+      studioHandoff: STUDIO_HANDOFF
     };
     const titles = variants.map((v) => `Option ${v.option} (${v.angle}, v${v.version})\n${v.title}\nThumbnail: ${v.file}\n`).join('\n');
     fs.writeFileSync(path.join(dir, 'titles.txt'), titles);
@@ -348,6 +363,8 @@ export function createApp({ store, runner, config, log, dataDir }) {
     res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${slug}-${manifest.createdAt.slice(0, 10)}.zip"` });
     res.send(zip);
   });
+
+  api.use(researchRouter({ store, youtube, log }));
 
   api.use((req, res) => res.status(404).json({ error: { code: 'not_found', message: 'No such endpoint' } }));
   app.use('/api', api);

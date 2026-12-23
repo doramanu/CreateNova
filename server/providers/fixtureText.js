@@ -5,6 +5,7 @@
 import { tokenize, stem, parseNumber, isContentToken, looksPlural, titleCase, STOPWORDS } from '../../shared/text.js';
 import { indexTranscript, rankEvidence, quantitiesFor } from '../../shared/claims.js';
 import { ProviderError } from '../lib/errors.js';
+import { summarizePatterns } from '../../shared/patterns.js';
 
 // Words that make poor topics on their own: verbs and fillers a transcript uses for everything.
 const WEAK_TOPIC = new Set(['make', 'made', 'want', 'need', 'take', 'takes', 'use', 'try', 'know', 'show', 'today', 'video',
@@ -107,17 +108,34 @@ const TEMPLATES = {
   ]
 };
 
+/**
+ * Borrows structure, never wording, from the reference videos linked to the brief. Only the question form
+ * is applied to a title (to the Outcome angle); the most common pattern is named in the rationale either way.
+ */
+function applyReferenceStyle(copy, references, analysis, angle, variation) {
+  const summary = summarizePatterns(references.map((r) => r.title));
+  if (!summary.count) return copy;
+  const top = summary.patterns[0];
+  const asks = summary.patterns.find((p) => p.key === 'question');
+  let title = copy.title;
+  if (angle.key === 'outcome' && variation === 0 && asks && asks.share >= 0.5) title = `How Do You Get Better ${analysis.topic}?`;
+  const n = summary.count;
+  const pattern = n === 1 ? `your reference, which ${top?.label.toLowerCase()}` : `your references: ${top?.count} of ${n} ${top?.many}`;
+  const why = top ? ` Shaped by ${pattern}. The facts still come only from your transcript.` : '';
+  return { ...copy, title, rationale: `${copy.rationale}${why}` };
+}
+
 export function createFixtureTextProvider({ failSlots = [] } = {}) {
   return {
     name: 'fixture',
-    async generate({ project, segments, angle, slot, variation = 0 }) {
+    async generate({ project, segments, angle, slot, variation = 0, references = [] }) {
       if (failSlots.includes(slot)) {
         throw new ProviderError(`Fixture provider was told to fail option ${slot + 1} (FIXTURE_FAIL_SLOTS).`, { code: 'fixture_failure' });
       }
       if (!segments.length) throw new ProviderError('Add a transcript before generating.', { code: 'no_transcript' });
       const analysis = analyzeTranscript(segments, project);
       const options = TEMPLATES[angle.key];
-      const copy = options[variation % options.length](analysis);
+      const copy = applyReferenceStyle(options[variation % options.length](analysis), references, analysis, angle, variation);
       const evidence = rankEvidence(copy.title, indexTranscript(segments)).map((e) => e.segmentId);
       return {
         ...copy,

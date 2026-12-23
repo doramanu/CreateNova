@@ -67,7 +67,49 @@ const MIGRATIONS = [
      name TEXT NOT NULL DEFAULT '',
      created_at TEXT NOT NULL
    );
-   CREATE INDEX assets_project ON assets(project_id, created_at);`
+   CREATE INDEX assets_project ON assets(project_id, created_at);`,
+  // 3: research and planning. A board of reference videos, their links to briefs, a planned publish
+  // date, and YouTube API bookkeeping (quota spent per Pacific day, cached responses).
+  `ALTER TABLE projects ADD COLUMN planned_for TEXT;
+   CREATE TABLE reference_videos (
+     id TEXT PRIMARY KEY,
+     video_id TEXT UNIQUE,
+     url TEXT NOT NULL DEFAULT '',
+     title TEXT NOT NULL,
+     channel_id TEXT,
+     channel_title TEXT NOT NULL DEFAULT '',
+     published_at TEXT,
+     duration_seconds INTEGER,
+     view_count INTEGER,
+     like_count INTEGER,
+     thumbnail_url TEXT,
+     observation TEXT NOT NULL DEFAULT '',
+     tags TEXT NOT NULL DEFAULT '[]',
+     source TEXT NOT NULL,
+     fetched_at TEXT,
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+   CREATE TABLE project_references (
+     project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+     reference_id TEXT NOT NULL REFERENCES reference_videos(id) ON DELETE CASCADE,
+     note TEXT NOT NULL DEFAULT '',
+     created_at TEXT NOT NULL,
+     PRIMARY KEY (project_id, reference_id)
+   );
+   CREATE INDEX project_references_ref ON project_references(reference_id);
+   CREATE TABLE api_usage (
+     day TEXT NOT NULL,
+     api TEXT NOT NULL,
+     units INTEGER NOT NULL DEFAULT 0,
+     calls INTEGER NOT NULL DEFAULT 0,
+     PRIMARY KEY (day, api)
+   );
+   CREATE TABLE api_cache (
+     key TEXT PRIMARY KEY,
+     body TEXT NOT NULL,
+     fetched_at TEXT NOT NULL
+   );`
 ];
 
 export function openDb(file) {

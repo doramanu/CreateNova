@@ -5,6 +5,7 @@
 import { indexTranscript, checkCopy } from './claims.js';
 import { contentStems, jaccard } from './text.js';
 import { thumbnailTextOf, contrastRatio } from './layers.js';
+import { tooCloseToReference } from './patterns.js';
 
 export const PHONE_THUMB_WIDTH = 320; // a thumbnail in a phone feed is roughly this wide in CSS pixels
 export const DUPLICATE_THRESHOLD = 0.5;
@@ -43,9 +44,10 @@ function packagingFlags(variant) {
 /**
  * @param {Array<{id: string, slot: number, title: string, layers: object}>} variants ready variants
  * @param {Array<{id: string, text: string}>} segments parsed transcript
+ * @param {{references?: Array<{id: string, title: string, channelTitle?: string}>}} [options] reference videos linked to the brief
  * @returns {Record<string, {flags: object[], evidence: object[], coverage: object, counts: {error: number, warning: number, info: number}}>}
  */
-export function reviewPackage(variants, segments) {
+export function reviewPackage(variants, segments, { references = [] } = {}) {
   const index = indexTranscript(segments);
   const result = {};
   for (const v of variants) {
@@ -65,6 +67,14 @@ export function reviewPackage(variants, segments) {
             message: `This title is ${Math.round(sim * 100)}% the same as option ${other.slot + 1}. A test only teaches you something when the options differ.`, evidence: [] });
         }
       }
+    }
+  }
+  // Originality guard: references should shape the structure, not supply the wording.
+  for (const v of variants) {
+    for (const ref of references) {
+      if (!tooCloseToReference(v.title, ref.title)) continue;
+      result[v.id].flags.push({ severity: 'warning', code: 'too-close-to-reference', field: 'title', match: ref.title, referenceId: ref.id,
+        message: `This title reads a lot like "${ref.title}"${ref.channelTitle ? ` (${ref.channelTitle})` : ''}. Borrow the structure, not the wording.`, evidence: [] });
     }
   }
   for (const r of Object.values(result)) {
