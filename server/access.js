@@ -34,6 +34,11 @@ export function access(store) {
       if (!r || r.ownerId !== req.user.id) throw notFound('Reference');
       return r;
     },
+    idea(req, id) {
+      const i = valid(id) && store.getIdea(id);
+      if (!i || i.ownerId !== req.user.id) throw notFound('Idea');
+      return i;
+    },
     lesson(req, id) {
       const l = valid(id) && store.getLesson(id);
       if (!l || l.ownerId !== req.user.id) throw notFound('Lesson');

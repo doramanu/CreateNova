@@ -182,7 +182,7 @@ test('upgrading a version 6 database keeps every row and link, owned by the loca
 
   const db = openDb(file);
   try {
-    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 10);
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 11);
     assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys, 1, 'foreign keys back on');
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
     const store = new Store(db);
@@ -237,19 +237,22 @@ test('no route lets one account read or change another account\'s data', async (
     await a.call('PUT', `/api/projects/${project.id}/lessons/${lesson.id}`);
     await a.call('PUT', `/api/projects/${project.id}/published-video`, { video: 'cnDemoOwn01' });
     const stat = (await a.call('POST', `/api/projects/${project.id}/stats`, { views: 100 })).body;
-    for (const x of [job, asset, manifest, experiment, ref, lesson, stat]) assert.ok(x.id || x.exportId, JSON.stringify(x).slice(0, 80));
+    const idea = (await a.call('POST', '/api/ideas', { text: 'A private idea' })).body;
+    await a.call('POST', '/api/radar/channels', { channel: '@demo.quietroom' });
+    for (const x of [job, asset, manifest, experiment, ref, lesson, stat, idea]) assert.ok(x.id || x.exportId, JSON.stringify(x).slice(0, 80));
 
     const before = JSON.stringify((await a.call('GET', `/api/projects/${project.id}`)).body);
-    const secrets = [project.id, ref.id, lesson.id, experiment.id, manifest.exportId, asset.id, stat.id, 'A secret project', 'A private note', 'A private lesson'];
+    const secrets = [project.id, ref.id, lesson.id, experiment.id, manifest.exportId, asset.id, stat.id, 'A secret project', 'A private note', 'A private lesson', idea.id, 'A private idea'];
 
     const mine = (await b.call('GET', '/api/projects')).body[0]; // B's own demo-free project list may be empty
     const bProject = mine?.id || (await b.call('POST', '/api/projects', { title: 'B project' })).body.project.id;
     const ids = {
       projects: project.id, variants: variants[0].id, jobs: job.id, assets: asset.id, exports: manifest.exportId,
-      references: ref.id, lessons: lesson.id, experiments: experiment.id, stats: stat.id
+      references: ref.id, lessons: lesson.id, experiments: experiment.id, stats: stat.id, ideas: idea.id
     };
     const fill = (p, { ownProject = false } = {}) => p.replace(/^\/(\w+)\/:id/, (m, kind) => `/${kind}/${kind === 'projects' && ownProject ? bProject : ids[kind]}`)
-      .replace(':refId', ref.id).replace(':lessonId', lesson.id).replace(':name', manifest.variants[0].file);
+      .replace(':refId', ref.id).replace(':lessonId', lesson.id).replace(':name', manifest.variants[0].file)
+      .replace(':channelId', 'UCcnDemoQuietRoomAudio01'); // a channel A watches and B doesn't
 
     const all = routes(srv.app.locals.apiRouter);
     let checked = 0;
@@ -271,6 +274,7 @@ test('no route lets one account read or change another account\'s data', async (
       }
     }
     assert.ok(checked >= 45, `checked ${checked} routes`);
+    assert.equal((await a.call('GET', '/api/radar')).body.watchlist.length, 1, 'B could not remove A\'s watched channel');
 
     // Creating with A's ids in the body is refused too.
     assert.equal((await b.call('POST', `/api/projects/${bProject}/experiments`, { exportId: manifest.exportId })).status, 404);

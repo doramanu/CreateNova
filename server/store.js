@@ -91,6 +91,72 @@ export class Store {
     return kit;
   }
 
+  // ---- niche radar ----
+  listWatched(ownerId) {
+    return this.db.prepare('SELECT channel_id, handle, title, added_at FROM watched_channels WHERE owner_id = ? ORDER BY added_at')
+      .all(owner(ownerId)).map((r) => ({ channelId: r.channel_id, handle: r.handle, title: r.title, addedAt: r.added_at }));
+  }
+
+  addWatched(ownerId, { channelId, handle, title }) {
+    this.db.prepare(`INSERT INTO watched_channels (owner_id, channel_id, handle, title, added_at) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT (owner_id, channel_id) DO UPDATE SET handle = excluded.handle, title = excluded.title`)
+      .run(owner(ownerId), channelId, handle || null, title, now());
+  }
+
+  removeWatched(ownerId, channelId) {
+    return this.db.prepare('DELETE FROM watched_channels WHERE owner_id = ? AND channel_id = ?').run(owner(ownerId), channelId).changes > 0;
+  }
+
+  radarSeenAt(ownerId) {
+    return this.db.prepare('SELECT radar_seen_at FROM users WHERE id = ?').get(owner(ownerId))?.radar_seen_at ?? null;
+  }
+
+  markRadarSeen(ownerId, at = now()) {
+    this.db.prepare('UPDATE users SET radar_seen_at = ? WHERE id = ?').run(at, owner(ownerId));
+    return at;
+  }
+
+  #idea(r) {
+    if (!r) return null;
+    return { id: r.id, ownerId: r.owner_id, text: r.text, source: r.source, sourceRef: parse(r.source_ref), status: r.status,
+      projectId: r.project_id, createdAt: r.created_at, updatedAt: r.updated_at };
+  }
+
+  listIdeas(ownerId) {
+    return this.db.prepare("SELECT * FROM ideas WHERE owner_id = ? ORDER BY CASE status WHEN 'new' THEN 0 WHEN 'used' THEN 1 ELSE 2 END, created_at DESC")
+      .all(owner(ownerId)).map((r) => this.#idea(r));
+  }
+
+  countIdeas(ownerId) {
+    return this.db.prepare('SELECT COUNT(*) AS n FROM ideas WHERE owner_id = ?').get(owner(ownerId)).n;
+  }
+
+  getIdea(id) {
+    return this.#idea(this.db.prepare('SELECT * FROM ideas WHERE id = ?').get(id));
+  }
+
+  createIdea(ownerId, { text, source, sourceRef = null }) {
+    const id = randomUUID();
+    const t = now();
+    this.db.prepare('INSERT INTO ideas (id, owner_id, text, source, source_ref, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(id, owner(ownerId), text, source, sourceRef ? JSON.stringify(sourceRef) : null, t, t);
+    return this.getIdea(id);
+  }
+
+  updateIdea(id, fields) {
+    const columns = { text: 'text', status: 'status', projectId: 'project_id' };
+    const keys = Object.keys(columns).filter((k) => fields[k] !== undefined);
+    if (keys.length) {
+      this.db.prepare(`UPDATE ideas SET ${keys.map((k) => `${columns[k]} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
+        .run(...keys.map((k) => fields[k]), now(), id);
+    }
+    return this.getIdea(id);
+  }
+
+  deleteIdea(id) {
+    return this.db.prepare('DELETE FROM ideas WHERE id = ?').run(id).changes > 0;
+  }
+
   touchProject(id) {
     this.db.prepare('UPDATE projects SET updated_at = ? WHERE id = ?').run(now(), id);
   }

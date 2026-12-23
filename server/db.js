@@ -254,7 +254,30 @@ const MIGRATIONS = [
      PRIMARY KEY (owner_id, code)
    );`,
   // 10: the upload kit (description, chapters, tags, Studio checklist) as the creator edited it. Null until they do.
-  `ALTER TABLE projects ADD COLUMN upload_kit TEXT;`
+  `ALTER TABLE projects ADD COLUMN upload_kit TEXT;`,
+  // 11: the niche radar. Channels a creator watches, with when they last looked at the digest, and the ideas
+  // board: a video idea, where it came from (a JSON snapshot of the outlier or question), and the brief it became.
+  `CREATE TABLE watched_channels (
+     owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     channel_id TEXT NOT NULL,
+     handle TEXT,
+     title TEXT NOT NULL,
+     added_at TEXT NOT NULL,
+     PRIMARY KEY (owner_id, channel_id)
+   );
+   ALTER TABLE users ADD COLUMN radar_seen_at TEXT;
+   CREATE TABLE ideas (
+     id TEXT PRIMARY KEY,
+     owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     text TEXT NOT NULL,
+     source TEXT NOT NULL CHECK (source IN ('outlier', 'question', 'lesson', 'manual')),
+     source_ref TEXT,
+     status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'used', 'dismissed')),
+     project_id TEXT REFERENCES projects(id) ON DELETE SET NULL,
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+   CREATE INDEX ideas_owner ON ideas (owner_id, created_at);`
 ];
 
 // `upTo` stops at an older schema version; only the migration tests use it.
