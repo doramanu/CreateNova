@@ -203,17 +203,25 @@ export function suggestTags(segments, { topic = '', title = '' } = {}, limit = 1
   const text = segments.map((s) => s.text).join('. ');
   const tf = new Map();
   for (const st of tokenize(text).filter(isSubject).map(stem)) tf.set(st, (tf.get(st) || 0) + 1);
-  const scored = new Map();
+  // How often each phrase is said, by its stems: "dynamic mic" and "dynamic mics" are one phrase.
+  const said = new Map();
   for (const p of phrases(text)) {
     if (p.some((w) => /\d/.test(w))) continue;
-    const phrase = p.join(' ').toLowerCase();
     const stems = p.map((w) => stem(w.toLowerCase()));
-    if (stems.some((st) => (tf.get(st) || 0) < 2)) continue; // said once is not what the video is about
-    const score = stems.reduce((a, st) => a + (tf.get(st) || 0), 0) * (p.length > 1 ? 1.6 : 1);
-    const key = [...new Set(stems)].sort().join(' ');
-    if (!scored.has(key) || scored.get(key).score < score) scored.set(key, { phrase, score, stems: new Set(stems) });
+    const key = stems.join(' ');
+    const entry = said.get(key) || { phrase: p.join(' ').toLowerCase(), stems: new Set(stems), n: 0, words: p.length };
+    entry.n++;
+    said.set(key, entry);
   }
-  const fromBrief = [topic, title.replace(/[^A-Za-z' -]+/g, ' ')].map((t) => t.trim().toLowerCase()).filter((t) => t && t.length <= LIMITS.tag);
+  // The title's subject: its longest run of subject words, without numbers ("budget microphones").
+  const titleSubject = phrases(title).filter((p) => !p.some((w) => /\d/.test(w))).sort((a, b) => b.length - a.length)[0];
+  const briefStems = new Set(tokenize(`${topic} ${title}`).filter(isSubject).map(stem));
+  // A phrase said at least twice is what the video is about. A lone word ("click", "usually") rarely is, so it
+  // has to be part of the topic or title as well.
+  const scored = [...said.values()]
+    .filter((e) => (e.words > 1 ? e.n >= 2 : e.n >= 3 && e.phrase.length > 3 && briefStems.has([...e.stems][0])))
+    .map((e) => ({ ...e, score: e.n * (e.words > 1 ? 2 : 1) + [...e.stems].reduce((a, st) => a + (tf.get(st) || 0), 0) / 10 }));
+  const fromBrief = [topic, titleSubject?.length > 1 ? titleSubject.join(' ') : ''].map((t) => t.trim().toLowerCase()).filter((t) => t && t.length <= LIMITS.tag);
   const out = [];
   let total = 0;
   const add = (tag) => {
@@ -224,12 +232,27 @@ export function suggestTags(segments, { topic = '', title = '' } = {}, limit = 1
     out.push(clean);
     total += cost;
   };
-  for (const t of fromBrief.slice(0, 1)) add(t);
-  const ranked = [...scored.values()].sort((a, b) => b.score - a.score);
-  // A single word already inside a chosen phrase adds nothing.
+  for (const t of fromBrief) add(t);
+  const ranked = scored.sort((a, b) => b.score - a.score);
+  // A tag inside another, or containing one ("task manager", "open task manager"), adds nothing.
+  const chosen = out.map((t) => new Set(tokenize(t).map(stem)));
+  const nested = (a, b) => [...a].every((s) => b.has(s)) || [...b].every((s) => a.has(s));
   for (const r of ranked) {
-    if (r.stems.size === 1 && ranked.some((o) => o !== r && o.stems.size > 1 && out.includes(o.phrase) && [...r.stems].every((s) => o.stems.has(s)))) continue;
+    if (chosen.some((c) => nested(r.stems, c))) continue;
+    const before = out.length;
     add(r.phrase);
+    if (out.length > before) chosen.push(r.stems);
+  }
+  // A short video says little twice; then a two- or three-word phrase whose words recur elsewhere can fill in.
+  if (out.length < 5) {
+    const once = [...said.values()].filter((e) => e.words > 1 && e.words <= 3 && e.n === 1 && [...e.stems].every((st) => (tf.get(st) || 0) >= 2))
+      .sort((a, b) => [...b.stems].reduce((x, st) => x + tf.get(st), 0) - [...a.stems].reduce((x, st) => x + tf.get(st), 0));
+    for (const r of once) {
+      if (out.length >= 5) break;
+      if (chosen.some((c) => nested(r.stems, c))) continue;
+      add(r.phrase);
+      chosen.push(r.stems);
+    }
   }
   return out;
 }
@@ -247,15 +270,23 @@ function openingLine(segments) {
     || sentences.find((x) => words(x).length >= 8) || '';
 }
 
-/** A description draft: the creator's own opening, the chapters, and hashtags. */
-export function draftDescription({ segments, chapters = [], tags = [], goal = '' }) {
+/** The description's own text, drafted: the brief's promise, then the creator's opening in their own words. */
+export function draftIntro({ segments, goal = '' }) {
   const opening = openingLine(segments).trim();
-  const lines = [goal.trim() && !opening.toLowerCase().includes(goal.trim().toLowerCase()) ? goal.trim() : null, opening || null].filter(Boolean);
-  const parts = [lines.join(' ')];
-  if (chapters.length) parts.push(`Chapters:\n${chaptersText(chapters)}`);
+  const promise = goal.trim() && !opening.toLowerCase().includes(goal.trim().toLowerCase()) ? goal.trim() : '';
+  return [promise, opening].filter(Boolean).join('\n\n');
+}
+
+/**
+ * The description as pasted into YouTube: the creator's text, then the chapters, then up to three hashtags.
+ * Chapters and hashtags are added here rather than typed in, so editing a chapter never leaves the text stale.
+ */
+export function composeDescription({ intro = '', chapters = [], tags = [], withChapters = true }) {
+  const parts = [intro.trim()];
+  if (withChapters && chapters.length) parts.push(`Chapters:\n${chaptersText(chapters)}`);
   const tagsLine = hashtags(tags).join(' ');
   if (tagsLine) parts.push(tagsLine);
-  return parts.filter(Boolean).join('\n\n').slice(0, LIMITS.description);
+  return parts.filter(Boolean).join('\n\n');
 }
 
 /** The parts of a description the checker should read: prose, not chapter lines or hashtags. */
