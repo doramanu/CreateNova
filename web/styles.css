@@ -591,4 +591,4 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 .flag .actions .btn { white-space: normal; text-align: left; max-width: 100%; }
 .tab { min-width: 0; }
 .tab .faint { white-space: nowrap; }
-@media (max-width: 1500px) { :root[data-theme="dark"] .tab .faint { display: none; } }
+@media (max-width: 1500px) { :root[data-theme="dark"] .tab { gap: 6px; padding-inline: 6px; } :root[data-theme="dark"] .tab .faint { font-size: 11px; } }
