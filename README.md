@@ -10,14 +10,16 @@ Runs fully offline in demo mode: no API key, no network, deterministic output.
 
 ![Three framings of one video. Option 3 promises ten microphones; the panel shows the four transcript lines that say three, with a one-click fix.](docs/images/flagged.png)
 
-<details>
-<summary>After applying the fixes: every promise backed, and the thumbnail editor with image layers</summary>
+Two themes share one layout: **aurora** (dark, the default) and **dreamscape** (light), switched from the sidebar.
 
-![The same three options after the fixes, all marked as backed by the video, with the thumbnail editor open.](docs/images/studio.png)
+| Aurora (dark) | Dreamscape (light) |
+| --- | --- |
+| ![Home in the dark theme: a drop zone for a transcript, recent projects and shortcuts over a night sky with aurora and mountains.](docs/images/home-dark.png) | ![Home in the light theme: the same page over a lavender sky with clouds and a glass ring.](docs/images/home-light.png) |
+| ![Results: the Studio verdict, watch-time share per option, the three exported thumbnails with the winner marked, and the published video beside them.](docs/images/results.png) | ![Projects: every project in a table with its stage, last update and an actions menu, plus search and a stage filter.](docs/images/projects-light.png) |
+| ![Research board: reference videos with what to borrow from each, lessons to reuse and title patterns across the references.](docs/images/research.png) | ![Brief: working title, topic, target viewer, the promise and publish date, with the transcript below and linked references and lessons on the right.](docs/images/brief-light.png) |
+| ![Niche radar: watched channels, videos far above their channel's median, and questions viewers keep asking.](docs/images/radar.png) | ![Calendar: a month grid with each project on its publish date, and the next two weeks listed beside it.](docs/images/calendar-light.png) |
 
-</details>
-
-Both screenshots come from the browser end-to-end test, which takes them on every CI run.
+All screenshots use the built-in demo data: fictional channels and videos, illustrated thumbnails, and a cartoon presenter as the demo face. They come from the browser end-to-end test, which takes them on every CI run after walking through a full project, and checks each screen for accessibility in both themes.
 
 ---
 

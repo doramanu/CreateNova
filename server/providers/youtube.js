@@ -94,7 +94,10 @@ export function createFixtureYouTubeProvider({ file = new URL('../../fixtures/yo
   const shift = data.asOf ? Date.now() - Date.parse(data.asOf) : 0;
   const moved = (iso) => (iso && shift ? new Date(Date.parse(iso) + shift).toISOString().replace(/\.\d{3}Z$/, 'Z') : iso);
   const videos = data.channels.flatMap((c) => c.videos.map((v) => ({ ...v, publishedAt: moved(v.publishedAt), channelId: c.channelId, channelTitle: c.title })));
-  const shape = (v) => ({ ...v, url: watchUrl(v.videoId), thumbnailUrl: null });
+  // Illustrated thumbnails for the demo videos (drawn by scripts/demo-art.mjs), served from web/img/demo.
+  const artDir = new URL('../../web/img/demo/', import.meta.url);
+  const art = (id) => (fs.existsSync(new URL(`${id}.svg`, artDir)) ? `/img/demo/${id}.svg` : null);
+  const shape = (v) => ({ ...v, url: watchUrl(v.videoId), thumbnailUrl: art(v.videoId) });
   return {
     name: 'fixture',
     async videos(ids) {
@@ -109,6 +112,8 @@ export function createFixtureYouTubeProvider({ file = new URL('../../fixtures/yo
     async comments(videoId, max = 100) {
       return (data.comments?.[videoId] || []).slice(0, max).map((c) => ({ ...c }));
     },
+    /** The demo channels' illustrated avatars. */
+    channelArt: (channelId) => art(channelId),
     /** For the UI's "try one of these" hint in demo mode. */
     samples: () => ({ handles: data.channels.map((c) => c.handle), videoUrl: watchUrl(data.channels[0].videos[0].videoId) })
   };

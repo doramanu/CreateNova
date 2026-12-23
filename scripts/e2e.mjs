@@ -218,8 +218,8 @@ try {
   ok(`home renders in demo mode; keyboard reaches ${homeTabs.length} controls, each with a visible focus ring`);
   await ev(`document.activeElement?.blur()`);
 
-  await waitFor(`document.querySelectorAll('#project-list a').length >= 1`, 'seeded project');
-  await ev(`document.querySelector('#project-list a').click()`);
+  await waitFor(`document.querySelectorAll('.project-card').length >= 1`, 'seeded project');
+  await ev(`document.querySelector('.project-card .pc-link').click()`);
   await waitFor(`document.querySelectorAll('.option canvas').length === 3 && document.querySelector('.editor canvas')`, 'package view');
   const chips = await ev(`[...document.querySelectorAll('[data-chip]')].map(e => e.textContent)`);
   if (!chips.some((c) => c.includes('unsupported'))) throw new Error(`expected an unsupported promise, got ${chips}`);
@@ -287,22 +287,24 @@ try {
   // ---- Phase 2: brand kit, uploads, image layers ----
   const facePng = path.join(tmp, 'face.png');
   const photoPng = path.join(tmp, 'studio-photo.png');
-  fs.writeFileSync(facePng, makePng(420, 560, [230, 170, 120]));
+  fs.copyFileSync(path.join(root, 'fixtures/demo-face.png'), facePng); // the illustrated presenter, uploaded again as "their" photo
   fs.writeFileSync(photoPng, makePng(1280, 720, [40, 90, 120]));
 
   await ev(`location.hash = location.hash.replace('/package', '/brand')`);
   await waitFor(`document.querySelectorAll('.preview canvas').length === 3`, 'brand view');
   await setFiles('#library-upload', [facePng, photoPng]);
-  await waitFor(`document.querySelectorAll('.asset-grid .asset-tile').length === 2`, 'two uploads in library');
+  // The demo project starts with the illustrated presenter as its face; the two uploads join it.
+  await waitFor(`document.querySelectorAll('.asset-grid .asset-tile').length === 3`, 'two uploads in library');
   await click('.seg button', 'My brand colours');
   await click('.font-option', 'Condensed');
-  await click('.main button', 'Choose a photo');
-  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 2`, 'picker');
+  const faceBefore = (await projectJson()).project.brand.face?.assetId;
+  await click('.main button', 'Replace photo');
+  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 3`, 'picker');
   await ev(`[...document.querySelectorAll('dialog[open] .asset-thumb')].find(b => b.querySelector('img').naturalHeight > b.querySelector('img').naturalWidth).click()`);
   await waitFor(`document.querySelector('.face-thumb')`, 'face chosen');
   await waitFor(`document.querySelector('.main .status').textContent === 'Saved'`, 'brand saved');
   const savedBrand = (await projectJson()).project.brand;
-  if (savedBrand.font !== 'condensed' || !savedBrand.palette || !savedBrand.face) throw new Error(`brand not saved: ${JSON.stringify(savedBrand)}`);
+  if (savedBrand.font !== 'condensed' || !savedBrand.palette || !savedBrand.face || savedBrand.face.assetId === faceBefore) throw new Error(`brand not saved: ${JSON.stringify(savedBrand)}`);
   await shot('03-brand');
   ok('brand kit: two uploads, brand colours, condensed font and face photo saved');
 
@@ -321,14 +323,14 @@ try {
   await waitFor(`document.querySelectorAll('.layer-list li').length >= 3`, 'layer list');
   const layersBefore = await ev(`document.querySelectorAll('.layer-list button').length`);
   await click('.editor-tools button', 'Add image');
-  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 2`, 'image picker');
+  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 3`, 'image picker');
   await ev(`[...document.querySelectorAll('dialog[open] .asset-thumb')].find(b => b.querySelector('img').naturalHeight > b.querySelector('img').naturalWidth).click()`);
   await waitFor(`document.querySelectorAll('.layer-list button').length === ${layersBefore + 1}`, 'image layer added');
   await click('.editor-body button', 'Back');
   await click('.editor-tools button', 'Background');
   await waitFor(`document.querySelector('dialog[open]')`, 'background dialog');
   await click('dialog[open] button', 'Choose a photo');
-  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 2`, 'background picker');
+  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 3`, 'background picker');
   await ev(`[...document.querySelectorAll('dialog[open] .asset-thumb')].find(b => b.querySelector('img').naturalWidth > b.querySelector('img').naturalHeight).click()`);
   await waitFor(`document.querySelector('.layer-list').textContent.includes('Background: photo')`, 'photo background');
   await sleep(900);
@@ -384,7 +386,7 @@ try {
     [['31.5', '14200', '781'], ['42.1', '14050', '702'], ['26.4', '13980', '615']].forEach(([share, imp, clk], i) => {
       set('Option ' + (i + 1) + ' watch time share (%)', share); set('Option ' + (i + 1) + ' impressions', imp); set('Option ' + (i + 1) + ' clicks', clk);
     });
-    set('Studio result', 'winner'); set('Which option', '2');
+    document.querySelector('[aria-label="Studio result"] input[value="winner"]').click(); set('Which option', '2');
   })()`);
   await click('.experiment button.primary', 'Save result');
   await waitFor(`document.querySelector('.experiment .chip.ok')?.textContent === 'Winner: option 2 (Problem, 42.1% of watch time)' && document.querySelector('.experiment .notice.warn')`, 'result saved');
@@ -416,6 +418,18 @@ try {
   await waitFor(`document.querySelector('.main .status').textContent.startsWith('Saved')`, 'brief autosaved');
   ok('brief autosaves');
 
+  await ev(`location.hash = '#/projects'`);
+  await waitFor(`document.querySelector('.main h1')?.textContent === 'Projects' && document.querySelectorAll('.proj-table tbody tr').length >= 1`, 'projects page');
+  await shot('04b-projects');
+  const projTitle = await ev(`document.querySelector('.proj-title').textContent`);
+  await ev(`(() => { const s = document.getElementById('proj-search'); s.value = 'zzz-no-such-project'; s.dispatchEvent(new Event('input')); })()`);
+  await waitFor(`!document.querySelector('.proj-table') && document.querySelector('.proj-empty')`, 'projects search: nothing matches');
+  await ev(`(() => { const s = document.getElementById('proj-search'); s.value = ${JSON.stringify(projTitle.slice(0, 8))}; s.dispatchEvent(new Event('input')); })()`);
+  await waitFor(`[...document.querySelectorAll('.proj-title')].some((a) => a.textContent === ${JSON.stringify(projTitle)})`, 'projects search: match');
+  ok('projects page lists projects; search narrows the table');
+
+  await ev(`location.hash = '#/'`);
+  await waitFor(`document.getElementById('new-project')`, 'home');
   await ev(`document.getElementById('new-project').click()`);
   await waitFor(`location.hash.endsWith('/brief') && document.getElementById('f-title')?.value === 'Untitled video'`, 'new project');
   await ev(`(() => { const t = document.getElementById('f-transcript'); t.value = ${JSON.stringify('[00:00] My sourdough kept coming out flat. In this video I compare two flours and show the one mistake that ruined five loaves.\n[01:10] The first flour is a cheap all purpose flour. The second flour is a bread flour with more protein.\n[03:00] The mistake: I was proofing too long in a warm kitchen.\n[05:20] I tested both flours with the fixed proof. Bread flour won.')}; t.dispatchEvent(new Event('input')); const tp = document.getElementById('f-topic'); tp.value = 'Sourdough Bread'; tp.dispatchEvent(new Event('input')); })()`);
@@ -559,6 +573,25 @@ try {
   await shot('06-narrow');
   ok('narrow viewport renders');
 
+  // Every page again in both themes, now that the demo data is full (projects, references, radar, a test):
+  // D-* (dark) and L-* (light). These are audited like the rest and feed the README screenshots.
+  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 960, deviceScaleFactor: 1, mobile: false });
+  const tourPages = [['home', '#/'], ['projects', '#/projects'], ['research', '#/research'], ['radar', '#/radar'], ['insights', '#/insights'], ['calendar', '#/calendar'], ['tools', '#/tools'],
+    ...['brief', 'brand', 'package', 'export', 'upload', 'results'].map((stage) => [stage, `#/p/${tested.project.id}/${stage}`])];
+  for (const [theme, prefix] of [['dark', 'D'], ['light', 'L']]) {
+    // Through the sidebar switch, as a creator would, so its label matches the theme.
+    await ev(`document.documentElement.dataset.theme === '${theme}' || document.getElementById('theme-toggle').click()`);
+    for (const [name, hash] of tourPages) {
+      await ev(`location.hash = '${hash}'`);
+      await waitFor(`document.querySelector('.main h1') && !document.querySelector('.main .loading')`, `${theme} ${name}`);
+      await sleep(500);
+      await ev(`document.querySelectorAll('.toast').forEach((t) => t.remove())`); // leftover "Saved" toasts from earlier steps
+      await shot(`${prefix}-${name}`);
+    }
+  }
+  await ev(`document.getElementById('theme-toggle').click(); localStorage.removeItem('cn-theme')`); // back to dark, the default
+  ok(`both themes: ${tourPages.length} pages each photographed and audited with the full demo data`);
+
   const metrics = await (await fetch(`${appUrl}api/metrics`)).json();
   ok(`metrics: ${metrics.options.total} options generated, failure rate ${metrics.options.failureRate}, p95 ${metrics.options.p95Ms} ms`);
 
@@ -613,7 +646,7 @@ try {
   await waitFor(`document.querySelector('.signin-card [role=alert]')?.textContent === 'Email or password is incorrect.' && document.activeElement.name === 'password'`, 'wrong password');
   await type('.signin-card [name=password]', 'three unrelated words');
   await submitForm('.signin-card');
-  await waitFor(`document.querySelectorAll('#project-list a').length === 1 && !document.querySelector('.signin-card')`, 'signed in again');
+  await waitFor(`document.querySelectorAll('.project-card').length === 1 && !document.querySelector('.signin-card')`, 'signed in again');
   ok('sign in: a wrong password gets the generic message and focus; the right one restores their projects');
 } catch (err) {
   console.error(`\n✖ ${err.message}`);

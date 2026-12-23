@@ -1,6 +1,7 @@
 import { api } from './api.js';
-import { h, mount, toast, timeAgo } from './dom.js';
+import { h, mount, toast, timeAgo, icon } from './dom.js';
 import * as home from './views/home.js';
+import * as projectsView from './views/projects.js';
 import * as brief from './views/brief.js';
 import * as brand from './views/brand.js';
 import * as packaging from './views/package.js';
@@ -21,6 +22,8 @@ const els = {
   list: document.getElementById('project-list'),
   badge: document.getElementById('mode-badge'),
   toolsLink: document.getElementById('tools-link'),
+  homeLink: document.getElementById('home-link'),
+  themeToggle: document.getElementById('theme-toggle'),
   researchLink: document.getElementById('research-link'),
   radarLink: document.getElementById('radar-link'),
   calendarLink: document.getElementById('calendar-link'),
@@ -74,6 +77,14 @@ export const ctx = {
     ctx.bundle.variants = ctx.bundle.variants.map((v) => (v.id === variant.id ? variant : v));
   },
 
+  /** Shows "Saved 10:42" in the project header (views call it after a successful save). */
+  markSaved(at = new Date()) {
+    const el = document.getElementById('head-save');
+    if (!el) return;
+    el.querySelector('span').textContent = `Saved ${new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    el.hidden = false;
+  },
+
   projectHeader(active) {
     const { project, variants, exports } = ctx.bundle;
     const ready = variants.filter((v) => v.version > 0).length;
@@ -81,12 +92,14 @@ export const ctx = {
       class: 'tab', href: `#/p/${project.id}/${key}`, 'aria-current': active === key ? 'page' : null
     }, h('span', { class: 'num' }, n), label, extra ? h('span', { class: 'faint small' }, extra) : null);
     return [
+      h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, h('a', { href: '#/' }, 'Projects'), h('span', { 'aria-hidden': 'true' }, '/'), h('span', { 'aria-current': 'page' }, project.title)),
       h('div', { class: 'project-head' },
         h('div', null,
           h('h1', null, project.title),
-          h('div', { class: 'meta' }, `${STAGE_LABEL[project.stage] || project.stage} · updated ${timeAgo(project.updatedAt)}`,
-            project.isDemo ? ' · demo project' : '')),
-        h('div', { class: 'spacer' })),
+          h('div', { class: 'meta-row' },
+            h('div', { class: 'meta' }, `${STAGE_LABEL[project.stage] || project.stage} · updated ${timeAgo(project.updatedAt)}`,
+              project.isDemo ? ' · demo project' : ''),
+            h('div', { class: 'save-pill', id: 'head-save', role: 'status', hidden: true }, icon('check-circle'), h('span'))))),
       h('nav', { class: 'tabs', 'aria-label': 'Project stages' },
         tab('brief', 1, 'Brief'),
         tab('brand', 2, 'Brand', project.brand?.palette || project.brand?.face ? 'set' : null),
@@ -99,13 +112,22 @@ export const ctx = {
 };
 
 function renderRail() {
+  if (els.list) renderProjectList();
+  renderNav();
+}
+
+function renderProjectList() {
   const current = location.hash.match(/^#\/p\/([^/]+)/)?.[1];
   mount(els.list, ctx.projects.length
     ? ctx.projects.map((p) => h('li', null, h('a', {
       class: 'rail-item', href: `#/p/${p.id}/${p.readyVariants ? 'package' : 'brief'}`, 'aria-current': p.id === current ? 'page' : null
     }, h('span', { class: 't' }, p.title), h('span', { class: 's' }, `${STAGE_LABEL[p.stage] || p.stage} · ${timeAgo(p.updatedAt)}`))))
     : h('li', { class: 'rail-item' }, h('span', { class: 's' }, 'No projects yet')));
+}
+
+function renderNav() {
   const page = location.hash.split('?')[0];
+  els.homeLink.setAttribute('aria-current', page === '' || page === '#/' || page === '#/projects' || page.startsWith('#/p/') ? 'page' : 'false');
   els.toolsLink.setAttribute('aria-current', page === '#/tools' ? 'page' : 'false');
   els.researchLink.setAttribute('aria-current', page === '#/research' ? 'page' : 'false');
   els.radarLink.setAttribute('aria-current', page === '#/radar' ? 'page' : 'false');
@@ -163,6 +185,9 @@ async function route() {
     } else if (hash.split('?')[0] === '#/research') {
       ctx.bundle = null;
       cleanup = await research.render(ctx);
+    } else if (hash.split('?')[0] === '#/projects') {
+      ctx.bundle = null;
+      cleanup = await projectsView.render(ctx);
     } else if (hash === '#/radar') {
       ctx.bundle = null;
       cleanup = await radar.render(ctx);
@@ -201,7 +226,36 @@ async function createProject() {
 }
 
 ctx.createProject = createProject;
-document.getElementById('new-project').addEventListener('click', createProject);
+
+/** Dark (aurora) is the default; the button offers the other theme and remembers the choice. */
+function renderThemeToggle() {
+  const dark = document.documentElement.dataset.theme !== 'light';
+  els.themeToggle.querySelector('use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
+  els.themeToggle.querySelector('span').textContent = dark ? 'Light theme' : 'Dark theme';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#070b1d' : '#f6f5f1');
+}
+els.themeToggle.addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('cn-theme', next); } catch { /* not remembered, still applied */ }
+  renderThemeToggle();
+  window.dispatchEvent(new CustomEvent('createnova:theme', { detail: next }));
+});
+renderThemeToggle();
+
+// Research board's sub-pages (Niche radar) can be folded away; the choice is remembered.
+const researchToggle = document.getElementById('research-toggle');
+const researchSub = document.getElementById('research-sub');
+function setResearchOpen(open) {
+  researchToggle.setAttribute('aria-expanded', String(open));
+  researchSub.hidden = !open;
+}
+try { setResearchOpen(localStorage.getItem('cn-research-open') !== 'false'); } catch { setResearchOpen(true); }
+researchToggle.addEventListener('click', () => {
+  const open = researchToggle.getAttribute('aria-expanded') !== 'true';
+  setResearchOpen(open);
+  try { localStorage.setItem('cn-research-open', String(open)); } catch { /* not remembered */ }
+});
 window.addEventListener('hashchange', route);
 window.addEventListener('createnova:signedout', () => {
   if (!ctx.user) return;
@@ -219,7 +273,7 @@ window.addEventListener('beforeunload', (e) => {
   try {
     ctx.health = await api.health();
     mount(els.badge, ctx.health.demoMode
-      ? [h('strong', null, 'Demo mode'), ' · offline fixtures, no API key']
+      ? [h('strong', { title: 'Offline fixtures, no API key' }, 'Demo mode'), ' · offline']
       : [h('strong', null, 'Live'), ` · ${ctx.health.textProvider}`]);
   } catch (err) {
     mount(els.badge, 'Server unreachable');

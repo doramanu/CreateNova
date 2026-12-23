@@ -38,9 +38,10 @@ function sourceRefOf(value) {
 export function radarRouter({ store, youtube, log, own }) {
   const r = express.Router();
   const saved = (req, v) => ({ ...v, savedAs: store.getReferenceByVideo(req.user.id, v.videoId)?.id || null });
+  const watchlist = (req) => store.listWatched(req.user.id).map((c) => ({ ...c, artUrl: youtube.channelArt(c.channelId) }));
 
   r.get('/radar', (req, res) => {
-    res.json({ watchlist: store.listWatched(req.user.id), seenAt: store.radarSeenAt(req.user.id), limit: MAX_WATCHED, youtube: youtube.status() });
+    res.json({ watchlist: watchlist(req), seenAt: store.radarSeenAt(req.user.id), limit: MAX_WATCHED, youtube: youtube.status() });
   });
 
   r.post('/radar/channels', async (req, res) => {
@@ -54,7 +55,7 @@ export function radarRouter({ store, youtube, log, own }) {
     }
     store.addWatched(req.user.id, result.channel);
     log.info('channel watched', { source: result.source });
-    res.status(201).json({ watchlist: store.listWatched(req.user.id) });
+    res.status(201).json({ watchlist: watchlist(req) });
   });
 
   r.delete('/radar/channels/:channelId', (req, res) => {

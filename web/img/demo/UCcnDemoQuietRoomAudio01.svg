@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -120 240 240" width="240" height="240">
+<defs><radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#1f4e8c"/><stop offset="1" stop-color="#0b1d3a"/></radialGradient>
+<linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#5b6478"/><stop offset=".45" stop-color="#e6ebf5"/><stop offset="1" stop-color="#4a5266"/></linearGradient>
+<linearGradient id="crust" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0a35c"/><stop offset=".6" stop-color="#b8692b"/><stop offset="1" stop-color="#7a3f17"/></linearGradient></defs>
+<rect x="-120" y="-120" width="240" height="240" fill="url(#bg)"/><g transform="translate(0 -10) scale(0.32)">
+  <ellipse cx="0" cy="250" rx="120" ry="18" fill="#000" opacity=".35"/>
+  <path d="M -95 -10 a 95 95 0 0 0 190 0" fill="none" stroke="#cfd6e6" stroke-width="16" stroke-linecap="round"/>
+  <rect x="-8" y="85" width="16" height="150" fill="#9aa4ba"/><rect x="-70" y="230" width="140" height="18" rx="9" fill="#7b859c"/>
+  <rect x="-62" y="-180" width="124" height="215" rx="62" fill="url(#metal)"/>
+  <g stroke="#3b4458" stroke-width="5" opacity=".55"><line x1="-56" y1="-140" x2="56" y2="-140"/><line x1="-56" y1="-115" x2="56" y2="-115"/><line x1="-56" y1="-90" x2="56" y2="-90"/><line x1="-56" y1="-65" x2="56" y2="-65"/><line x1="-56" y1="-40" x2="56" y2="-40"/></g>
+  <rect x="-62" y="-30" width="124" height="16" fill="#2a3142"/>
+  <rect x="-44" y="-170" width="22" height="150" rx="11" fill="#fff" opacity=".28"/>
+  <path d="M 144 -150 q 38 80 0 160" fill="none" stroke="#5ee6f7" stroke-width="10" stroke-linecap="round" opacity="0.78"/><path d="M 178 -150 q 46 80 0 160" fill="none" stroke="#5ee6f7" stroke-width="10" stroke-linecap="round" opacity="0.56"/><path d="M 212 -150 q 54 80 0 160" fill="none" stroke="#5ee6f7" stroke-width="10" stroke-linecap="round" opacity="0.33999999999999997"/>
+</g></svg>

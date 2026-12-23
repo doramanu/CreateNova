@@ -2,13 +2,15 @@
 // channel's usual, and the questions viewers keep asking. Anything worth making goes to the ideas board, and an
 // idea starts a brief. Scores are relative to each channel's median, so a small channel's hit is as visible as a big one's.
 import { api } from '../api.js';
-import { h, mount, toast, choose, timeAgo } from '../dom.js';
+import { h, mount, toast, choose, timeAgo, icon } from '../dom.js';
 import { parseChannelRef, compactCount } from '/shared/youtube.js';
-import { SOURCE_LABEL } from './research.js';
+import { SOURCE_LABEL, videoThumb, artClass } from './research.js';
 
 const date = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '');
 const IDEA_SOURCE = { outlier: 'From an outlier', question: 'Viewers asked', lesson: 'From a lesson', manual: 'Your idea' };
 const times = (score) => `${score >= 10 ? Math.round(score) : score.toFixed(1)}×`;
+const daysAgo = (n) => (n == null ? null : n < 1 ? 'today' : n < 2 ? '1 day ago' : `${n} days ago`);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /** Dialog for writing or editing an idea. Resolves to the text, or null. */
 export async function ideaDialog({ title = 'New idea', text = '', intro } = {}) {
@@ -27,12 +29,13 @@ export async function render(ctx) {
   let ideas = [];
   let showDismissed = false;
 
-  const statusEl = h('div');
+  const pillEl = h('span');
+  const statusEl = h('div', { class: 'watch-note' });
   const watchEl = h('div', { class: 'stack-sm' });
-  const newEl = h('section', { class: 'card card-pad stack-sm', 'aria-labelledby': 'radar-new' });
-  const outEl = h('section', { class: 'card card-pad stack-sm', 'aria-labelledby': 'radar-out' });
-  const askEl = h('section', { class: 'card card-pad stack-sm', 'aria-labelledby': 'radar-ask' });
-  const ideasEl = h('section', { class: 'card card-pad stack-sm', 'aria-labelledby': 'radar-ideas' });
+  const newEl = h('section', { class: 'card card-pad stack-sm radar-card', 'aria-labelledby': 'radar-new' });
+  const outEl = h('section', { class: 'card card-pad stack-sm radar-card', 'aria-labelledby': 'radar-out' });
+  const askEl = h('section', { class: 'card card-pad stack-sm radar-card', 'aria-labelledby': 'radar-ask' });
+  const ideasEl = h('section', { class: 'card card-pad stack-sm radar-card', 'aria-labelledby': 'radar-ideas' });
   const watchStatus = h('p', { class: 'status', 'aria-live': 'polite' });
 
   async function load() {
@@ -46,19 +49,22 @@ export async function render(ctx) {
   function renderStatus() {
     const s = radar.youtube;
     if (s.demo) {
-      mount(statusEl, h('div', { class: 'notice' }, h('strong', null, 'Demo data. '),
+      mount(pillEl, h('span', { class: 'data-pill', title: 'The channels, views and comments are fictional' }, 'Demo data'));
+      mount(statusEl, h('p', { class: 'faint small' }, h('strong', { class: 'muted' }, 'Demo data. '),
         'The channels, views and comments are fictional. Watch ', s.samples.handles.map((x, i) => [i ? ', ' : '', h('code', null, x)]),
         ' to try it. Add a ', h('code', null, 'YOUTUBE_API_KEY'), ' to watch real channels.'));
     } else {
       const q = s.quota;
-      mount(statusEl, h('div', { class: `notice${q.remaining < q.limit * 0.1 ? ' warn' : ''}` }, h('strong', null, 'YouTube Data API. '),
+      const low = q.remaining < q.limit * 0.1;
+      mount(pillEl, h('span', { class: 'data-pill' }, 'YouTube Data API'));
+      mount(statusEl, h(low ? 'div' : 'p', { class: low ? 'notice warn' : 'faint small' }, h('strong', null, 'YouTube Data API. '),
         `${q.used} of ${q.limit} units used today. Each watched channel costs about 3 units a day, a video's comments 1, and results are cached.`));
     }
   }
 
   // ---------- watchlist ----------
-  const channelIn = h('input', { class: 'input', placeholder: '@channel', 'aria-label': 'Channel handle or link to watch' });
-  const watchBtn = h('button', { class: 'btn primary', type: 'button' }, 'Watch');
+  const channelIn = h('input', { class: 'input', placeholder: '@channel or channel link', 'aria-label': 'Channel handle or link to watch' });
+  const watchBtn = h('button', { class: 'btn', type: 'button' }, icon('eye'), 'Watch');
   async function watch() {
     if (!parseChannelRef(channelIn.value)) { watchStatus.textContent = 'Enter a handle like @name, or a channel link.'; watchStatus.className = 'status err'; return; }
     watchBtn.disabled = true;
@@ -80,18 +86,37 @@ export async function render(ctx) {
   watchBtn.addEventListener('click', watch);
   channelIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') watch(); });
 
+  function addChannel() {
+    channelIn.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    channelIn.focus({ preventScroll: true });
+  }
+
+  function uploadsLine(c) {
+    if (!digest) return [c.handle, `since ${date(c.addedAt)}`].filter(Boolean).join(' · ');
+    const n = digest.newUploads.filter((v) => v.channelId === c.channelId).length;
+    return n ? `${plural(n, 'new upload', 'new uploads')}` : 'No new uploads';
+  }
+
   function renderWatchlist() {
     const list = radar.watchlist;
     const errors = new Map((digest?.channels || []).filter((c) => c.error).map((c) => [c.channelId, c.error]));
     mount(watchEl,
-      h('div', { class: 'row' }, channelIn, watchBtn), watchStatus,
+      h('div', { class: 'watch-head' },
+        h('div', { class: 'watch-title' }, h('h2', { id: 'radar-watch' }, 'Watchlist'), h('span', { class: 'faint small' }, `${list.length} of ${radar.limit} channels`)),
+        h('div', { class: 'watch-add' }, channelIn, watchBtn)),
+      watchStatus,
       list.length
-        ? h('ul', { class: 'watch-list' }, list.map((c) => h('li', null,
-          h('div', null, h('div', null, c.title), h('div', { class: `small ${errors.has(c.channelId) ? 'status err' : 'faint'}` },
-            errors.get(c.channelId) || [c.handle, `watching since ${date(c.addedAt)}`].filter(Boolean).join(' · '))),
-          h('button', { class: 'btn small ghost danger', type: 'button', 'aria-label': `Stop watching ${c.title}`, onclick: () => unwatch(c) }, 'Remove'))))
-        : h('p', { class: 'muted small' }, 'Watch a few channels in your niche, including small ones. Their new uploads and breakout videos show up here.'),
-      h('p', { class: 'faint small' }, `${list.length} of ${radar.limit} channels`));
+        ? h('ul', { class: 'watch-list' }, list.map((c) => h('li', { class: 'watch-tile', title: c.handle || null },
+          c.artUrl
+            ? h('div', { class: 'watch-art has-art', 'aria-hidden': 'true' }, h('img', { src: c.artUrl, alt: '' }))
+            : h('div', { class: `watch-art ${artClass(c.channelId)}`, 'aria-hidden': 'true' },
+              h('span', null, (c.title || '?').trim()[0]?.toUpperCase())),
+          h('div', { class: 'watch-body' },
+            h('div', { class: 'watch-name' }, c.title),
+            h('div', { class: `small ${errors.has(c.channelId) ? 'status err' : 'muted'}` }, errors.get(c.channelId) || uploadsLine(c))),
+          h('button', { class: 'btn small watch-remove', type: 'button', 'aria-label': `Stop watching ${c.title}`, title: 'Stop watching', onclick: () => unwatch(c) }, icon('x')))))
+        : h('p', { class: 'muted small watch-empty' }, 'Watch a few channels in your niche, including small ones. Their new uploads and breakout videos show up here.'),
+      statusEl);
   }
 
   async function unwatch(c) {
@@ -104,20 +129,21 @@ export async function render(ctx) {
   }
 
   // ---------- digest ----------
+  const outHead = () => h('h2', { id: 'radar-out' }, 'Outliers');
   async function loadDigest() {
     if (!radar.watchlist.length) {
       digest = null;
       mount(newEl, h('h2', { id: 'radar-new' }, 'New uploads'), h('p', { class: 'muted small' }, 'Nothing to show until you watch a channel.'));
-      mount(outEl, h('h2', { id: 'radar-out' }, 'Outperforming their channel'), h('p', { class: 'muted small' }, 'Nothing to show until you watch a channel.'));
+      mount(outEl, outHead(), h('p', { class: 'muted small' }, 'Videos that beat their own channel\'s usual show up here once you watch a channel.'));
       return;
     }
     mount(newEl, h('h2', { id: 'radar-new' }, 'New uploads'), h('span', { class: 'spinner' }));
-    mount(outEl, h('h2', { id: 'radar-out' }, 'Outperforming their channel'), h('span', { class: 'spinner' }));
+    mount(outEl, outHead(), h('span', { class: 'spinner' }));
     try {
       digest = await api.radarDigest();
     } catch (err) {
       mount(newEl, h('h2', { id: 'radar-new' }, 'New uploads'), h('p', { class: 'status err' }, err.message));
-      mount(outEl);
+      mount(outEl, outHead());
       return;
     }
     renderWatchlist();
@@ -129,33 +155,43 @@ export async function render(ctx) {
     const since = digest.seenAt ? `since your last look ${timeAgo(digest.seenAt)}` : 'in the last two weeks';
     mount(newEl,
       h('div', { class: 'row' }, h('h2', { id: 'radar-new' }, 'New uploads'), h('span', { class: 'spacer' }),
-        digest.newUploads.length ? h('button', { class: 'btn small', type: 'button', onclick: markSeen }, 'Mark all seen') : null),
+        digest.newUploads.length ? h('button', { class: 'btn small', type: 'button', onclick: markSeen }, icon('check'), 'Mark all seen') : null),
       h('p', { class: 'faint small' }, `${digest.newUploads.length} ${since}`),
       digest.newUploads.length
-        ? h('ul', { class: 'radar-list' }, digest.newUploads.map((v) => h('li', null, videoLine(v, `${date(v.publishedAt)}${v.viewCount != null ? ` · ${compactCount(v.viewCount)} views so far` : ''}`),
-          h('div', { class: 'row wrap' }, questionsBtn(v), saveRefBtn(v)))))
+        ? h('ul', { class: 'radar-list compact' }, digest.newUploads.map((v) => h('li', null,
+          thumb(v),
+          h('div', { class: 'radar-body' },
+            videoLine(v, [v.channelTitle, date(v.publishedAt), v.viewCount != null ? `${compactCount(v.viewCount)} views so far` : null])),
+          h('div', { class: 'row wrap radar-actions' }, questionsBtn(v), saveRefBtn(v)))))
         : h('p', { class: 'muted small' }, 'You are up to date.'));
   }
 
   function renderOutliers() {
     mount(outEl,
-      h('h2', { id: 'radar-out' }, 'Outperforming their channel'),
-      h('p', { class: 'faint small' }, 'Views compared with the median of the same channel\'s other uploads that are at least a week old. A big number on a small channel means the topic or packaging pulled in people beyond its usual audience.'),
+      h('div', { class: 'row' }, outHead(), h('span', { class: 'spacer' }),
+        digest.outliers.length ? h('span', { class: 'faint small' }, plural(digest.outliers.length, 'video', 'videos')) : null),
+      h('p', { class: 'faint small' }, 'Views against the median of the same channel\'s uploads older than a week, so a small channel\'s hit stands out as clearly as a big one\'s.'),
       digest.outliers.length
         ? h('ul', { class: 'radar-list' }, digest.outliers.map((v) => h('li', null,
-          h('div', { class: 'radar-score', title: `${compactCount(v.viewCount)} views against a usual ${compactCount(v.channelMedian)}` },
-            h('strong', null, times(v.score)), h('span', { class: 'faint small' }, 'its median')),
-          videoLine(v, `${compactCount(v.viewCount)} views · usual ${compactCount(v.channelMedian)} · ${date(v.publishedAt)}`),
-          h('div', { class: 'row wrap' },
+          thumb(v),
+          h('div', { class: 'radar-body' },
+            videoLine(v, [v.channelTitle, daysAgo(v.ageDays), v.viewsPerDay != null ? `${compactCount(v.viewsPerDay)} views/day` : null]),
+            h('div', { class: 'row wrap' },
+              h('span', { class: 'radar-score', title: `${compactCount(v.viewCount)} views against a usual ${compactCount(v.channelMedian)}` },
+                h('strong', null, times(v.score)), ' its channel\'s median'),
+              h('span', { class: 'faint small' }, `${compactCount(v.viewCount)} views · usual ${compactCount(v.channelMedian)}`))),
+          h('div', { class: 'row wrap radar-actions' },
             h('button', { class: 'btn small primary', type: 'button', onclick: () => ideaFromOutlier(v) }, 'Save as idea'),
             questionsBtn(v), saveRefBtn(v)))))
         : h('p', { class: 'muted small' }, 'No video is at least twice its channel\'s usual right now. Channels need five uploads older than a week to be compared.'));
   }
 
+  const thumb = (v) => videoThumb({ url: v.thumbnailUrl, seed: v.videoId, cls: 'radar-thumb' });
+
   function videoLine(v, meta) {
     return h('div', { class: 'radar-video' },
       h('a', { href: v.url, target: '_blank', rel: 'noopener noreferrer' }, v.title),
-      h('div', { class: 'faint small' }, v.channelTitle, ' · ', meta));
+      h('div', { class: 'muted small' }, meta.filter(Boolean).join(' · ')));
   }
 
   const questionsBtn = (v) => h('button', { class: 'btn small', type: 'button', onclick: () => showQuestions(v) }, 'Viewer questions');
@@ -187,15 +223,17 @@ export async function render(ctx) {
 
   // ---------- viewer questions ----------
   function questionList(questions, from) {
-    return h('ul', { class: 'question-list' }, questions.map((q) => h('li', null,
-      h('div', { class: 'question-text' }, q.question),
-      h('div', { class: 'row wrap small' },
-        h('span', { class: `chip${q.asked > 1 ? ' angle' : ''}` }, q.asked > 1 ? `${q.asked} asked` : 'asked once'),
-        q.likes ? h('span', { class: 'faint' }, `${compactCount(q.likes)} likes`) : null,
-        h('span', { class: 'spacer' }),
-        h('button', { class: 'btn small', type: 'button', onclick: () => ideaFromQuestion(q, from) }, 'Save as idea')),
-      q.examples.length > 1 ? h('details', { class: 'small' }, h('summary', null, 'Other wordings'),
-        h('ul', { class: 'faint' }, q.examples.filter((e) => e !== q.question).map((e) => h('li', null, e)))) : null)));
+    return h('ul', { class: 'question-list' }, questions.map((q, i) => h('li', null,
+      h('div', { class: 'question-main' },
+        h('div', { class: 'question-text' }, q.question),
+        h('div', { class: 'row wrap small' },
+          h('span', { class: `chip${q.asked > 1 ? ' angle' : ''}` }, q.asked > 1 ? `${q.asked} asked` : 'asked once'),
+          q.likes ? h('span', { class: 'muted' }, `${compactCount(q.likes)} likes`) : null),
+        q.examples.length > 1 ? h('details', { class: 'small' }, h('summary', null, 'Other wordings'),
+          h('ul', { class: 'muted' }, q.examples.filter((e) => e !== q.question).map((e) => h('li', null, e)))) : null),
+      h('div', { class: 'question-actions' },
+        h('button', { class: `btn small${i === 0 ? ' primary' : ''}`, type: 'button', onclick: (e) => briefFromQuestion(q, from, e.currentTarget) }, 'Start a brief'),
+        h('button', { class: 'btn small ghost', type: 'button', onclick: () => ideaFromQuestion(q, from) }, 'Save as idea')))));
   }
 
   async function showQuestions(v) {
@@ -216,16 +254,17 @@ export async function render(ctx) {
   }
 
   async function loadMyQuestions() {
-    mount(askEl, h('h2', { id: 'radar-ask' }, 'What your viewers ask'), h('span', { class: 'spinner' }));
+    const head = () => h('h2', { id: 'radar-ask' }, 'Viewer questions');
+    mount(askEl, head(), h('span', { class: 'spinner' }));
     let res;
     try { res = await api.myQuestions(); } catch (err) {
-      mount(askEl, h('h2', { id: 'radar-ask' }, 'What your viewers ask'), h('p', { class: 'status err' }, err.message));
+      mount(askEl, head(), h('p', { class: 'status err' }, err.message));
       return;
     }
     mount(askEl,
-      h('h2', { id: 'radar-ask' }, 'What your viewers ask'),
+      head(),
       res.videos.length
-        ? [h('p', { class: 'faint small' }, `Grouped from ${res.read} top comments on ${res.videos.length} of your published videos. Questions asked more than once are the strongest follow-ups.`),
+        ? [h('p', { class: 'faint small' }, `What your own viewers ask, grouped from ${res.read} top comments on ${plural(res.videos.length, 'published video', 'published videos')}. Questions asked more than once are the strongest follow-ups.`),
           res.questions.length ? questionList(res.questions, null) : h('p', { class: 'muted small' }, 'No questions in the top comments yet.')]
         : h('p', { class: 'muted small' }, 'Link a published video on a project\'s Results tab and the questions under it show up here.'));
   }
@@ -239,6 +278,8 @@ export async function render(ctx) {
     } catch (err) { toast(err.message, { error: true }); }
   }
 
+  const questionRef = (q, v) => ({ question: q.question, asked: q.asked, ...(v ? { videoId: v.videoId, title: v.title } : {}) });
+
   async function ideaFromOutlier(v) {
     const text = await ideaDialog({ title: 'Save as idea', text: v.title,
       intro: `"${v.title}" has ${times(v.score)} the views ${v.channelTitle} usually gets. Write your own angle on the topic, not a copy of the title.` });
@@ -248,7 +289,21 @@ export async function render(ctx) {
   async function ideaFromQuestion(q, v) {
     const text = await ideaDialog({ title: 'Save as idea', text: q.question,
       intro: q.asked > 1 ? `${q.asked} viewers asked this. A video that answers it has a ready audience.` : 'Turn the question into a video that answers it.' });
-    if (text) await saveIdea({ text, source: 'question', sourceRef: { question: q.question, asked: q.asked, ...(v ? { videoId: v.videoId, title: v.title } : {}) } });
+    if (text) await saveIdea({ text, source: 'question', sourceRef: questionRef(q, v) });
+  }
+
+  // The question goes on the ideas board as used, and its brief opens.
+  async function briefFromQuestion(q, v, btn) {
+    btn.disabled = true;
+    try {
+      const idea = await api.addIdea({ text: q.question.slice(0, 300), source: 'question', sourceRef: questionRef(q, v) });
+      const res = await api.briefFromIdea(idea.id);
+      await ctx.refreshProjects();
+      ctx.go(`#/p/${res.project.project.id}/brief`);
+    } catch (err) {
+      btn.disabled = false;
+      toast(err.message, { error: true });
+    }
   }
 
   async function addIdea() {
@@ -268,7 +323,7 @@ export async function render(ctx) {
     const dismissed = ideas.length - ideas.filter((i) => i.status !== 'dismissed').length;
     mount(ideasEl,
       h('div', { class: 'row' }, h('h2', { id: 'radar-ideas' }, 'Ideas'), h('span', { class: 'spacer' }),
-        h('button', { class: 'btn small primary', type: 'button', onclick: addIdea }, 'New idea')),
+        h('button', { class: 'btn small', type: 'button', onclick: addIdea }, icon('plus'), 'New idea')),
       h('p', { class: 'faint small' }, 'Save outliers and viewer questions here, then start a brief from the ones worth making.'),
       shown.length
         ? h('ul', { class: 'idea-list' }, shown.map(ideaItem))
@@ -281,7 +336,7 @@ export async function render(ctx) {
     return h('li', { class: `idea${idea.status === 'new' ? '' : ` ${idea.status}`}`, 'data-idea': idea.id },
       h('div', { class: 'idea-text' }, idea.text),
       h('div', { class: 'row wrap small' },
-        h('span', { class: 'faint' }, origin(idea)),
+        h('span', { class: 'muted' }, origin(idea)),
         idea.status === 'used' ? h('span', { class: 'chip ok' }, 'Brief started') : null,
         idea.status === 'dismissed' ? h('span', { class: 'chip' }, 'Dismissed') : null),
       h('div', { class: 'idea-actions' },
@@ -326,15 +381,16 @@ export async function render(ctx) {
     } catch (err) { toast(err.message, { error: true }); }
   }
 
-  mount(ctx.main, h('div', { class: 'main-inner stack' },
-    h('div', null, h('h1', null, 'Niche radar'),
-      h('p', { class: 'muted' }, 'Watch the channels in your niche. See what they posted, which videos beat their own channel\'s usual, and what viewers keep asking, then turn it into ideas and briefs.')),
-    statusEl,
-    h('div', { class: 'grid-2', style: { alignItems: 'start' } },
-      h('section', { class: 'card card-pad stack-sm', 'aria-labelledby': 'radar-watch' }, h('h2', { id: 'radar-watch' }, 'Watchlist'), watchEl),
-      ideasEl),
-    outEl,
-    h('div', { class: 'grid-2', style: { alignItems: 'start' } }, newEl, askEl)));
+  mount(ctx.main, h('div', { class: 'main-inner stack radar' },
+    h('header', { class: 'page-head' },
+      h('div', null, h('h1', null, 'Niche radar'),
+        h('p', { class: 'muted' }, 'Track channels, breakout videos and questions worth answering.')),
+      h('div', { class: 'page-actions' },
+        h('button', { class: 'btn primary', type: 'button', onclick: addChannel }, icon('plus'), 'Add channel'),
+        pillEl)),
+    h('section', { class: 'card card-pad radar-watch', 'aria-labelledby': 'radar-watch' }, watchEl),
+    h('div', { class: 'radar-cols' }, outEl, askEl),
+    h('div', { class: 'radar-cols' }, newEl, ideasEl)));
 
   await load();
 }

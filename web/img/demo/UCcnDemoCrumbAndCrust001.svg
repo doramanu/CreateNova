@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -120 240 240" width="240" height="240">
+<defs><radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#b5651d"/><stop offset="1" stop-color="#3a1f0b"/></radialGradient>
+<linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#5b6478"/><stop offset=".45" stop-color="#e6ebf5"/><stop offset="1" stop-color="#4a5266"/></linearGradient>
+<linearGradient id="crust" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0a35c"/><stop offset=".6" stop-color="#b8692b"/><stop offset="1" stop-color="#7a3f17"/></linearGradient></defs>
+<rect x="-120" y="-120" width="240" height="240" fill="url(#bg)"/><g transform="translate(-10 10) scale(0.3)">
+  <ellipse cx="0" cy="120" rx="230" ry="34" fill="#000" opacity=".35"/>
+  <ellipse cx="0" cy="105" rx="250" ry="30" fill="#c9a27a"/>
+  <path d="M -200 100 C -210 -40 -90 -120 0 -120 C 90 -120 210 -40 200 100 Z" fill="url(#crust)"/>
+  <g fill="none" stroke="#f6deb3" stroke-width="14" stroke-linecap="round" opacity=".9">
+    <path d="M -120 -40 q 40 -40 80 -50"/><path d="M -60 10 q 50 -60 110 -70"/><path d="M 10 50 q 50 -50 110 -60"/></g>
+  <path d="M -150 -10 C -130 -80 -60 -110 0 -112" fill="none" stroke="#fff" stroke-width="10" opacity=".25" stroke-linecap="round"/>
+  <g stroke="#ffe4b5" stroke-width="8" stroke-linecap="round" fill="none" opacity=".9">
+    <path d="M 250 60 L 250 -150"/><path d="M 250 -130 q -30 -20 -34 -44 M 250 -130 q 30 -20 34 -44"/><path d="M 250 -90 q -30 -20 -34 -44 M 250 -90 q 30 -20 34 -44"/><path d="M 250 -50 q -30 -20 -34 -44 M 250 -50 q 30 -20 34 -44"/><path d="M 250 -10 q -30 -20 -34 -44 M 250 -10 q 30 -20 34 -44"/></g>
+</g></svg>

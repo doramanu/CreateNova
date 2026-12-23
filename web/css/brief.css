@@ -1,0 +1,77 @@
+/* Page styles: brief. Loaded after styles.css. */
+
+/* Two columns, as in the mockup: the brief and transcript on the left, references and lessons on the right. */
+.brief-layout { display: grid; grid-template-columns: minmax(0, 1.36fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.brief-aside { display: grid; gap: 18px; align-content: start; }
+@media (max-width: 1100px) { .brief-layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- left card: label-left form ---------- */
+.brief-main { padding: 20px 22px; }
+.brief-form { display: grid; gap: 12px; }
+.brief-row { display: grid; grid-template-columns: 165px minmax(0, 1fr); gap: 6px 18px; align-items: start; }
+.brief-row > label { font-weight: 600; padding-top: 9px; line-height: 1.35; }
+.brief-input small { display: block; margin-top: 4px; font-size: 12px; color: var(--faint); }
+.brief-input textarea.input { min-height: 0; }
+@media (max-width: 640px) { .brief-row { grid-template-columns: minmax(0, 1fr); } .brief-row > label { padding-top: 0; } }
+
+.brief-transcript { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.brief-transcript-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.brief-transcript-head h2 { margin: 0; flex: 1; }
+.brief-transcript-head h2 label { cursor: pointer; }
+.brief-counts { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.brief-counts.over { color: var(--err); font-weight: 600; }
+.brief-transcript textarea.transcript { min-height: 300px; }
+.brief-parse { font-size: 12.5px; color: var(--faint); }
+
+.brief-reads { border: 1px solid var(--line); border-radius: 10px; }
+.brief-reads > summary { cursor: pointer; padding: 9px 12px; font-weight: 600; font-size: 13.5px; border-radius: 10px; }
+.brief-reads > summary:hover { background: var(--hover); }
+.brief-reads[open] > summary { border-bottom: 1px solid var(--line); border-radius: 10px 10px 0 0; }
+.brief-reads-list { padding: 10px 12px 12px; max-height: 420px; overflow: auto; }
+
+.brief-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.brief-foot .status { margin: 0; }
+
+/* ---------- right column: reference videos and lessons ---------- */
+.brief-side { display: grid; gap: 10px; }
+.brief-side-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.brief-side-head h2 { margin: 0; flex: 1 0 auto; white-space: nowrap; }
+.brief-count { font-weight: 500; color: var(--muted); }
+.brief-side .ico { width: 15px; height: 15px; }
+
+.brief-refs .ref-links, .brief-lessons .ref-links { display: grid; gap: 0; }
+.brief-refs .ref-links li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.brief-refs .ref-links li:first-child { border-top: 0; padding-top: 4px; }
+.bref-top { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; align-items: start; }
+.bref-thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--sunken); }
+.bref-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bref-thumb.placeholder { display: grid; place-items: center; background: linear-gradient(140deg, #0d2a4a 0%, #071b33 55%, #030c1a 100%); color: #d8e6ff; font-size: 30px; font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, .25); }
+.bref-duration { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; background: rgba(0, 0, 0, .8); color: #fff; font-size: 11.5px; font-weight: 600; font-family: var(--mono); }
+.bref-body { display: grid; gap: 2px; min-width: 0; }
+.bref-title { color: var(--ink); font-weight: 650; font-size: 15px; line-height: 1.3; text-decoration: none; }
+.bref-title:hover { text-decoration: underline; }
+.bref-borrow { display: grid; gap: 4px; }
+.bref-borrow-label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.bref-borrow-row { display: flex; align-items: center; gap: 6px; }
+.bref-borrow-row .input { flex: 1; min-width: 0; }
+@media (max-width: 480px) { .bref-top { grid-template-columns: minmax(0, 1fr); } }
+
+.brief-lessons .ref-links li.lesson-link { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.brief-lessons .ref-links li.lesson-link:first-child { border-top: 0; padding-top: 4px; }
+.brief-lessons .lesson-link a { color: var(--ink); font-weight: 650; text-decoration: none; }
+.brief-lessons .lesson-link a:hover { text-decoration: underline; }
+.lesson-tick { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--accent); color: #fff; margin-top: 1px; }
+.brief-side .lesson-tick .ico { width: 17px; height: 17px; stroke-width: 2.4; }
+.brief-empty { padding: 4px 0; }
+
+/* ---------- dark theme ---------- */
+:root[data-theme] .brief-main { padding: 24px 26px; }
+:root[data-theme] .brief-row > label { font-size: 15.5px; color: var(--ink); }
+:root[data-theme] .brief-transcript-head h2 { font-size: 22px; }
+:root[data-theme] .brief-input small { font-size: 12.5px; }
+:root[data-theme] .brief-transcript textarea.transcript { font-size: 13.5px; background: rgba(2, 4, 9, .6); }
+:root[data-theme] .brief-reads { background: rgba(5, 8, 14, .35); }
+:root[data-theme] .brief-side-head h2 { font-size: 20px; }
+:root[data-theme] .bref-title { font-size: 15.5px; }
+:root[data-theme] .lesson-tick { background: #6d4aff; box-shadow: 0 0 16px -4px rgba(124, 92, 255, .9); }
