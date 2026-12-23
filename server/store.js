@@ -93,14 +93,36 @@ export class Store {
 
   // ---- niche radar ----
   listWatched(ownerId) {
-    return this.db.prepare('SELECT channel_id, handle, title, added_at FROM watched_channels WHERE owner_id = ? ORDER BY added_at')
-      .all(owner(ownerId)).map((r) => ({ channelId: r.channel_id, handle: r.handle, title: r.title, addedAt: r.added_at }));
+    return this.db.prepare('SELECT channel_id, handle, title, added_at, refreshed_at FROM watched_channels WHERE owner_id = ? ORDER BY added_at')
+      .all(owner(ownerId)).map((r) => ({ channelId: r.channel_id, handle: r.handle, title: r.title, addedAt: r.added_at, refreshedAt: r.refreshed_at }));
   }
 
-  addWatched(ownerId, { channelId, handle, title }) {
-    this.db.prepare(`INSERT INTO watched_channels (owner_id, channel_id, handle, title, added_at) VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT (owner_id, channel_id) DO UPDATE SET handle = excluded.handle, title = excluded.title`)
-      .run(owner(ownerId), channelId, handle || null, title, now());
+  addWatched(ownerId, { channelId, handle, title }, fetchedAt = now()) {
+    const t = now();
+    this.db.prepare(`INSERT INTO watched_channels (owner_id, channel_id, handle, title, added_at, refreshed_at) VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT (owner_id, channel_id) DO UPDATE SET handle = excluded.handle, title = excluded.title, refreshed_at = excluded.refreshed_at`)
+      .run(owner(ownerId), channelId, handle || null, title, t, fetchedAt);
+  }
+
+  /** A watched channel's current name, as read from YouTube at `fetchedAt`, for everyone watching it. */
+  refreshWatched({ channelId, title, handle }, fetchedAt) {
+    this.db.prepare(`UPDATE watched_channels SET title = ?, handle = COALESCE(?, handle), refreshed_at = ?
+      WHERE channel_id = ? AND (refreshed_at IS NULL OR refreshed_at < ?)`).run(title || '', handle || null, fetchedAt, channelId, fetchedAt);
+  }
+
+  /** Watched channels (one entry per channel) whose name was last read before the cutoff. */
+  watchedToRefresh(cutoffIso) {
+    return this.db.prepare(`SELECT channel_id, MIN(refreshed_at) AS refreshed_at FROM watched_channels WHERE title != '' AND refreshed_at < ?
+      GROUP BY channel_id ORDER BY refreshed_at`).all(cutoffIso).map((r) => r.channel_id);
+  }
+
+  /** Removes a watched channel's name (the creator's own @handle stays): YouTube no longer has it, or it is too old. */
+  clearWatchedName(channelId) {
+    return this.db.prepare("UPDATE watched_channels SET title = '' WHERE channel_id = ? AND title != ''").run(channelId).changes;
+  }
+
+  clearStaleWatched(cutoffIso) {
+    return this.db.prepare("UPDATE watched_channels SET title = '' WHERE title != '' AND refreshed_at < ?").run(cutoffIso).changes;
   }
 
   removeWatched(ownerId, channelId) {
@@ -682,9 +704,11 @@ export class Store {
 
   /** Follows a video (or refreshes its title and publish time), for one owner. */
   trackVideo(ownerId, v) {
-    this.db.prepare(`INSERT INTO tracked_videos (owner_id, video_id, channel_id, title, published_at, created_at) VALUES (?, ?, ?, ?, ?, ?)
-      ON CONFLICT (owner_id, video_id) DO UPDATE SET channel_id = excluded.channel_id, title = excluded.title, published_at = excluded.published_at`)
-      .run(owner(ownerId), v.videoId, v.channelId ?? null, v.title || '', v.publishedAt, now());
+    const t = now();
+    this.db.prepare(`INSERT INTO tracked_videos (owner_id, video_id, channel_id, title, published_at, created_at, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (owner_id, video_id) DO UPDATE SET channel_id = excluded.channel_id, title = excluded.title, published_at = excluded.published_at,
+        fetched_at = excluded.fetched_at`)
+      .run(owner(ownerId), v.videoId, v.channelId ?? null, v.title || '', v.publishedAt, t, t);
     return this.trackedVideo(ownerId, v.videoId);
   }
 
@@ -718,6 +742,17 @@ export class Store {
    * the API key (source youtube-api) older than the cutoff are deleted, with videos left without any samples.
    * The demo's fictional history and data from the creator's own connected account follow their own rules.
    */
+  /**
+   * Followed videos whose title and publish time were read with the API key and not again since the cutoff.
+   * Videos with demo history or numbers from the creator's connected account are kept; a linked video is read
+   * again (1 unit) the next time its Results page asks.
+   */
+  deleteStaleTracked(cutoffIso) {
+    return this.db.prepare(`DELETE FROM tracked_videos WHERE fetched_at < ? AND NOT EXISTS
+      (SELECT 1 FROM view_samples s WHERE s.owner_id = tracked_videos.owner_id AND s.video_id = tracked_videos.video_id AND s.source != 'youtube-api')`)
+      .run(cutoffIso).changes;
+  }
+
   deleteOldPublicSamples(cutoffIso) {
     const n = this.db.prepare("DELETE FROM view_samples WHERE source = 'youtube-api' AND at < ?").run(cutoffIso).changes;
     this.db.prepare(`DELETE FROM tracked_videos WHERE published_at < ? AND NOT EXISTS

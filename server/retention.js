@@ -4,6 +4,8 @@
 // 1-unit call), clears the details of any still older than 30 days (quota spent, server switched off, or the API
 // key removed), and deletes cached API responses older than 30 days. Ideas lose their source's YouTube details
 // after 29 days, and generated versions and exports never keep YouTube titles (older ones are cleaned here).
+// Watched channels' names are refreshed the same way (or blanked, keeping the creator's @handle), and followed
+// videos read with the API key are forgotten 30 days after their last read (the Results page reads them again).
 // The creator's own notes, tags, idea text and the video's link always stay. Demo data and references entered
 // by hand are not YouTube data, so they are left alone.
 
@@ -115,11 +117,30 @@ export class Retention {
     return n;
   }
 
+  /** Re-reads watched channels whose stored name is 25+ days old (3 units each, shared with the radar's cache). */
+  async refreshWatched() {
+    const result = { channelsRefreshed: 0, channelsGone: 0 };
+    for (const channelId of this.store.watchedToRefresh(this.#cutoff(REFRESH_AFTER_DAYS))) {
+      let res;
+      try {
+        res = await this.youtube.channelUploads({ channelId }, { max: 50 });
+      } catch (err) {
+        this.log?.warn('watched channel refresh stopped', { code: err.code || err.message });
+        break;
+      }
+      if (res) { this.store.refreshWatched(res.channel, res.fetchedAt); result.channelsRefreshed++; }
+      else { this.store.clearWatchedName(channelId); result.channelsGone++; }
+    }
+    return result;
+  }
+
   /** One pass: refresh what's due, then clear and delete whatever is still past 30 days. */
   async run() {
-    const result = await this.refresh();
+    const result = { ...await this.refresh(), ...await this.refreshWatched() };
     const cutoff = this.#cutoff(RETENTION_DAYS);
     result.cleared = this.store.clearStaleReferences(cutoff);
+    result.channelNamesCleared = this.store.clearStaleWatched(cutoff);
+    result.followedDeleted = this.store.deleteStaleTracked(cutoff);
     result.ideasCleared = this.clearIdeas();
     result.snapshotsStripped = this.stripSnapshots();
     result.cacheDeleted = this.store.deleteOldCache(cutoff);

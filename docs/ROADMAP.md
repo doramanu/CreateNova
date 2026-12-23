@@ -404,8 +404,13 @@ and the creator's search phrase. Generated versions and export manifests record 
 and source, never its title, and the page names it from the board. Records saved before this are cleaned by the
 same daily pass, `manifest.json` on disk included.
 
-**Before a public deployment.** Publish a privacy policy as the policies require. Watched channels' names and the
-titles of followed videos are still stored as first read; refresh or expire them the same way.
+**Watched channels and followed videos too.** Opening the radar stores each watched channel's current name, and
+the daily pass re-reads names 25 days old; a name still older than 30 days is blanked and the list shows the
+creator's @handle. A followed video's title and publish time are refreshed with every view-count read, and a
+video read with the API key is forgotten 30 days after its last read; the Results page reads it again when
+needed. Demo history and videos from the connected Analytics account are kept (migration 16).
+
+**Before a public deployment.** Publish a privacy policy as the policies require.
 
 ### Not planned
 

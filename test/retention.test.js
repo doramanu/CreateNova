@@ -17,12 +17,18 @@ const daysAgo = (d) => new Date(NOW - d * 86_400_000).toISOString();
 const id = (n) => `vid${String(n).padStart(8, '0')}`;
 
 /** A stand-in for the YouTube Data API: knows the ids in `alive`, counts videos.list calls, can refuse. */
-function fakeApi({ alive = () => true, fail = null } = {}) {
+function fakeApi({ alive = () => true, channels = () => true, fail = null } = {}) {
   const calls = [];
   return {
     calls,
     provider: {
       name: 'youtube-api',
+      async channelUploads(ref) {
+        calls.push(`channel:${ref.channelId || ref.handle}`);
+        if (fail) throw Object.assign(new Error('quota'), { code: fail });
+        const channelId = ref.channelId || 'UCwatched000000000000001';
+        return channels(channelId) ? { channel: { channelId, title: `Renamed ${channelId}`, handle: ref.handle || '@someone' }, videos: [] } : null;
+      },
       async videos(ids) {
         calls.push(ids.length);
         if (fail) throw Object.assign(new Error('quota'), { code: fail });
@@ -240,5 +246,79 @@ test('generated versions and exports name YouTube references through the board, 
     const stored = srv.store.listExports(project.id).find((e) => e.exportId === exp.exportId);
     assert.ok(!JSON.stringify(stored).includes('Old title') && JSON.stringify(stored).includes('Why Is My Bread Flat?'), 'hand-entered titles stay');
     assert.equal(srv.retention.stripSnapshots(), 0);
+  } finally { await srv.close(); }
+});
+
+// ---- watched channels and followed videos -------------------------------------------------------
+
+test('watched channels\' names are refreshed before 30 days, and blanked (keeping the @handle) when they can\'t be', () => inDir(async (dir) => {
+  const ok = setup(dir, fakeApi({ channels: (c) => c !== 'UCgone' }));
+  try {
+    for (const [channelId, days] of [['UCdue', REFRESH_AFTER_DAYS + 1], ['UCgone', REFRESH_AFTER_DAYS + 1], ['UCrecent', 3]]) {
+      ok.store.addWatched(LOCAL_USER_ID, { channelId, handle: `@${channelId.toLowerCase()}`, title: `Old ${channelId}` });
+      ok.db.prepare('UPDATE watched_channels SET refreshed_at = ? WHERE channel_id = ?').run(daysAgo(days), channelId);
+    }
+    const result = await ok.retention.run();
+    assert.deepEqual([result.channelsRefreshed, result.channelsGone], [1, 1]);
+    const byId = Object.fromEntries(ok.store.listWatched(LOCAL_USER_ID).map((c) => [c.channelId, c]));
+    assert.equal(byId.UCdue.title, 'Renamed UCdue');
+    assert.equal(byId.UCdue.refreshedAt, NOW.toISOString());
+    assert.deepEqual([byId.UCgone.title, byId.UCgone.handle], ['', '@ucgone'], 'the name goes, the handle stays');
+    assert.equal(byId.UCrecent.title, 'Old UCrecent');
+  } finally { ok.db.close(); }
+}));
+
+test('when the refresh is refused, names older than 30 days are blanked and younger ones wait', () => inDir(async (dir) => {
+  const s = setup(dir, fakeApi({ fail: 'quota_exceeded' }));
+  try {
+    for (const [channelId, days] of [['UCold', RETENTION_DAYS + 1], ['UCdue', REFRESH_AFTER_DAYS + 1]]) {
+      s.store.addWatched(LOCAL_USER_ID, { channelId, handle: null, title: `Old ${channelId}` });
+      s.db.prepare('UPDATE watched_channels SET refreshed_at = ? WHERE channel_id = ?').run(daysAgo(days), channelId);
+    }
+    const result = await s.retention.run();
+    assert.equal(result.channelNamesCleared, 1);
+    const byId = Object.fromEntries(s.store.listWatched(LOCAL_USER_ID).map((c) => [c.channelId, c.title]));
+    assert.deepEqual(byId, { UCold: '', UCdue: 'Old UCdue' });
+  } finally { s.db.close(); }
+}));
+
+test('followed videos read with the API key are forgotten 30 days after their last read; demo and Analytics ones stay', () => inDir(async (dir) => {
+  const s = setup(dir, fakeApi());
+  try {
+    const follow = (videoId, days, sampleSource) => {
+      s.store.trackVideo(LOCAL_USER_ID, { videoId, channelId: 'UCme', title: `Mine ${videoId}`, publishedAt: daysAgo(days + 1) });
+      s.db.prepare('UPDATE tracked_videos SET fetched_at = ? WHERE video_id = ?').run(daysAgo(days), videoId);
+      if (sampleSource) s.store.addViewSample(LOCAL_USER_ID, videoId, { at: daysAgo(days), views: 100, source: sampleSource });
+    };
+    follow('oldpublic', RETENTION_DAYS + 1, null);
+    follow('oldsampled', RETENTION_DAYS + 1, 'youtube-api');
+    follow('demo', RETENTION_DAYS + 40, 'fixture');
+    follow('connected', RETENTION_DAYS + 40, 'youtube-analytics');
+    follow('recent', 5, 'youtube-api');
+    const result = await s.retention.run();
+    assert.equal(result.followedDeleted, 2);
+    for (const gone of ['oldpublic', 'oldsampled']) assert.equal(s.store.trackedVideo(LOCAL_USER_ID, gone), null, gone);
+    for (const kept of ['demo', 'connected', 'recent']) assert.ok(s.store.trackedVideo(LOCAL_USER_ID, kept), kept);
+  } finally { s.db.close(); }
+}));
+
+test('opening the radar keeps watched channels\' names current, and blanks one YouTube no longer finds', async () => {
+  let exists = true;
+  const srv = await startTestServer({ providers: { youtube: fakeApi({ channels: () => exists }).provider } });
+  try {
+    const added = await srv.call('POST', '/api/radar/channels', { channel: '@someone' });
+    assert.equal(added.status, 201, JSON.stringify(added.body));
+    const channelId = added.body.watchlist[0].channelId;
+    srv.db.prepare("UPDATE watched_channels SET title = 'Old name', refreshed_at = '2020-01-01T00:00:00.000Z'").run();
+    const digest = (await srv.call('GET', '/api/radar/digest')).body;
+    assert.equal(digest.channels[0].title, `Renamed ${channelId}`);
+    assert.equal(srv.store.listWatched(LOCAL_USER_ID)[0].title, `Renamed ${channelId}`);
+    assert.notEqual(srv.store.listWatched(LOCAL_USER_ID)[0].refreshedAt, '2020-01-01T00:00:00.000Z');
+
+    exists = false;
+    srv.store.cacheSet(`youtube-api:channel:${channelId}:50`, null, '2020-01-01T00:00:00.000Z'); // past the hour's cache
+    const gone = (await srv.call('GET', '/api/radar/digest')).body;
+    assert.match(gone.channels[0].error, /no longer finds/);
+    assert.deepEqual([srv.store.listWatched(LOCAL_USER_ID)[0].title, srv.store.listWatched(LOCAL_USER_ID)[0].handle], ['', '@someone']);
   } finally { await srv.close(); }
 });
