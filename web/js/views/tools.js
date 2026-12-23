@@ -1,7 +1,16 @@
 // The original CreateNova quick tools, kept for one-off use outside a project.
-import { h, mount, toast } from '../dom.js';
+import { api } from '../api.js';
+import { h, mount, toast, timeAgo, icon } from '../dom.js';
 import { scoreTitle } from '/shared/titleScore.js';
 import { clusterPhrases } from '/shared/keywords.js';
+import { compactCount } from '/shared/youtube.js';
+import { SMALL_CHANNEL } from '/shared/demand.js';
+import { SOURCE_LABEL } from './research.js';
+import { ideaDialog } from './radar.js';
+
+const VERDICT_ICON = { opening: 'check-circle', mixed: 'alert', crowded: 'x', thin: 'search' };
+const age = (days) => (days == null ? '–' : days < 60 ? `${Math.round(days)} d` : days < 730 ? `${Math.round(days / 30.4)} mo` : `${+(days / 365).toFixed(1)} yr`);
+const SIZE_TEXT = { small: 'small', mid: 'mid', large: 'large', unknown: 'hidden' };
 
 function fetchYouTubeSuggest(query) {
   return new Promise((resolve, reject) => {
@@ -65,13 +74,12 @@ export async function render(ctx) {
     try {
       let items;
       try { items = await fetchYouTubeSuggest(q); } catch { items = await fetchWikipediaRelated(q); source = 'Related Wikipedia topics (YouTube suggestions unavailable)'; }
-      const copy = (item) => h('button', { type: 'button', title: 'Copy',
-        onclick: () => { navigator.clipboard?.writeText(item).then(() => toast(`Copied "${item}"`), () => {}); } }, item);
+      const chip = (item) => h('button', { type: 'button', title: `Check the competition for "${item}"`, onclick: () => checkPhrase(item) }, item);
       mount(kwOut,
-        h('p', { class: 'faint small', style: { margin: '10px 0 6px' } }, `Source: ${source}. Grouped by what the viewer seems to want. These are phrasing ideas, not search volumes.`),
+        h('p', { class: 'faint small', style: { margin: '10px 0 6px' } }, `Source: ${source}. Grouped by what the viewer seems to want. These are phrasing ideas, not search volumes. Click one to check its competition.`),
         h('div', { class: 'stack-sm' }, clusterPhrases(q, items).map((g) => h('div', { class: 'kw-group' },
           h('div', { class: 'small', style: { fontWeight: 600 } }, g.label, h('span', { class: 'faint' }, ` · ${g.phrases.length}`)),
-          h('div', { class: 'kw-chips' }, g.phrases.map(copy))))));
+          h('div', { class: 'kw-chips' }, g.phrases.map(chip))))));
     } catch {
       mount(kwOut, h('p', { class: 'status err' }, 'Couldn\'t fetch suggestions right now. Try again in a moment.'));
     } finally {
@@ -80,6 +88,87 @@ export async function render(ctx) {
   };
   kwBtn.addEventListener('click', runKeywords);
   topicIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') runKeywords(); });
+
+  // ---- search competition ----
+  const status = await api.youtubeStatus().catch(() => null);
+  const phraseIn = h('input', { class: 'input', id: 'demand-q', maxlength: 100, placeholder: status?.samples?.phrases?.[0] || 'budget microphone', 'aria-label': 'Search phrase' });
+  const demandBtn = h('button', { class: 'btn primary', type: 'button' }, icon('search'), 'Check competition');
+  const demandOut = h('div', { class: 'demand-out', 'aria-live': 'polite' });
+  const demandCard = h('section', { class: 'card card-pad stack demand-card', 'aria-labelledby': 'demand-h' });
+  const costNote = () => {
+    if (!status) return null;
+    if (status.demo) {
+      return h('p', { class: 'faint small demand-try' }, 'Demo data, fictional channels. Try ',
+        status.samples.phrases.map((p, i) => [i ? ', ' : '', h('button', { type: 'button', class: 'link-btn', onclick: () => checkPhrase(p) }, p)]), '.');
+    }
+    const q = status.quota;
+    return h('p', { class: 'faint small' }, `A new phrase uses 102 of today's YouTube units (${q.remaining} of ${q.limit} left). The same phrase again today is free.`);
+  };
+
+  async function saveSearchIdea(res) {
+    const text = await ideaDialog({ title: 'Save as idea', text: res.query,
+      intro: `${res.read.label}: ${res.read.summary} Write the video you'd make for "${res.query}".` });
+    if (!text) return;
+    try {
+      await api.addIdea({ text, source: 'search', sourceRef: { query: res.query, verdict: res.read.verdict } });
+      toast('Saved to your ideas on the Niche radar');
+    } catch (err) { toast(err.message, { error: true }); }
+  }
+
+  function renderRead(res) {
+    const read = res.read;
+    const row = (r) => h('tr', { class: r.keepsUp ? 'keeps-up' : null },
+      h('td', { class: 'num' }, r.rank),
+      h('td', { class: 'demand-title' }, h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' }, r.title)),
+      h('td', { class: 'demand-chan' }, r.channelTitle),
+      h('td', { class: 'num' }, r.channelSubscribers == null ? h('span', { class: 'faint' }, 'hidden') : compactCount(r.channelSubscribers),
+        h('span', { class: `size-tag ${r.size}` }, r.keepsUp ? 'keeps up' : SIZE_TEXT[r.size])),
+      h('td', { class: 'num' }, age(r.ageDays)),
+      h('td', { class: 'num' }, r.viewsPerDay == null ? '–' : compactCount(Math.round(r.viewsPerDay))));
+    mount(demandOut,
+      h('div', { class: `demand-verdict ${read.verdict}` },
+        h('span', { class: 'verdict-mark' }, icon(VERDICT_ICON[read.verdict])),
+        h('div', { class: 'verdict-text' }, h('strong', null, read.label), h('span', null, read.summary)),
+        h('button', { class: 'btn small', type: 'button', onclick: () => saveSearchIdea(res) }, icon('bookmark'), 'Save as idea')),
+      read.reasons.length ? h('ul', { class: 'demand-reasons' }, read.reasons.map((x) => h('li', null, x))) : null,
+      read.results.length
+        ? h('div', { class: 'demand-scroll', tabindex: 0, role: 'region', 'aria-label': 'Top results' }, h('table', { class: 'demand-table' },
+          h('caption', { class: 'sr-only' }, `Top YouTube results for "${res.query}"`),
+          h('thead', null, h('tr', null, ['#', 'Video', 'Channel', 'Subscribers', 'Age', 'Views a day'].map((t, i) => h('th', { scope: 'col', class: i === 0 || i > 2 ? 'num' : null }, t)))),
+          h('tbody', null, read.results.map(row))))
+        : h('p', { class: 'muted small' }, 'YouTube returned no videos for this phrase.'),
+      h('p', { class: 'faint small' }, `Top ${read.results.length} results for "${res.query}" · ${SOURCE_LABEL[res.source] || res.source} · ${res.cached ? `looked up ${timeAgo(res.fetchedAt)}, from today's cache` : 'just looked up'}. `,
+        `Channels under ${compactCount(SMALL_CHANNEL)} subscribers count as small; one "keeps up" when it gets at least half the views a day of the bigger channels' results.`));
+  }
+
+  async function checkPhrase(phrase) {
+    const q = (phrase ?? phraseIn.value).trim();
+    phraseIn.value = q;
+    if (q.length < 2) { mount(demandOut, h('p', { class: 'status err' }, 'Enter a search phrase of at least two characters.')); return; }
+    if (phrase != null) demandCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    demandBtn.disabled = true;
+    mount(demandOut, h('span', { class: 'spinner' }));
+    try {
+      const res = await api.searchDemand(q);
+      if (res.youtube) Object.assign(status || {}, res.youtube);
+      renderRead(res);
+      mount(noteEl, costNote());
+    } catch (err) {
+      mount(demandOut, h('p', { class: 'status err' }, err.message));
+    } finally {
+      demandBtn.disabled = false;
+    }
+  }
+  demandBtn.addEventListener('click', () => checkPhrase());
+  phraseIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkPhrase(); });
+  const noteEl = h('div', null, costNote());
+  mount(demandCard,
+    h('div', { class: 'demand-head' },
+      h('div', null, h('h2', { id: 'demand-h' }, 'Search competition'),
+        h('p', { class: 'muted small' }, 'How the top YouTube results for a phrase are doing: their age, views a day and channel size. Not a search volume: YouTube doesn\'t publish one.')),
+      status ? h('span', { class: 'data-pill' }, SOURCE_LABEL[status.source] || status.source) : null),
+    h('div', { class: 'demand-form' }, phraseIn, demandBtn),
+    noteEl, demandOut);
 
   mount(ctx.main, h('div', { class: 'main-inner stack' },
     h('div', null, h('h1', null, 'Quick tools'), h('p', { class: 'muted' }, 'One-off helpers. For checks against what your video actually says, use a project.')),
@@ -93,5 +182,6 @@ export async function render(ctx) {
       h('section', { class: 'card card-pad stack' },
         h('h2', null, 'Keyword ideas'),
         h('label', { class: 'field' }, h('span', null, 'Topic'), topicIn),
-        kwBtn, kwOut))));
+        kwBtn, kwOut)),
+    demandCard));
 }

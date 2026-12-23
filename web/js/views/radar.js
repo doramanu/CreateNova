@@ -5,9 +5,11 @@ import { api } from '../api.js';
 import { h, mount, toast, choose, timeAgo, icon } from '../dom.js';
 import { parseChannelRef, compactCount } from '/shared/youtube.js';
 import { SOURCE_LABEL, videoThumb, artClass } from './research.js';
+import { VERDICTS } from '/shared/demand.js';
 
 const date = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '');
-const IDEA_SOURCE = { outlier: 'From an outlier', question: 'Viewers asked', lesson: 'From a lesson', manual: 'Your idea' };
+const IDEA_SOURCE = { outlier: 'From an outlier', question: 'Viewers asked', lesson: 'From a lesson', search: 'From a search read', manual: 'Your idea' };
+const SEARCH_VERDICT = Object.fromEntries(Object.entries(VERDICTS).map(([k, v]) => [k, v.label.toLowerCase()]));
 const times = (score) => `${score >= 10 ? Math.round(score) : score.toFixed(1)}×`;
 const daysAgo = (n) => (n == null ? null : n < 1 ? 'today' : n < 2 ? '1 day ago' : `${n} days ago`);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -315,6 +317,7 @@ export async function render(ctx) {
     const r = idea.sourceRef || {};
     if (idea.source === 'outlier' && r.title) return `${IDEA_SOURCE.outlier}: "${r.title}"${r.channelTitle ? ` (${r.channelTitle}` : ''}${r.score ? `, ${times(r.score)} its median)` : r.channelTitle ? ')' : ''}`;
     if (idea.source === 'question' && r.asked) return `${IDEA_SOURCE.question} ${r.asked > 1 ? `${r.asked} times` : 'once'}${r.title ? ` under "${r.title}"` : ''}`;
+    if (idea.source === 'search' && r.query) return `${IDEA_SOURCE.search}: "${r.query}"${r.verdict ? ` (${SEARCH_VERDICT[r.verdict] || r.verdict})` : ''}`;
     return IDEA_SOURCE[idea.source];
   }
 
