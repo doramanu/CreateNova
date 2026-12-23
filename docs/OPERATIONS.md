@@ -46,7 +46,7 @@ studio.example.com {
 - **Cross-site requests.** Writes need a custom header that another site's page can't send.
 - **Sign-in attempts.** Rate-limited per IP.
 - **Another account's data.** Every id in a URL is checked against the signed-in account.
-  `test/auth.test.js` sweeps all 56 API routes with a second account to prove it.
+  `test/auth.test.js` sweeps every API route with a second account to prove it.
 - **Other people's images.** Uploaded images are only served to their owner.
 
 **Your job:**
@@ -58,6 +58,41 @@ studio.example.com {
 Without accounts, the API answers only to `localhost`, so a web page can't reach it by pointing its own
 domain at 127.0.0.1 (DNS rebinding). On a trusted home network you can name extra hosts with
 `ALLOWED_HOSTS`. Everyone who reaches the app then shares one set of data.
+
+## Connecting YouTube Analytics
+
+Optional. Without it, published numbers come from the Studio CSV and early performance from public view counts.
+With it, each creator can connect their own channel read-only from the Insights page.
+
+**Set up a Google OAuth client** (in the owner's Google Cloud account):
+1. Create a project and enable the **YouTube Data API v3** and the **YouTube Analytics API**.
+2. Configure the OAuth consent screen. While it is in testing, only the test users you list can connect, which
+   is enough for yourself or a small pilot. Anyone else needs Google's verification of the sensitive scopes, with
+   a homepage and a privacy policy.
+3. Create an OAuth client of type **Web application**. Add the redirect URI exactly as CreateNova uses it:
+   `http://127.0.0.1:3000/api/google/callback` locally, or `https://your.domain/api/google/callback` behind HTTPS
+   (then set `GOOGLE_REDIRECT_URI` to it).
+4. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_TOKEN_KEY` (`openssl rand -base64 32`). The server
+   refuses to start with a client ID and no valid key.
+
+**What it reads:** `yt-analytics.readonly` and `youtube.readonly`, nothing that writes. Each linked project's views,
+watch hours and average view duration since publishing, and the first week of the channel's 12 latest uploads,
+day by day. The Analytics API has no impressions or click-through rate, so those still come from the CSV. A daily
+sync runs while the server is up; "Sync now" runs one at once.
+
+**The token key.** Refresh tokens are sealed with AES-256-GCM under `GOOGLE_TOKEN_KEY`. A backup of the database
+holds only sealed tokens, so keep the key somewhere else. If the key is lost or changed, the stored sign-ins
+can't be read and each creator has to disconnect and connect again; nothing else is affected.
+
+**YouTube's developer policies,** as CreateNova applies them:
+- Disconnecting revokes the token at Google and deletes everything that came from the connection at once.
+  Access removed from the Google account side is noticed at the next sync and handled the same way.
+- The daily sync re-checks that access is still granted and deletes numbers for videos that no longer exist.
+- Public statistics read with the API key (early view counts) are deleted after 30 days.
+- Figures CreateNova calculates (views a day, "your usual", verdicts) are labelled as not YouTube figures.
+- For a public deployment you also need a privacy policy that links Google's, explains how to remove access
+  in the Google account, and says how to reach you. The research board keeps reference videos' public view
+  counts until refreshed; apply the 30-day rule to them before offering CreateNova publicly.
 
 ## Backups
 

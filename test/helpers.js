@@ -37,10 +37,10 @@ export const silentLog = { info() {}, warn() {}, error() {} };
 /** The header every state-changing request from the app carries (the server's CSRF guard). */
 export const APP = { 'X-CreateNova': '1' };
 
-export async function startTestServer({ dataDir, providers, seedDemo = false, env = {} } = {}) {
+export async function startTestServer({ dataDir, providers, google, seedDemo = false, env = {} } = {}) {
   const dir = dataDir || fs.mkdtempSync(path.join(os.tmpdir(), 'createnova-test-'));
   const config = { ...loadConfig(env), dataDir: dir, seedDemo, generateLimitPerHour: 1000 };
-  const ctx = createServer(config, { log: silentLog, providers, runner: { retryDelayMs: 1 } });
+  const ctx = createServer(config, { log: silentLog, providers, google, runner: { retryDelayMs: 1 } });
   const server = await new Promise((resolve) => { const s = ctx.app.listen(0, '127.0.0.1', () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
 

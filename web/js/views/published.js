@@ -1,11 +1,13 @@
 // The published video a project became, and dated snapshots of how it is doing: imported from a YouTube Studio
 // CSV (here or on the Insights page) or typed in here.
 import { api } from '../api.js';
-import { h, mount, toast, icon } from '../dom.js';
+import { h, mount, toast, icon, timeAgo } from '../dom.js';
 import { watchUrl } from '/shared/youtube.js';
 import { OUTCOMES } from '/shared/experiments.js';
+import { WINDOW_HOURS, TRACK_HOURS } from '/shared/early.js';
+import { SOURCE_LABEL } from './research.js';
 
-const SOURCE = { 'studio-csv': 'Studio CSV', manual: 'Typed in' };
+const SOURCE = { 'studio-csv': 'Studio CSV', manual: 'Typed in', 'youtube-analytics': 'YouTube Analytics' };
 const int = (n) => (n == null ? '–' : Math.round(n).toLocaleString());
 const mmss = (s) => (s == null ? '–' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
 const shortDay = (ymd) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -67,16 +69,92 @@ function viewsChart(stats) {
     pts.map((p) => s('circle', { class: 'snap-dot', cx: x(p.t), cy: y(p.v), r: 4.5 })));
 }
 
+const EARLY_ICON = { ahead: 'check-circle', usual: 'chart', behind: 'alert', learning: 'chart', waiting: 'eye', late: 'alert' };
+
+/** This video's views over its first two days (solid) against the median of earlier uploads at each age (dashed). */
+function earlyChart(read) {
+  const own = read.curve, usual = read.usualCurve;
+  if (own.length < 2) return null;
+  const W = 440, H = 220, L = 54, R = 20, T = 14, B = 34;
+  const top = Math.max(...own.map((p) => p.views), ...usual.map((p) => p.views), 1);
+  const step = niceStep(top / 4);
+  const n = Math.max(1, Math.ceil(top / step));
+  const max = step * n;
+  const x = (hh) => L + (hh / WINDOW_HOURS) * (W - L - R);
+  const y = (v) => T + (1 - v / max) * (H - T - B);
+  const path = (pts) => pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.h).toFixed(1)},${y(p.views).toFixed(1)}`).join(' ');
+  const last = own.at(-1);
+  const label = `Line chart of views by hours since publishing: ${int(last.views)} at ${Math.round(last.h)} hours`
+    + (read.usualAtCompare != null ? `, against a usual of ${int(read.usualAtCompare)} at the same age.` : '.');
+  return s('svg', { class: 'snap-chart early-chart', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': label },
+    s('defs', null, s('linearGradient', { id: 'early-fill', x1: 0, y1: 0, x2: 0, y2: 1 },
+      s('stop', { offset: '0%', class: 'snap-stop-top' }), s('stop', { offset: '100%', class: 'snap-stop-bottom' }))),
+    Array.from({ length: n + 1 }, (_, i) => s('g', null,
+      s('line', { class: 'snap-grid', x1: L, x2: W - R, y1: y(i * step), y2: y(i * step) }),
+      s('text', { class: 'snap-tick', x: L - 8, y: y(i * step) + 4, 'text-anchor': 'end' }, compact(i * step)))),
+    [0, 12, 24, 36, 48].map((hh) => s('text', { class: 'snap-tick', x: x(hh), y: H - B + 20, 'text-anchor': 'middle' }, `${hh}h`)),
+    s('text', { class: 'snap-axis', x: 12, y: (T + H - B) / 2, 'text-anchor': 'middle', transform: `rotate(-90 12 ${(T + H - B) / 2})` }, 'Views'),
+    usual.length > 1 ? s('path', { class: 'early-usual', d: path(usual) }) : null,
+    s('path', { class: 'snap-area', d: `${path(own)} L${x(last.h).toFixed(1)},${y(0)} L${x(0)},${y(0)} Z`, fill: 'url(#early-fill)' }),
+    s('path', { class: 'snap-line', d: path(own) }),
+    s('circle', { class: 'snap-dot', cx: x(last.h), cy: y(last.views), r: 5 }));
+}
+
+/** The "First 48 hours" card: fetched on its own so a slow YouTube read never holds up the rest of the page. */
+function earlyCard(projectId) {
+  const el = h('div', { class: 'card card-pad stack-sm early-card', 'aria-labelledby': 'early-h' });
+  const head = (pill) => h('div', { class: 'row' }, h('h2', { id: 'early-h' }, `First ${WINDOW_HOURS} hours`), h('span', { class: 'spacer' }), pill);
+
+  function paint(res) {
+    const read = res.read;
+    if (!res.video) {
+      mount(el, head(null), h('p', { class: 'faint small' }, 'YouTube has no public video with that id, so its views can\'t be followed.'));
+      return;
+    }
+    const demo = res.source === 'fixture';
+    const chart = read.curve.length > 1 ? earlyChart(read) : null;
+    const how = demo
+      ? 'Demo data: a fictional channel with its uploads\' first-week views.'
+      : `Read from the public view count, ${res.samples} time${res.samples === 1 ? '' : 's'}${res.lastSampleAt ? `, last ${timeAgo(res.lastSampleAt)}` : ''}. CreateNova reads it about hourly for ${TRACK_HOURS / 24} days after publishing while it is running (1 quota unit each). YouTube's policies allow public counts to be kept for 30 days, so your usual covers the last month's uploads.`;
+    mount(el,
+      head(h('span', { class: 'data-pill' }, SOURCE_LABEL[res.source] || res.source)),
+      h('div', { class: `early-verdict ${read.verdict}` },
+        h('span', { class: 'verdict-mark' }, icon(EARLY_ICON[read.verdict] || 'chart')),
+        h('div', { class: 'verdict-text' }, h('strong', null, read.label), h('span', null, read.summary))),
+      read.reasons.length ? h('ul', { class: 'early-reasons' }, read.reasons.map((x) => h('li', null, x))) : null,
+      chart ? h('figure', { class: 'snap-figure' }, chart,
+        h('figcaption', { class: 'faint small early-legend' },
+          h('span', { class: 'key own' }), 'This video',
+          read.usualCurve.length > 1 ? [h('span', { class: 'key usual' }), `Your usual (median of ${read.baseline.count})`] : null)) : null,
+      read.verdict === 'learning'
+        ? h('p', { class: 'faint small' }, 'Your usual builds up as CreateNova follows your uploads from their first hours: link each one on its Results page soon after publishing.')
+        : null,
+      res.sampleError ? h('p', { class: 'status err small' }, `The latest read failed: ${res.sampleError}`) : null,
+      h('p', { class: 'faint small' }, how, ' The comparison and views an hour are calculated by CreateNova from view counts; they are not YouTube figures.'));
+  }
+
+  el.load = async () => {
+    mount(el, head(null), h('div', { class: 'row muted small' }, h('span', { class: 'spinner' }), 'Reading views…'));
+    try { paint(await api.earlyPerformance(projectId)); } catch (err) {
+      mount(el, head(null), h('p', { class: 'status err small' }, err.message));
+    }
+  };
+  return el;
+}
+
 /** Returns an element that renders itself; `onChange` runs after the project or its stats change. */
 export function publishedCard(ctx, onChange) {
   const el = h('section', { class: 'published stack', 'aria-label': 'Published video' });
   const projectId = ctx.bundle.project.id;
   let importNote = null; // the last import's outcome, kept across repaints
+  const early = earlyCard(projectId);
+  if (ctx.bundle.project.publishedVideoId) early.load();
 
   async function link(value) {
     try {
       ctx.bundle = await api.setPublishedVideo(projectId, value || null);
       paint();
+      if (ctx.bundle.project.publishedVideoId) early.load();
       await onChange?.();
       ctx.markSaved?.();
     } catch (err) { toast(err.message, { error: true }); }
@@ -204,7 +282,7 @@ export function publishedCard(ctx, onChange) {
             h('div', { class: 'stat-form' }, Object.entries(form).map(([k, inp]) => h('label', null, h('span', null, inp.getAttribute('aria-label')), inp)),
               h('button', { class: 'btn small primary', type: 'button', onclick: () => addSnapshot(form) }, 'Add')))]);
 
-    mount(el, videoCard, importCard, snapCard);
+    mount(el, videoCard, linked ? early : null, importCard, snapCard);
   }
 
   paint();

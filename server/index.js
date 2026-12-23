@@ -12,6 +12,10 @@ import { createOpenAITextProvider } from './providers/openaiText.js';
 import { createFixtureImageProvider, createPollinationsImageProvider } from './providers/images.js';
 import { createYouTubeDataProvider, createFixtureYouTubeProvider } from './providers/youtube.js';
 import { YouTubeService } from './youtube.js';
+import { EarlyTracker } from './early.js';
+import { AnalyticsConnection } from './analyticsConnection.js';
+import { createGoogleClient } from './providers/google.js';
+import { parseKey } from './lib/secretBox.js';
 
 export function createProviders(config) {
   const text = config.textProvider === 'openai'
@@ -31,6 +35,10 @@ export function checkConfig(config) {
   if (config.auth && config.signup === 'invite' && config.inviteCode.length < 12) problems.push('AUTH=on with SIGNUP=invite needs an INVITE_CODE of at least 12 characters');
   if (!config.auth && !['127.0.0.1', 'localhost', '::1'].includes(config.host) && !config.allowedHosts.length && config.checkHost) {
     problems.push(`HOST=${config.host} without AUTH=on: other machines would be refused anyway. Set AUTH=on for a shared deployment, or ALLOWED_HOSTS for a trusted network`);
+  }
+  if (config.google?.clientId) {
+    if (!config.google.clientSecret) problems.push('GOOGLE_CLIENT_ID needs GOOGLE_CLIENT_SECRET');
+    if (!parseKey(config.google.tokenKey)) problems.push('GOOGLE_CLIENT_ID needs GOOGLE_TOKEN_KEY: 32 random bytes as base64 or hex (for example: openssl rand -base64 32)');
   }
   return problems;
 }
@@ -52,6 +60,11 @@ export function createServer(config, overrides = {}) {
   const providers = { ...createProviders(config), ...overrides.providers };
   const runner = new JobRunner({ store, textProvider: providers.text, imageProvider: providers.image, log, ...overrides.runner });
   const youtube = new YouTubeService({ provider: providers.youtube, store, dailyUnits: config.youtube.dailyUnits, log });
-  const app = createApp({ store, runner, youtube, config, log, dataDir: config.dataDir });
-  return { app, store, runner, youtube, db, log };
+  const early = new EarlyTracker({ store, youtube, log });
+  const g = config.google || {};
+  const redirectUri = g.redirectUri || `http://${['0.0.0.0', '::'].includes(config.host) ? 'localhost' : config.host}:${config.port}/api/google/callback`;
+  const connection = new AnalyticsConnection({ store, log, key: parseKey(g.tokenKey),
+    client: overrides.google || createGoogleClient({ clientId: g.clientId, clientSecret: g.clientSecret, redirectUri, urls: g.urls }) });
+  const app = createApp({ store, runner, youtube, config, log, dataDir: config.dataDir, early, connection });
+  return { app, store, runner, youtube, early, connection, db, log };
 }

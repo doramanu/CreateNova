@@ -134,7 +134,7 @@ Phase 2 was widened from "design studio" to three parts. A creator tool is only 
 - [OPERATIONS.md](OPERATIONS.md) covers deployment settings. There's also a [3-minute walkthrough](WALKTHROUGH.md) and a [case study](CASE_STUDY.md) of the failures found while building.
 
 **Exit gate (met for what code can prove):**
-- A test sweeps all 56 API routes as a second account and gets a 404 every time. Removing one ownership check on purpose turns it red.
+- A test sweeps every API route as a second account and gets a 404 every time. Removing one ownership check on purpose turns it red.
 - A version-6 database upgrades without losing a row or link.
 - A backup taken while the server runs restores to an identical app.
 - The browser test passes the accessibility audit on every screen.
@@ -359,14 +359,42 @@ keeps the existing rules:
 - **Tested:** unit tests of the verdict rules, the live provider against a stubbed API (call order, YouTube's
   order kept, hidden counts), the budget and cache, the route, the migration and a browser step.
 
-### Phase 13: Your channel (needs the creator's Google sign-in)
+### Phase 13: Your channel (done; the Google connection needs the owner's OAuth client to switch on)
 
-- **Early performance.** Views per hour for a new upload against the creator's own typical first 48 hours,
-  from public data.
-- **YouTube Analytics connection,** as [designed](ANALYTICS_OAUTH.md): impressions, CTR, retention, and when
-  the creator's viewers are on YouTube (best time to post). Test results and lessons fill in by themselves.
-- **What it needs:** a Google Cloud OAuth client and Google's verification for the scope. That is the owner's
-  decision and account, so it comes last.
+Built as two parts. Checking Google's documentation and developer policies while building changed the plan:
+- **No impressions or CTR.** The Analytics API has neither, so the Studio CSV stays the source for them.
+- **No best time to post.** There is no hour-of-day data, so it was dropped rather than guessed.
+- **Public numbers last 30 days.** YouTube allows public statistics to be stored that long, no longer.
+
+**13A. First 48 hours, from public data**
+- **Reading.** A linked video's public view count is read when its Results page opens and hourly in the
+  background, for 72 hours after publishing, at 1 quota unit a read (migration 13: `tracked_videos`,
+  `view_samples`).
+- **Compared** with the median of the creator's earlier uploads at the same age: ahead at 1.25× or more, behind
+  at 0.8× or less, otherwise about usual. Fewer than three earlier uploads with numbers says so instead.
+- **Charted.** This video's curve against your usual.
+- **Only real samples.** Views are read between real samples, never projected past the last one or across a
+  gap of more than 30 hours.
+- **Retention.** Public reads are deleted after 30 days, so on its own this compares against the last month's
+  uploads. Calculated figures are labelled as not YouTube figures.
+- **Demo.** A fictional "your channel" whose uploads have first-week curves; the demo video reads 1.5× its usual
+  at 30 hours.
+
+**13B. YouTube Analytics connection** ([details](ANALYTICS_OAUTH.md), [setup](OPERATIONS.md#connecting-youtube-analytics))
+- **Sign-in.** Read-only, with PKCE and a single-use state tied to the account. The refresh token is sealed with
+  AES-256-GCM under `GOOGLE_TOKEN_KEY` (migration 14: `google_connections`, `oauth_states`).
+- **Daily sync.** Each linked project gets a "Since publish" snapshot of views, watch hours and average view
+  duration. The channel's recent uploads get their first week, day by day, so your usual has history from the
+  first day.
+- **Policies applied.** The sync re-checks access and drops deleted videos. Disconnecting revokes the token and
+  deletes everything that came from it, and access removed at Google is handled the same way.
+- **Off until configured.** It needs a Google OAuth client, and Google's verification before anyone outside the
+  test-user list can connect: the owner's decision and account.
+- **Tested** against a stubbed Google (`test/google.test.js`). The browser test runs the consent round trip
+  against a stand-in Google server.
+
+**Before a public deployment.** The research board keeps reference videos' public view counts until they are
+refreshed. Apply the same 30-day rule to them, and publish a privacy policy as the policies require.
 
 ### Not planned
 

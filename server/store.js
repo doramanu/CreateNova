@@ -647,6 +647,130 @@ export class Store {
     return this.db.prepare('DELETE FROM video_stats WHERE id = ?').run(id).changes > 0;
   }
 
+  // ---- early performance ----
+  #tracked(r) {
+    return r ? { videoId: r.video_id, channelId: r.channel_id, title: r.title, publishedAt: r.published_at } : null;
+  }
+
+  /** Follows a video (or refreshes its title and publish time), for one owner. */
+  trackVideo(ownerId, v) {
+    this.db.prepare(`INSERT INTO tracked_videos (owner_id, video_id, channel_id, title, published_at, created_at) VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT (owner_id, video_id) DO UPDATE SET channel_id = excluded.channel_id, title = excluded.title, published_at = excluded.published_at`)
+      .run(owner(ownerId), v.videoId, v.channelId ?? null, v.title || '', v.publishedAt, now());
+    return this.trackedVideo(ownerId, v.videoId);
+  }
+
+  trackedVideo(ownerId, videoId) {
+    return this.#tracked(this.db.prepare('SELECT * FROM tracked_videos WHERE owner_id = ? AND video_id = ?').get(owner(ownerId), videoId));
+  }
+
+  /** The owner's other followed uploads from the same channel, each with its samples, newest first. */
+  channelHistory(ownerId, channelId, exceptVideoId, limit = 10) {
+    return this.db.prepare(`SELECT * FROM tracked_videos WHERE owner_id = ? AND channel_id = ? AND video_id != ?
+      AND EXISTS (SELECT 1 FROM view_samples s WHERE s.owner_id = tracked_videos.owner_id AND s.video_id = tracked_videos.video_id)
+      ORDER BY published_at DESC LIMIT ?`).all(owner(ownerId), channelId, exceptVideoId, limit)
+      .map((r) => ({ ...this.#tracked(r), samples: this.viewSamples(ownerId, r.video_id) }));
+  }
+
+  /** Linked videos published after `since` (across owners), for the background sampler. */
+  videosToSample(since) {
+    return this.db.prepare(`SELECT t.*, (SELECT MAX(at) FROM view_samples s WHERE s.owner_id = t.owner_id AND s.video_id = t.video_id) AS last_at
+      FROM tracked_videos t WHERE t.published_at >= ?
+      AND EXISTS (SELECT 1 FROM projects p WHERE p.owner_id = t.owner_id AND p.published_video_id = t.video_id)`).all(since)
+      .map((r) => ({ ownerId: r.owner_id, ...this.#tracked(r), lastAt: r.last_at }));
+  }
+
+  addViewSample(ownerId, videoId, { at, views, source }) {
+    this.db.prepare(`INSERT INTO view_samples (owner_id, video_id, at, views, source) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT (owner_id, video_id, at) DO UPDATE SET views = excluded.views, source = excluded.source`).run(owner(ownerId), videoId, at, Math.round(views), source);
+  }
+
+  /**
+   * YouTube's developer policies allow public statistics to be kept for 30 days at most, so view counts read with
+   * the API key (source youtube-api) older than the cutoff are deleted, with videos left without any samples.
+   * The demo's fictional history and data from the creator's own connected account follow their own rules.
+   */
+  deleteOldPublicSamples(cutoffIso) {
+    const n = this.db.prepare("DELETE FROM view_samples WHERE source = 'youtube-api' AND at < ?").run(cutoffIso).changes;
+    this.db.prepare(`DELETE FROM tracked_videos WHERE published_at < ? AND NOT EXISTS
+      (SELECT 1 FROM view_samples s WHERE s.owner_id = tracked_videos.owner_id AND s.video_id = tracked_videos.video_id)
+      AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.owner_id = tracked_videos.owner_id AND p.published_video_id = tracked_videos.video_id)`).run(cutoffIso);
+    return n;
+  }
+
+  viewSamples(ownerId, videoId) {
+    return this.db.prepare('SELECT at, views, source FROM view_samples WHERE owner_id = ? AND video_id = ? ORDER BY at').all(owner(ownerId), videoId)
+      .map((r) => ({ at: r.at, views: r.views, source: r.source }));
+  }
+
+  // ---- YouTube Analytics connection ----
+  #connection(r) {
+    return r ? { ownerId: r.owner_id, channelId: r.channel_id, channelTitle: r.channel_title, token: r.token, scopes: r.scopes ? r.scopes.split(' ') : [],
+      status: r.status, connectedAt: r.connected_at, lastSyncAt: r.last_sync_at, lastError: r.last_error } : null;
+  }
+
+  getConnection(ownerId) {
+    return this.#connection(this.db.prepare('SELECT * FROM google_connections WHERE owner_id = ?').get(owner(ownerId)));
+  }
+
+  saveConnection(ownerId, c) {
+    this.db.prepare(`INSERT INTO google_connections (owner_id, channel_id, channel_title, token, scopes, status, connected_at) VALUES (?, ?, ?, ?, ?, 'active', ?)
+      ON CONFLICT (owner_id) DO UPDATE SET channel_id = excluded.channel_id, channel_title = excluded.channel_title, token = excluded.token,
+        scopes = excluded.scopes, status = 'active', connected_at = excluded.connected_at, last_sync_at = NULL, last_error = NULL`)
+      .run(owner(ownerId), c.channelId, c.channelTitle || '', c.token, (c.scopes || []).join(' '), now());
+    return this.getConnection(ownerId);
+  }
+
+  updateConnection(ownerId, fields) {
+    const cols = { status: 'status', token: 'token', lastSyncAt: 'last_sync_at', lastError: 'last_error' };
+    const keys = Object.keys(fields).filter((k) => k in cols);
+    if (!keys.length) return this.getConnection(ownerId);
+    this.db.prepare(`UPDATE google_connections SET ${keys.map((k) => `${cols[k]} = ?`).join(', ')} WHERE owner_id = ?`).run(...keys.map((k) => fields[k] ?? null), owner(ownerId));
+    return this.getConnection(ownerId);
+  }
+
+  deleteConnection(ownerId) {
+    return this.db.prepare('DELETE FROM google_connections WHERE owner_id = ?').run(owner(ownerId)).changes > 0;
+  }
+
+  activeConnections() {
+    return this.db.prepare("SELECT * FROM google_connections WHERE status = 'active'").all().map((r) => this.#connection(r));
+  }
+
+  addOauthState(stateHash, ownerId, verifier) {
+    this.db.prepare("DELETE FROM oauth_states WHERE created_at < ?").run(new Date(Date.now() - 15 * 60 * 1000).toISOString());
+    this.db.prepare('INSERT INTO oauth_states (state_hash, owner_id, verifier, created_at) VALUES (?, ?, ?, ?)').run(stateHash, owner(ownerId), verifier, now());
+  }
+
+  /** Takes a pending sign-in (one use only); null when unknown or older than ten minutes. */
+  takeOauthState(stateHash) {
+    const r = this.db.prepare('SELECT * FROM oauth_states WHERE state_hash = ?').get(stateHash);
+    if (!r) return null;
+    this.db.prepare('DELETE FROM oauth_states WHERE state_hash = ?').run(stateHash);
+    return Date.now() - Date.parse(r.created_at) > 10 * 60 * 1000 ? null : { ownerId: r.owner_id, verifier: r.verifier };
+  }
+
+  /** Projects with a published video, for syncing their numbers. */
+  publishedProjects(ownerId) {
+    return this.db.prepare('SELECT * FROM projects WHERE owner_id = ? AND published_video_id IS NOT NULL').all(owner(ownerId)).map((r) => this.#project(r));
+  }
+
+  /**
+   * Deletes what came from the Analytics connection: snapshots and daily view counts, for all videos or the ones
+   * given. CSV imports and typed-in snapshots are the creator's own and stay.
+   */
+  deleteAnalyticsData(ownerId, videoIds = null) {
+    const o = owner(ownerId);
+    const only = videoIds ? ` AND video_id IN (${videoIds.map(() => '?').join(',') || "''"})` : '';
+    const ids = videoIds || [];
+    const stats = this.db.prepare(`DELETE FROM video_stats WHERE source = 'youtube-analytics' AND project_id IN (SELECT id FROM projects WHERE owner_id = ?)${only}`).run(o, ...ids).changes;
+    const samples = this.db.prepare(`DELETE FROM view_samples WHERE source = 'youtube-analytics' AND owner_id = ?${only}`).run(o, ...ids).changes;
+    this.db.prepare(`DELETE FROM tracked_videos WHERE owner_id = ? AND NOT EXISTS
+      (SELECT 1 FROM view_samples s WHERE s.owner_id = tracked_videos.owner_id AND s.video_id = tracked_videos.video_id)
+      AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.owner_id = tracked_videos.owner_id AND p.published_video_id = tracked_videos.video_id)`).run(o);
+    return { stats, samples };
+  }
+
   // ---- accounts and sessions ----
   #user(r) {
     return r ? { id: r.id, email: r.email, name: r.name, isLocal: Boolean(r.is_local), pilotOptIn: Boolean(r.pilot_opt_in), createdAt: r.created_at, lastLoginAt: r.last_login_at } : null;

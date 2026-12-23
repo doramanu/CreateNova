@@ -181,7 +181,7 @@ test('migration 12 keeps existing ideas and lets new ones come from a search', (
     old.prepare("INSERT INTO ideas (id, owner_id, text, source, created_at, updated_at) VALUES ('i1', 'u1', 'Old idea', 'question', '2026-01-01', '2026-01-01')").run();
     assert.throws(() => old.prepare("INSERT INTO ideas (id, owner_id, text, source, created_at, updated_at) VALUES ('i2', 'u1', 'x', 'search', '2026-01-01', '2026-01-01')").run());
     old.close();
-    const db = openDb(file);
+    const db = openDb(file, { upTo: 12 });
     assert.equal(db.prepare('PRAGMA user_version').get().user_version, 12);
     assert.equal(db.prepare("SELECT text FROM ideas WHERE id = 'i1'").get().text, 'Old idea');
     db.prepare("INSERT INTO ideas (id, owner_id, text, source, created_at, updated_at) VALUES ('i2', 'u1', 'New', 'search', '2026-01-01', '2026-01-01')").run();

@@ -22,6 +22,18 @@ export function loadConfig(env = process.env) {
       // Local budget, below YouTube's default 10,000 units a day, so research can't starve other uses of the key.
       dailyUnits: Number(env.YOUTUBE_DAILY_UNITS) || 2000
     },
+    // YouTube Analytics through Google sign-in (read-only). Off unless a client is configured; the refresh token is
+    // sealed with GOOGLE_TOKEN_KEY (32 random bytes, base64 or hex). The redirect URI must match the one registered.
+    google: {
+      clientId: env.GOOGLE_CLIENT_ID || '',
+      clientSecret: env.GOOGLE_CLIENT_SECRET || '',
+      tokenKey: env.GOOGLE_TOKEN_KEY || '',
+      redirectUri: env.GOOGLE_REDIRECT_URI || '',
+      urls: Object.fromEntries(Object.entries({ auth: env.GOOGLE_AUTH_URL, token: env.GOOGLE_TOKEN_URL, revoke: env.GOOGLE_REVOKE_URL,
+        data: env.GOOGLE_DATA_URL, analytics: env.GOOGLE_ANALYTICS_URL }).filter(([, v]) => v))
+    },
+    // How often linked videos in their first three days get their public view count read (0 turns it off).
+    earlySampleMinutes: env.EARLY_SAMPLE_MINUTES == null || env.EARLY_SAMPLE_MINUTES === '' ? 15 : Math.max(0, Number(env.EARLY_SAMPLE_MINUTES) || 0),
     // Comma-separated slots (0-2) the fixture provider fails on, to rehearse partial failures.
     fixtureFailSlots: (env.FIXTURE_FAIL_SLOTS || '').split(',').filter(Boolean).map(Number),
     seedDemo: env.SEED_DEMO !== 'false',

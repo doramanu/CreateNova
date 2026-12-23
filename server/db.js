@@ -296,7 +296,50 @@ const MIGRATIONS = [
    INSERT INTO ideas_new SELECT id, owner_id, text, source, source_ref, status, project_id, created_at, updated_at FROM ideas;
    DROP TABLE ideas;
    ALTER TABLE ideas_new RENAME TO ideas;
-   CREATE INDEX ideas_owner ON ideas (owner_id, created_at);` }
+   CREATE INDEX ideas_owner ON ideas (owner_id, created_at);` },
+
+  // 13: early performance. Videos followed after publishing (the creator's linked videos, and in demo mode the
+  // demo channel's uploads), and dated view counts for each: sampled from public data, or from the demo's history.
+  `CREATE TABLE tracked_videos (
+     owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     video_id TEXT NOT NULL,
+     channel_id TEXT,
+     title TEXT NOT NULL DEFAULT '',
+     published_at TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     PRIMARY KEY (owner_id, video_id)
+   );
+   CREATE INDEX tracked_videos_channel ON tracked_videos (owner_id, channel_id, published_at);
+   CREATE TABLE view_samples (
+     owner_id TEXT NOT NULL,
+     video_id TEXT NOT NULL,
+     at TEXT NOT NULL,
+     views INTEGER NOT NULL CHECK (views >= 0),
+     source TEXT NOT NULL,
+     PRIMARY KEY (owner_id, video_id, at),
+     FOREIGN KEY (owner_id, video_id) REFERENCES tracked_videos (owner_id, video_id) ON DELETE CASCADE
+   );`,
+
+  // 14: the YouTube Analytics connection. One per account. The refresh token is sealed with GOOGLE_TOKEN_KEY
+  // (AES-256-GCM), so the database alone holds nothing usable; it is cleared when the connection is revoked.
+  // oauth_states holds the few minutes between "Connect" and Google's redirect back (state hash, PKCE verifier).
+  `CREATE TABLE google_connections (
+     owner_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+     channel_id TEXT,
+     channel_title TEXT NOT NULL DEFAULT '',
+     token TEXT,
+     scopes TEXT NOT NULL DEFAULT '',
+     status TEXT NOT NULL CHECK (status IN ('active', 'revoked')),
+     connected_at TEXT NOT NULL,
+     last_sync_at TEXT,
+     last_error TEXT
+   );
+   CREATE TABLE oauth_states (
+     state_hash TEXT PRIMARY KEY,
+     owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     verifier TEXT NOT NULL,
+     created_at TEXT NOT NULL
+   );`
 ];
 
 // `upTo` stops at an older schema version; only the migration tests use it.

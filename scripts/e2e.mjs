@@ -11,6 +11,8 @@ import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
+import http from 'node:http';
+import crypto from 'node:crypto';
 import { makePng } from '../test/helpers.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -50,9 +52,61 @@ async function waitHttp(url, timeout = 15000) {
 }
 
 // ---------- boot ----------
+// A stand-in for Google, so the YouTube Analytics connection runs its real flow in the browser: the consent screen
+// sends straight back with a code, the token endpoint checks the PKCE verifier, and the APIs answer for a
+// fictional channel whose newest upload is the demo video the project gets linked to.
+const google = { challenge: null, revoked: 0 };
+let googlePort = 0; // set once the stand-in is listening; it starts before the other ports are picked, so none can collide with it
+const HOUR = 3_600_000;
+const googleUploads = [['cnDemoOwn01', 30 * HOUR], ['cnE2eOld0001', 9 * 24 * HOUR], ['cnE2eOld0002', 16 * 24 * HOUR], ['cnE2eOld0003', 23 * 24 * HOUR]]
+  .map(([videoId, age], i) => ({ videoId, title: `E2E upload ${i + 1}`, publishedAt: new Date(Date.now() - age).toISOString() }));
+const googleServer = http.createServer((req, res) => {
+  const url = new URL(req.url, `http://127.0.0.1:${googlePort}`);
+  const send = (status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+  let raw = '';
+  req.on('data', (d) => { raw += d; });
+  req.on('end', () => {
+    const form = Object.fromEntries(new URLSearchParams(raw));
+    if (url.pathname === '/auth') {
+      google.challenge = url.searchParams.get('code_challenge');
+      const back = new URL(url.searchParams.get('redirect_uri'));
+      back.searchParams.set('code', 'e2e-code');
+      back.searchParams.set('state', url.searchParams.get('state'));
+      res.writeHead(302, { Location: back.toString() }); res.end(); return;
+    }
+    if (url.pathname === '/token') {
+      if (form.grant_type === 'authorization_code') {
+        const ok = form.code === 'e2e-code' && crypto.createHash('sha256').update(form.code_verifier || '').digest('base64url') === google.challenge;
+        return ok ? send(200, { access_token: 'e2e-access', refresh_token: 'e2e-refresh', scope: 'https://www.googleapis.com/auth/yt-analytics.readonly https://www.googleapis.com/auth/youtube.readonly' })
+          : send(400, { error: 'invalid_grant' });
+      }
+      return send(200, { access_token: 'e2e-access' });
+    }
+    if (url.pathname === '/revoke') { google.revoked++; return send(200, {}); }
+    if (req.headers.authorization !== 'Bearer e2e-access') return send(401, { error: { message: 'no token' } });
+    if (url.pathname === '/data/channels') return send(200, { items: [{ id: 'UCcnE2eGoogleChannel01', snippet: { title: 'Demo creator (e2e)' }, contentDetails: { relatedPlaylists: { uploads: 'UUe2e' } } }] });
+    if (url.pathname === '/data/playlistItems') return send(200, { items: googleUploads.map((v) => ({ snippet: { title: v.title, publishedAt: v.publishedAt }, contentDetails: { videoId: v.videoId, videoPublishedAt: v.publishedAt } })) });
+    if (url.pathname === '/data/videos') return send(200, { items: url.searchParams.get('id').split(',').map((id) => ({ id })) });
+    if (url.pathname === '/analytics/reports') {
+      const rows = [];
+      for (let t = Date.parse(url.searchParams.get('startDate')), i = 0; t <= Date.parse(url.searchParams.get('endDate')); t += 24 * HOUR, i++) {
+        rows.push([new Date(t).toISOString().slice(0, 10), 900 - i * 60, 2400, 212, 44.0]);
+      }
+      return send(200, { columnHeaders: ['day', 'views', 'estimatedMinutesWatched', 'averageViewDuration', 'averageViewPercentage'].map((name) => ({ name })), rows });
+    }
+    send(404, { error: { message: 'no route' } });
+  });
+});
+await new Promise((r) => googleServer.listen(0, '127.0.0.1', r));
+googlePort = googleServer.address().port;
+googleServer.unref();
 const appPort = await freePort();
 const cdpPort = await freePort();
-const server = spawn(process.execPath, ['server/main.js'], { cwd: root, env: { ...process.env, PORT: String(appPort), DATA_DIR: path.join(tmp, 'data'), OPENAI_API_KEY: '', TEXT_PROVIDER: 'fixture', IMAGE_PROVIDER: 'fixture' }, stdio: ['ignore', 'pipe', 'pipe'] });
+const g = `http://127.0.0.1:${googlePort}`;
+const googleEnv = { GOOGLE_CLIENT_ID: 'e2e-client', GOOGLE_CLIENT_SECRET: 'e2e-secret', GOOGLE_TOKEN_KEY: crypto.randomBytes(32).toString('base64'),
+  GOOGLE_AUTH_URL: `${g}/auth`, GOOGLE_TOKEN_URL: `${g}/token`, GOOGLE_REVOKE_URL: `${g}/revoke`, GOOGLE_DATA_URL: `${g}/data`, GOOGLE_ANALYTICS_URL: `${g}/analytics` };
+
+const server = spawn(process.execPath, ['server/main.js'], { cwd: root, env: { ...process.env, PORT: String(appPort), DATA_DIR: path.join(tmp, 'data'), OPENAI_API_KEY: '', TEXT_PROVIDER: 'fixture', IMAGE_PROVIDER: 'fixture', ...googleEnv }, stdio: ['ignore', 'pipe', 'pipe'] });
 children.push(server);
 let serverLog = '';
 server.stdout.on('data', (d) => { serverLog += d; });
@@ -411,7 +465,10 @@ try {
   await ev(`(() => { const i = document.querySelector('[aria-label="Published video link"]'); i.value = 'https://www.youtube.com/watch?v=cnDemoOwn01'; })()`);
   await click('[aria-label="Published video"] button', 'Link');
   await waitFor(`document.querySelector('[aria-label="Published video"] a')?.textContent === 'Open on YouTube'`, 'video linked');
-  ok('project linked to its published video');
+  await waitFor(`document.querySelector('.early-verdict.ahead') && document.querySelector('.early-chart .early-usual')`, 'first 48 hours read');
+  const earlyText = await ev(`document.querySelector('.early-card').textContent`);
+  if (!/2,961 views at 30 hours/.test(earlyText) || !/median of 6/.test(earlyText)) throw new Error(`early read: ${earlyText}`);
+  ok('project linked to its published video; its first 30 hours read ahead of the demo channel\'s usual, drawn against it');
 
   // Brief autosave, a new project from scratch, tools, narrow viewport.
   await ev(`location.hash = location.hash.replace('/results', '/brief')`);
@@ -545,6 +602,26 @@ try {
   await waitFor(`document.querySelector('.inspector')?.textContent.includes('Options that cite it') && document.querySelectorAll('.inspector .lineage li').length === 4`, 'lesson lineage');
   await shot('11-insights');
   ok('insights: the test counted against chance, with an anecdote warning; the lesson lists its brief and the 3 options that cite it');
+
+  // YouTube Analytics: the real consent round trip (against the stand-in Google), a sync, the linked project's
+  // snapshot on its Results page, then disconnect, which hands the token back and deletes what came from it.
+  await waitFor(`document.querySelector('.google-card button.primary')?.textContent === 'Connect YouTube Analytics'`, 'connect button');
+  await click('.google-card button', 'Connect YouTube Analytics');
+  await waitFor(`document.querySelector('.google-card .notice.ok')?.textContent.startsWith('Connected to Demo creator (e2e). Read the first week of 3 uploads and updated 1 project.')`, 'analytics connected');
+  await ev(`document.querySelector('.google-card').scrollIntoView({ block: 'start' })`);
+  await shot('11b-analytics');
+  await ev(`location.hash = '#/p/${tested.project.id}/results'`);
+  await waitFor(`[...document.querySelectorAll('.snap-src')].some(s => s.textContent.includes('YouTube Analytics'))`, 'analytics snapshot on results');
+  await ev(`location.hash = '#/insights'`);
+  await waitFor(`document.querySelector('.google-card button.ghost')?.textContent === 'Disconnect'`, 'disconnect button');
+  await click('.google-card button', 'Disconnect');
+  await waitFor(`document.querySelector('dialog[open]')`, 'disconnect dialog');
+  await click('dialog[open] button.primary', 'Disconnect');
+  await waitFor(`document.querySelector('.google-card button.primary')?.textContent === 'Connect YouTube Analytics'`, 'disconnected');
+  if (google.revoked !== 1) throw new Error(`token revoked ${google.revoked} times`);
+  const leftover = await ev(`(async () => (await (await fetch('/api/projects/${tested.project.id}')).json()).stats.filter(s => s.source === 'youtube-analytics').length)()`);
+  if (leftover !== 0) throw new Error(`${leftover} analytics snapshots left after disconnecting`);
+  ok('YouTube Analytics: connected through the consent round trip with PKCE, synced 3 uploads and the linked project, then disconnected: token revoked, its numbers deleted');
 
   await setFiles('[aria-label="Studio CSV file"]', [path.join(root, 'fixtures', 'studio-table-data.csv')]);
   await click('.main button', 'Import');

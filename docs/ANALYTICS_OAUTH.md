@@ -1,44 +1,65 @@
-# Connecting YouTube Analytics (design, not built)
+# Connecting YouTube Analytics
 
-Phase 4 brings published performance in without connecting an account: the creator links a project to its video and imports the CSV that YouTube Studio exports, or types numbers in. This note is the design for the direct connection, and the reasons it waits.
+Built in Phase 13, as designed here in Phase 4, with the changes below. Without it, published numbers come from
+the Studio CSV and early performance from public view counts. Setup is in [OPERATIONS.md](OPERATIONS.md).
 
-## Why it waits
+## What changed from the design
 
-- **Accounts come first.** OAuth tokens belong to a person. CreateNova is a single-user local app with no sign-in (see the roadmap, Phase 5). Storing a Google refresh token in a database that has no access control would make the app a target for very little gain over the CSV import.
-- **Google verification.** The Analytics scopes are sensitive. A public OAuth client needs a verified consent screen, a privacy policy and a homepage before people outside a short test-user list can connect.
-- **The CSV import covers the pilot.** Pilot creators can export the Content table from Studio in under a minute. Nothing in Phase 4 needs fresher data than that.
+- **No impressions or click-through rate.** The YouTube Analytics API has no thumbnail impressions or CTR
+  metric, so those still come from the Studio CSV. The connection reads views, watch time, average view
+  duration and average percentage viewed.
+- **No "best time to post".** The API has no hour-of-day dimension and no "when your viewers are on YouTube"
+  report, so that feature was dropped instead of guessed.
+- **Disconnecting always deletes.** The design offered to keep the snapshots as a frozen record. YouTube's
+  developer policies (III.D.2.c) require deleting data from a revoked connection, so it is deleted at once.
+- **It feeds early performance.** The first week of the channel's recent uploads, day by day, becomes the
+  "your usual" that a new video's first 48 hours are compared against.
 
 ## Scopes
 
 | Scope | Why |
 |---|---|
-| `https://www.googleapis.com/auth/yt-analytics.readonly` | Read views, watch time, impressions and click-through rate per video |
-| `https://www.googleapis.com/auth/youtube.readonly` | List the channel's own uploads, so a project can be matched to its video |
+| `https://www.googleapis.com/auth/yt-analytics.readonly` | Views, watch time and view duration per video, per day |
+| `https://www.googleapis.com/auth/youtube.readonly` | The channel's own uploads, to match them to projects and check they still exist |
 
-Read-only. Nothing that uploads, edits, comments or manages a channel. `yt-analytics-monetary.readonly` is not requested: revenue is out of scope.
+Read-only. Nothing that uploads, edits, comments or manages a channel, and no revenue scope. Both are needed; a
+partial grant is revoked and refused.
 
 ## Flow
 
-1. The signed-in creator clicks **Connect YouTube** and goes through Google's authorization-code flow with PKCE. `state` is bound to their session.
-2. The server exchanges the code, stores the **refresh token encrypted at rest** (AES-256-GCM, key from the environment, never in the database), and never sends a token to the browser.
-3. A daily job (and a **Refresh** button) calls `reports.query` for the linked videos, per project, for fixed windows: first 48 hours, first 7 days and first 28 days after publishing. These land in the existing `video_stats` table with `source = 'youtube-analytics'` and the time they were fetched, beside CSV and typed-in snapshots.
-4. Errors map to the same codes the Data API integration uses: quota, revoked consent and Google being down each get their own message.
+1. The creator selects **Connect YouTube Analytics** on Insights and goes through Google's authorization-code
+   flow with PKCE (S256). `state` is random, stored hashed with the account that started it, single-use, and
+   valid for ten minutes.
+2. The server exchanges the code and seals the **refresh token** with AES-256-GCM under `GOOGLE_TOKEN_KEY`, a key
+   from the environment that is never in the database. No token is logged or sent to the browser.
+3. A daily sync (and **Sync now**):
+   - checks access is still granted;
+   - reads the channel's 12 latest uploads and checks which still exist;
+   - stores each upload's first seven days as running totals at Pacific midnight;
+   - adds a "Since publish (YouTube Analytics)" snapshot to each linked project, beside CSV and typed-in ones.
+   Uploads still in their first three days are left to the hourly public reads, which are finer.
+4. Errors get their own messages: quota, removed access, a key Google refuses, and Google being down.
 
-## Retention
+## Retention and disconnecting
 
-- Store only the per-video aggregates CreateNova shows, never raw reports.
-- Follow the YouTube API Services Developer Policies on how long API data may be stored before it must be refreshed or deleted (check the current policy text when building this). The daily job refreshes what is kept, and anything past the allowed age that can't be refreshed is deleted.
-- Data the creator exported themselves (CSV) is theirs and is kept until they delete it.
+- Only the per-video numbers CreateNova shows are stored, never raw reports.
+- Data from a video that no longer exists is deleted at the next sync.
+- **Disconnect** revokes the token at Google, then deletes every snapshot and daily total that came from the
+  connection. CSV imports and typed-in snapshots stay.
+- Access removed from the Google account side shows up as `invalid_grant` at the next sync. Everything from the
+  connection is deleted, the card says why, and nothing is retried.
+- Deleting the CreateNova account deletes the connection, pending sign-ins and every sample.
 
-## Disconnecting
+## Tests
 
-- **Disconnect** revokes the token at Google (`https://oauth2.googleapis.com/revoke`), deletes it locally, and asks whether to delete the snapshots that came from the connection or keep them as a frozen record. Either way, CSV and typed-in snapshots are untouched.
-- Revocation from the Google account side is detected on the next refresh (`invalid_grant`). The connection is then marked disconnected, the same choice is offered, and nothing is retried.
-- Deleting the CreateNova account deletes tokens and every snapshot.
+`test/google.test.js` runs the whole flow against a stubbed Google:
+- the PKCE verifier is checked against its challenge;
+- a state is used once and only by its own account;
+- a partial grant is refused and revoked;
+- the refresh token is in neither responses nor the database file;
+- sync stores running daily totals, and skips deleted and brand-new videos;
+- disconnecting revokes and deletes, but leaves typed-in snapshots;
+- access removed at Google cleans up the same way;
+- deleting the account empties every related table.
 
-## Tests to write when it is built
-
-- The token exchange and refresh against a stubbed Google endpoint, including `invalid_grant`.
-- The encrypted token never appears in logs, responses or the database in plain text.
-- A revoked connection stops all calls and leaves CSV snapshots intact.
-- Retention: a snapshot older than the allowed age is refreshed or deleted by the job.
+The browser test also does the real consent round trip against a stand-in Google server.

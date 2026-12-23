@@ -151,7 +151,38 @@ Lessons follow the same lineage pattern as references: linked to a brief, passed
 
 ## Published performance
 
-`shared/studioCsv.js` parses RFC 4180 CSV (quoted fields, doubled quotes, embedded newlines, CRLF, BOM) and maps Studio's Content table by column name, so exports with added, removed or reordered metrics still work. The Total row is set apart, and unreadable rows are skipped and reported. Rows are matched to projects by `published_video_id`. Snapshots are upserted on (project, day, period), so importing the same file twice doesn't double-count. The direct OAuth connection is designed in [ANALYTICS_OAUTH.md](ANALYTICS_OAUTH.md).
+`shared/studioCsv.js` parses RFC 4180 CSV (quoted fields, doubled quotes, embedded newlines, CRLF, BOM) and maps Studio's Content table by column name, so exports with added, removed or reordered metrics still work. The Total row is set apart, and unreadable rows are skipped and reported. Rows are matched to projects by `published_video_id`. Snapshots are upserted on (project, day, period), so importing the same file twice doesn't double-count.
+
+## Early performance
+
+Public data has no history, so `server/early.js` makes some. A linked video's view count is read when its Results
+page opens and every hour in the background (`EARLY_SAMPLE_MINUTES`), for 72 hours after publishing, at 1 unit a
+read. Reads go to `view_samples` (owner, video, time, views, source) under `tracked_videos`.
+
+`shared/early.js` compares like with like: views at the same age.
+- **Reading a curve.** Views at an age are interpolated between two samples, with publishing as zero. Nothing is
+  projected past the last sample or read across a gap of more than 30 hours.
+- **Your usual.** The median of the same channel's earlier followed uploads at that age, from three or more.
+- **Verdict.** Ahead at 1.25× or more, behind at 0.8× or less, otherwise about usual. Below three earlier uploads
+  it says so instead; a video linked after its first days reads as such.
+- **Sources.** Public reads are kept 30 days (YouTube's limit for public statistics), so without the Analytics
+  connection "your usual" covers the last month. The demo channel serves a fictional first week for each upload.
+
+## YouTube Analytics connection
+
+`server/analyticsConnection.js` with `server/providers/google.js`, built as [ANALYTICS_OAUTH.md](ANALYTICS_OAUTH.md) describes:
+- **Sign-in.** Authorization code with PKCE (S256). The state is random, stored hashed with the account that
+  started it, single-use and valid for ten minutes. Both read-only scopes must be granted, and a partial grant
+  is handed back.
+- **Tokens.** Only the refresh token is kept, sealed with AES-256-GCM (`server/lib/secretBox.js`) under
+  `GOOGLE_TOKEN_KEY`. Access tokens live for one sync. Neither is logged or sent to the browser.
+- **Sync** (daily, or on demand). It reads the channel and its 12 latest uploads, then checks which still exist
+  and drops data for any that don't. Uploads past their first three days get their first week from
+  `reports.query` (`dimensions=day`, `filters=video==ID`) as running totals at each Pacific midnight. Linked
+  projects get a "Since publish (YouTube Analytics)" snapshot.
+- **Ending it.** `invalid_grant` on refresh means access was removed at Google: everything from the connection
+  is deleted and the card says so. Disconnecting revokes the token and deletes the same. CSV and typed-in
+  snapshots are never touched.
 
 ## Promise checker
 
@@ -219,6 +250,7 @@ Both come from area-averaging, so a 160×90 copy and the 1280×720 export give t
 - Request size limits (1 MB, or 12 MB for exports), a transcript length limit, UUID-validated ids, and file downloads restricted to names listed in the manifest.
 - Generation is rate-limited per hour. YouTube lookups are capped by a daily unit budget. CSV imports are capped at 2 MB and parsed as text, never evaluated.
 - The CSP allows images from `i.ytimg.com` only, for reference thumbnails. The YouTube key never leaves the server.
+- Google refresh tokens are sealed with AES-256-GCM under a key from the environment; the database alone holds nothing usable. Sign-in uses PKCE and a single-use state bound to the account.
 - Logs carry metadata only, never transcripts, images, keys, passwords or session ids.
 
 **Both modes:**

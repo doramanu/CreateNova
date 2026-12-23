@@ -5,6 +5,7 @@ import { ANGLES } from '/shared/angles.js';
 import { PATTERNS } from '/shared/patterns.js';
 import { MIN_DECISIVE, favoursLabel } from '/shared/insights.js';
 import { ideaDialog } from './radar.js';
+import { googleCard } from './googleCard.js';
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const n1 = (x) => (Math.round(x * 10) / 10).toString();
@@ -173,12 +174,13 @@ export async function render(ctx) {
     h('div', { class: 'row wrap' }, fileIn, h('label', { class: 'row small' }, 'Period', periodIn),
       h('span', { class: 'spacer' }), h('button', { class: 'btn primary small', type: 'button', onclick: runImport }, 'Import')),
     importResult,
-    h('p', { class: 'faint small' }, 'No account connection needed: you choose what to export. Connecting YouTube Analytics directly needs sign-in and is planned for later.'));
+    h('p', { class: 'faint small' }, 'No account connection needed: you choose what to export. Impressions and click-through rate come only from here.'));
 
   mount(ctx.main, h('div', { class: 'main-inner stack' },
     h('div', null, h('h1', null, 'Insights'),
       h('p', { class: 'muted' }, 'What your title and thumbnail tests add up to, and the lessons you have drawn from them. Each count sits next to what chance alone would give.')),
     results,
+    googleCard(),
     importCard,
     h('section', { class: 'card card-pad stack-sm' },
       h('div', { class: 'row' }, h('h2', null, 'Lessons log'), h('span', { class: 'spacer' }),
