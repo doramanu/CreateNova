@@ -312,7 +312,9 @@ function checkDurations(text, field, index, flags) {
     // A total only speaks for copy about the video's main task: what its opening segment names.
     const mainTask = index.docs[0]?.stems.some((st) => subject.has(st));
     const longer = rate ? [] : statedDurations(index).filter((s) => s.seconds > claimedSeconds
-      && ((s.total && mainTask) || [...s.about].some((st) => subject.has(st))));
+      && ((s.total && mainTask) || [...s.about].some((st) => subject.has(st))))
+      // Cite the whole-job time first: "Total time for this draft: about twenty minutes", not a quoted example.
+      .sort((a, b) => Number(b.total && mainTask) - Number(a.total && mainTask));
     // The number being said only backs the copy when its sentence is about the same thing: "drain for about 15 minutes"
     // does not back "Oil Change in 15 Minutes" when the whole job took 45.
     if (said.length && (!longer.length || said.some(aboutSubject))) continue;
