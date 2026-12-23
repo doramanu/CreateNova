@@ -7,16 +7,19 @@ import { fileURLToPath } from 'node:url';
 
 import { HttpError, badRequest, notFound, conflict } from './lib/errors.js';
 import { requestLogger } from './lib/log.js';
-import { imageInfo, decodeDataUrl } from './lib/imageInfo.js';
+import { imageInfo, decodeDataUrl, EXTENSION } from './lib/imageInfo.js';
 import { createZip } from './lib/zip.js';
 import { createDemoProject } from './demo.js';
 import { MAX_TRANSCRIPT_CHARS, parseTranscript } from '../shared/transcript.js';
-import { validateLayerDoc, thumbnailTextOf, THUMB_W, THUMB_H } from '../shared/layers.js';
+import { validateLayerDoc, validateBrand, assetSources, thumbnailTextOf, THUMB_W, THUMB_H, DEFAULT_BRAND } from '../shared/layers.js';
+import { summarizeJobs } from './metrics.js';
 import { reviewPackage } from '../shared/review.js';
 import { ANGLES } from '../shared/angles.js';
 
 const root = path.dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 export const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024; // YouTube's custom thumbnail limit
+export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+export const MAX_ASSETS_PER_PROJECT = 40;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const FIELD_LIMITS = { title: 120, topic: 120, audience: 400, goal: 600, transcript: MAX_TRANSCRIPT_CHARS };
@@ -33,6 +36,12 @@ function projectFields(body, { partial }) {
         : `${key} must be at most ${max} characters`);
     }
     out[key] = value;
+  }
+  if (body?.brand !== undefined) {
+    const brand = { ...DEFAULT_BRAND, ...body.brand };
+    const problems = validateBrand(brand);
+    if (problems.length) throw badRequest('Invalid brand kit', problems);
+    out.brand = { palette: brand.palette, textColor: brand.textColor, strokeColor: brand.strokeColor, font: brand.font, face: brand.face };
   }
   if (!partial && !out.title) throw badRequest('title is required');
   if (partial && out.title === '') throw badRequest('title cannot be empty');
@@ -98,6 +107,48 @@ export function createApp({ store, runner, config, log, dataDir }) {
 
   api.get('/angles', (req, res) => res.json(ANGLES));
 
+  api.get('/metrics', (req, res) => {
+    res.json({ ...summarizeJobs(store.jobStats()), exports: store.exportStats(), textProvider: runner.textProvider.name });
+  });
+
+  // ---- assets ----
+  const rawImage = express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: MAX_UPLOAD_BYTES });
+  api.post('/projects/:id/assets', rawImage, (req, res) => {
+    const project = loadProject(req.params.id);
+    if (!Buffer.isBuffer(req.body) || !req.body.length) throw new HttpError(415, 'unsupported_media', 'Upload a PNG, JPEG or WebP image (Content-Type image/png, image/jpeg or image/webp).');
+    // The bytes decide what the file is, not the name or the Content-Type.
+    const info = imageInfo(req.body);
+    if (!info) throw new HttpError(415, 'unsupported_media', 'That file is not a PNG, JPEG or WebP image.');
+    if (info.width < 64 || info.height < 64) throw badRequest(`Image is ${info.width}x${info.height}; it needs to be at least 64x64.`);
+    if (info.width > 8000 || info.height > 8000 || info.width * info.height > 40_000_000) throw badRequest('Image dimensions are too large (max 8000 px per side).');
+    if (store.countAssets(project.id) >= MAX_ASSETS_PER_PROJECT) throw conflict(`A project can hold ${MAX_ASSETS_PER_PROJECT} images. Delete some first.`);
+    const id = randomUUID();
+    const file = `${id}.${EXTENSION[info.format]}`;
+    fs.mkdirSync(assetsDir, { recursive: true });
+    fs.writeFileSync(path.join(assetsDir, file), req.body);
+    const name = String(req.get('X-Filename') || '').replace(/[^\w .()-]/g, '').slice(0, 80);
+    const asset = store.createAsset(project.id, { id, file, format: info.format, width: info.width, height: info.height, bytes: req.body.length, name });
+    log.info('asset uploaded', { projectId: project.id, format: info.format, bytes: req.body.length });
+    res.status(201).json(asset);
+  });
+
+  api.get('/projects/:id/assets', (req, res) => {
+    loadProject(req.params.id);
+    res.json(store.listAssets(req.params.id));
+  });
+
+  api.delete('/assets/:id', (req, res) => {
+    const asset = UUID.test(req.params.id) && store.getAsset(req.params.id);
+    if (!asset) throw notFound('Image');
+    const project = store.getProject(asset.projectId);
+    const inUse = store.listVariants(asset.projectId).filter((v) => assetSources(v.layers).includes(asset.src)).map((v) => v.slot + 1);
+    if (inUse.length) throw conflict(`This image is used by option ${inUse.join(' and ')}. Remove it there first.`);
+    if (project.brand.face?.assetId === asset.id) throw conflict('This image is the face in your brand kit. Change the brand kit first.');
+    store.deleteAsset(asset.id);
+    fs.rmSync(path.join(assetsDir, asset.file), { force: true });
+    res.status(204).end();
+  });
+
   // ---- projects ----
   api.get('/projects', (req, res) => res.json(store.listProjects()));
 
@@ -118,13 +169,21 @@ export function createApp({ store, runner, config, log, dataDir }) {
 
   api.patch('/projects/:id', (req, res) => {
     loadProject(req.params.id);
-    store.updateProject(req.params.id, projectFields(req.body, { partial: true }));
+    const fields = projectFields(req.body, { partial: true });
+    if (fields.brand?.face) {
+      const asset = store.getAsset(fields.brand.face.assetId);
+      if (!asset || asset.projectId !== req.params.id) throw badRequest('The face image must be uploaded to this project');
+      fields.brand.face = { assetId: asset.id, src: asset.src, width: asset.width, height: asset.height };
+    }
+    store.updateProject(req.params.id, fields);
     res.json(store.projectBundle(req.params.id));
   });
 
   api.delete('/projects/:id', (req, res) => {
     loadProject(req.params.id);
+    const files = store.listAssets(req.params.id).map((a) => a.file);
     store.deleteProject(req.params.id);
+    for (const f of files) fs.rmSync(path.join(assetsDir, f), { force: true });
     fs.rmSync(path.join(exportsDir, req.params.id), { recursive: true, force: true });
     res.status(204).end();
   });
@@ -164,6 +223,10 @@ export function createApp({ store, runner, config, log, dataDir }) {
     if (layers !== undefined) {
       const problems = validateLayerDoc(layers);
       if (problems.length) throw badRequest('Invalid thumbnail layers', problems);
+      // Images must be this project's uploads, or a background the generator already gave this option.
+      const allowed = new Set([...store.listAssets(current.projectId).map((a) => a.src), ...assetSources(current.layers)]);
+      const foreign = assetSources(layers).filter((src) => !allowed.has(src));
+      if (foreign.length) throw badRequest('Thumbnail uses images that are not part of this project', foreign);
     }
     const { id, projectId, slot, status, version, error, updatedAt, ...data } = current;
     try {

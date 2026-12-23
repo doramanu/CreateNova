@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { parseTranscript } from '../shared/transcript.js';
+import { DEFAULT_BRAND } from '../shared/layers.js';
 
 const now = () => new Date().toISOString();
 const parse = (s) => (s == null ? null : JSON.parse(s));
@@ -29,7 +30,8 @@ export class Store {
     if (!row) return null;
     return {
       id: row.id, title: row.title, topic: row.topic, audience: row.audience, goal: row.goal,
-      transcript: row.transcript, isDemo: Boolean(row.is_demo), createdAt: row.created_at, updatedAt: row.updated_at
+      transcript: row.transcript, isDemo: Boolean(row.is_demo), brand: { ...DEFAULT_BRAND, ...parse(row.brand || '{}') },
+      createdAt: row.created_at, updatedAt: row.updated_at
     };
   }
 
@@ -61,11 +63,11 @@ export class Store {
   }
 
   updateProject(id, fields) {
-    const allowed = ['title', 'topic', 'audience', 'goal', 'transcript'];
+    const allowed = ['title', 'topic', 'audience', 'goal', 'transcript', 'brand'];
     const keys = allowed.filter((k) => fields[k] !== undefined);
     if (keys.length) {
       this.db.prepare(`UPDATE projects SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
-        .run(...keys.map((k) => fields[k]), now(), id);
+        .run(...keys.map((k) => (k === 'brand' ? JSON.stringify(fields[k]) : fields[k])), now(), id);
     }
     return this.getProject(id);
   }
@@ -214,6 +216,46 @@ export class Store {
     return r ? parse(r.manifest) : null;
   }
 
+  // ---- assets ----
+  #asset(r) {
+    return r ? { id: r.id, projectId: r.project_id, src: r.src, file: r.file, format: r.format, width: r.width, height: r.height,
+      bytes: r.bytes, name: r.name, createdAt: r.created_at } : null;
+  }
+
+  createAsset(projectId, { id, file, format, width, height, bytes, name }) {
+    this.db.prepare(`INSERT INTO assets (id, project_id, file, src, format, width, height, bytes, name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, projectId, file, `/assets/${file}`, format, width, height, bytes, name, now());
+    return this.getAsset(id);
+  }
+
+  getAsset(id) {
+    return this.#asset(this.db.prepare('SELECT * FROM assets WHERE id = ?').get(id));
+  }
+
+  listAssets(projectId) {
+    return this.db.prepare('SELECT * FROM assets WHERE project_id = ? ORDER BY created_at DESC, rowid DESC').all(projectId).map((r) => this.#asset(r));
+  }
+
+  countAssets(projectId) {
+    return this.db.prepare('SELECT COUNT(*) AS n FROM assets WHERE project_id = ?').get(projectId).n;
+  }
+
+  deleteAsset(id) {
+    this.db.prepare('DELETE FROM assets WHERE id = ?').run(id);
+  }
+
+  // ---- metrics ----
+  /** Finished jobs and per-option attempts, for p50/p95 latency and failure rates. */
+  jobStats(limit = 500) {
+    return this.db.prepare(`SELECT status, provider, results, created_at, updated_at FROM jobs
+      WHERE status NOT IN ('queued', 'running') ORDER BY created_at DESC LIMIT ?`).all(limit)
+      .map((r) => ({ status: r.status, provider: r.provider, results: parse(r.results), ms: Date.parse(r.updated_at) - Date.parse(r.created_at) }));
+  }
+
+  exportStats() {
+    return this.db.prepare('SELECT COUNT(*) AS n FROM exports').get().n;
+  }
+
   /** Everything the workspace needs to render a project, in one read. */
   projectBundle(id) {
     const project = this.getProject(id);
@@ -226,7 +268,8 @@ export class Store {
       segments: parseTranscript(project.transcript),
       variants,
       job: this.latestJob(id),
-      exports: exportsList
+      exports: exportsList,
+      assets: this.listAssets(id)
     };
   }
 }

@@ -16,8 +16,8 @@ export function seedFrom(...parts) {
 export function createFixtureImageProvider() {
   return {
     name: 'fixture',
-    async background({ projectId, angle, variation }) {
-      return proceduralBackground(seedFrom(projectId, angle.key, variation), DEFAULT_PALETTES[angle.key] || DEFAULT_PALETTES.custom);
+    async background({ projectId, angle, variation, palette }) {
+      return proceduralBackground(seedFrom(projectId, angle.key, variation), palette || DEFAULT_PALETTES[angle.key] || DEFAULT_PALETTES.custom);
     }
   };
 }
@@ -25,7 +25,7 @@ export function createFixtureImageProvider() {
 export function createPollinationsImageProvider({ assetsDir, fetchImpl = fetch, timeoutMs = 60_000 }) {
   return {
     name: 'pollinations',
-    async background({ projectId, angle, variation, prompt }) {
+    async background({ projectId, angle, variation, prompt, palette }) {
       const seed = seedFrom(projectId, angle.key, variation);
       const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1280&height=720&seed=${seed}&nologo=true`;
       let res;
@@ -41,7 +41,7 @@ export function createPollinationsImageProvider({ assetsDir, fetchImpl = fetch, 
       const file = `${randomUUID()}.${info.format === 'png' ? 'png' : 'jpg'}`;
       await fs.mkdir(assetsDir, { recursive: true });
       await fs.writeFile(path.join(assetsDir, file), buf);
-      return { type: 'image', src: `/assets/${file}`, baseColor: null, palette: DEFAULT_PALETTES[angle.key], seed };
+      return { type: 'image', src: `/assets/${file}`, baseColor: null, palette: palette || DEFAULT_PALETTES[angle.key], seed };
     }
   };
 }

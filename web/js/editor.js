@@ -2,7 +2,7 @@
 // It owns a working copy of the layer document and reports changes; saving is the caller's job.
 
 import { renderDoc } from './render.js';
-import { textLayer, MAX_LAYERS } from '/shared/layers.js';
+import { textLayer, imageLayer, nextLayerId, MAX_LAYERS } from '/shared/layers.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const HISTORY_LIMIT = 60;
@@ -51,7 +51,7 @@ export class ThumbnailEditor {
   render() {
     if (!this.doc) return;
     this.boxes = renderDoc(this.canvas, this.doc, { selectedId: this.selectedId, onImageLoad: () => this.render() });
-    const text = this.doc.layers.map((l) => l.text).join(' / ');
+    const text = this.doc.layers.map((l) => (l.type === 'image' ? 'image' : l.text)).join(' / ');
     this.canvas.setAttribute('aria-label', `Thumbnail editor. Text: ${text || 'none'}. Arrow keys move the selected text; Tab moves focus.`);
   }
 
@@ -81,18 +81,55 @@ export class ThumbnailEditor {
     this.onSelect(this.selected);
   }
 
-  addText() {
+  addText(style = {}) {
     if (this.doc.layers.length >= MAX_LAYERS) return false;
     this.#checkpoint();
-    const ids = new Set(this.doc.layers.map((l) => l.id));
-    let n = this.doc.layers.length + 1;
-    while (ids.has(`t${n}`)) n++;
-    const layer = textLayer(`t${n}`, 'NEW TEXT', { y: 80, fontSize: 72, w: 700 });
+    const layer = textLayer(nextLayerId(this.doc, 't'), 'NEW TEXT', { y: 80, fontSize: 72, w: 700, ...style });
     this.doc.layers.push(layer);
     this.selectedId = layer.id;
     this.#changed();
     this.onSelect(this.selected);
     return true;
+  }
+
+  /** Adds an uploaded image as a layer, fitted inside the frame and kept in proportion. */
+  addImage(asset) {
+    if (this.doc.layers.length >= MAX_LAYERS) return false;
+    this.#checkpoint();
+    const layer = imageLayer(nextLayerId(this.doc, 'i'), asset);
+    // New images go behind existing text so the words stay readable.
+    const firstText = this.doc.layers.findIndex((l) => l.type === 'text');
+    this.doc.layers.splice(firstText === -1 ? this.doc.layers.length : firstText, 0, layer);
+    this.selectedId = layer.id;
+    this.#changed();
+    this.onSelect(this.selected);
+    return true;
+  }
+
+  /** Moves the selected layer one step towards the front (+1) or back (-1). */
+  moveSelected(direction) {
+    const i = this.doc.layers.findIndex((l) => l.id === this.selectedId);
+    const j = i + direction;
+    if (i < 0 || j < 0 || j >= this.doc.layers.length) return;
+    this.#checkpoint();
+    [this.doc.layers[i], this.doc.layers[j]] = [this.doc.layers[j], this.doc.layers[i]];
+    this.#changed();
+    this.onSelect(this.selected);
+  }
+
+  setBackgroundImage(asset) {
+    this.#checkpoint();
+    const previous = this.doc.background.type === 'procedural' ? this.doc.background : this.doc.background.previous;
+    this.doc.background = { type: 'image', src: asset.src, assetId: asset.id, baseColor: null, previous };
+    this.#changed();
+  }
+
+  /** Back to the generated background the option had before a photo replaced it. */
+  clearBackgroundImage() {
+    if (this.doc.background.type !== 'image' || !this.doc.background.previous) return;
+    this.#checkpoint();
+    this.doc.background = this.doc.background.previous;
+    this.#changed();
   }
 
   removeSelected() {
@@ -150,7 +187,7 @@ export class ThumbnailEditor {
     if (!hit) { this.select(null); return; }
     if (hit.id !== this.selectedId) this.select(hit.id);
     const layer = this.selected;
-    this.drag = { mode: hit.mode, start: p, orig: { x: layer.x, y: layer.y, w: layer.w, fontSize: layer.fontSize }, before: clone(this.doc), moved: false };
+    this.drag = { mode: hit.mode, start: p, orig: { x: layer.x, y: layer.y, w: layer.w, h: layer.h, fontSize: layer.fontSize }, before: clone(this.doc), moved: false };
     this.canvas.setPointerCapture(e.pointerId);
     e.preventDefault();
   }
@@ -171,6 +208,11 @@ export class ThumbnailEditor {
     if (mode === 'move') {
       layer.x = Math.round(orig.x + dx);
       layer.y = Math.round(orig.y + dy);
+    } else if (layer.type === 'image') {
+      // Images scale in proportion; text reflows.
+      const factor = Math.min(4, Math.max(0.1, (orig.w + dx) / orig.w));
+      layer.w = Math.round(Math.min(2400, Math.max(20, orig.w * factor)));
+      layer.h = Math.round(Math.min(2400, Math.max(20, orig.h * factor)));
     } else {
       const factor = Math.max(0.2, (orig.w + dx) / orig.w);
       layer.w = Math.round(Math.min(2400, Math.max(60, orig.w * factor)));

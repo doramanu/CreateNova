@@ -38,5 +38,25 @@ export const api = {
   saveVariant: (id, body) => request('PUT', `/variants/${id}`, body),
   versions: (id) => request('GET', `/variants/${id}/versions`),
   restore: (id, version) => request('POST', `/variants/${id}/restore`, { version }),
-  exportPackage: (id, body) => request('POST', `/projects/${id}/exports`, body)
+  exportPackage: (id, body) => request('POST', `/projects/${id}/exports`, body),
+  assets: (id) => request('GET', `/projects/${id}/assets`),
+  deleteAsset: (id) => request('DELETE', `/assets/${id}`),
+  metrics: () => request('GET', '/metrics'),
+
+  /** Uploads raw bytes; the server identifies the image from its content. */
+  async uploadAsset(projectId, file) {
+    let res;
+    try {
+      res = await fetch(`/api/projects/${projectId}/assets`, {
+        method: 'POST',
+        headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-Filename': file.name.replace(/[^\w .()-]/g, '') },
+        body: file
+      });
+    } catch {
+      throw new ApiError(0, { error: { message: 'Cannot reach the CreateNova server.' } });
+    }
+    const json = await res.json().catch(() => null);
+    if (!res.ok) throw new ApiError(res.status, json?.error ? json : { error: { message: res.status === 413 ? 'That image is larger than 8 MB.' : `Upload failed (${res.status})` } });
+    return json;
+  }
 };
