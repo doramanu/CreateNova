@@ -14,7 +14,7 @@
 .vthumb.art-1, .watch-art.art-1 { background: radial-gradient(circle at 22% 20%, rgba(56, 189, 248, .28), transparent 48%), radial-gradient(circle at 90% 110%, rgba(67, 56, 202, .45), transparent 60%), linear-gradient(160deg, #0a1434, #111d4a); }
 .vthumb.art-2, .watch-art.art-2 { background: radial-gradient(circle at 70% 85%, rgba(20, 184, 166, .32), transparent 50%), radial-gradient(circle at 15% 10%, rgba(30, 64, 175, .4), transparent 55%), linear-gradient(200deg, #071a2c, #0b2b42); }
 .vthumb.art-3, .watch-art.art-3 { background: radial-gradient(circle at 50% 0%, rgba(34, 211, 238, .24), transparent 52%), radial-gradient(circle at 85% 95%, rgba(13, 148, 136, .32), transparent 50%), linear-gradient(135deg, #0c1638, #0d2f45); }
-:root[data-theme="dark"] .vthumb { box-shadow: inset 0 0 0 1px rgba(150, 168, 255, .16); }
+:root[data-theme] .vthumb { box-shadow: inset 0 0 0 1px rgba(150, 168, 255, .16); }
 
 /* ---------- research board ---------- */
 .research { container: research / inline-size; }
@@ -25,7 +25,7 @@
 .res-filters:empty { display: none; }
 .res-search { position: relative; display: block; }
 .res-search .ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-.research .res-search .input, :root[data-theme="dark"] .research .res-search .input { padding-left: 40px; }
+.research .res-search .input, :root[data-theme] .research .res-search .input { padding-left: 40px; }
 .res-filters select.input { cursor: pointer; }
 
 .res-cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; align-items: start; }
@@ -67,20 +67,20 @@ textarea.borrow-note:hover { border-color: var(--line-strong); }
 .pattern-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #22d3ee, var(--accent)); }
 
 .ref-card.just-added { border-color: var(--focus); }
-:root[data-theme="dark"] .research .ref-card:hover { border-color: var(--line-strong); }
-:root[data-theme="dark"] .research .ref-card.just-added { border-color: rgba(94, 230, 247, .55); box-shadow: 0 0 0 1px rgba(94, 230, 247, .3), 0 18px 40px -26px rgba(94, 230, 247, .7); }
-:root[data-theme="dark"] .research .ref-card[aria-current="true"] { border-color: #8a6dff; box-shadow: 0 0 0 1px #8a6dff, 0 18px 40px -24px rgba(124, 92, 255, .9); }
-:root[data-theme="dark"] .research .ref-title { font-size: 18px; }
-:root[data-theme="dark"] .research .res-main h2 { font-size: 24px; }
-:root[data-theme="dark"] .research .project-chip { background: rgba(10, 17, 46, .7); }
-:root[data-theme="dark"] .research .lesson-tick { background: rgba(10, 17, 46, .7); }
-:root[data-theme="dark"] .research .btn.add-lesson { background: rgba(10, 17, 46, .55); border-color: rgba(155, 132, 255, .75); }
-:root[data-theme="dark"] .research .btn.add-lesson:hover { background: var(--hover); }
-:root[data-theme="dark"] .research .res-filters .input { background: rgba(10, 17, 46, .6); }
-:root[data-theme="dark"] .research textarea.borrow-note { background: transparent; border-color: transparent; padding: 4px 8px; }
-:root[data-theme="dark"] .research textarea.borrow-note:hover { border-color: var(--line-strong); }
-:root[data-theme="dark"] .research textarea.borrow-note:focus { border-color: var(--focus); background: var(--field); }
-:root[data-theme="dark"] .btn.on { background: rgba(10, 17, 46, .6); border-color: #8a6dff; box-shadow: inset 0 0 0 1px #8a6dff; }
+:root[data-theme] .research .ref-card:hover { border-color: var(--line-strong); }
+:root[data-theme] .research .ref-card.just-added { border-color: rgba(94, 230, 247, .55); box-shadow: 0 0 0 1px rgba(94, 230, 247, .3), 0 18px 40px -26px rgba(94, 230, 247, .7); }
+:root[data-theme] .research .ref-card[aria-current="true"] { border-color: #8a6dff; box-shadow: 0 0 0 1px #8a6dff, 0 18px 40px -24px rgba(124, 92, 255, .9); }
+:root[data-theme] .research .ref-title { font-size: 18px; }
+:root[data-theme] .research .res-main h2 { font-size: 24px; }
+:root[data-theme] .research .project-chip { background: rgba(10, 17, 46, .7); }
+:root[data-theme] .research .lesson-tick { background: rgba(10, 17, 46, .7); }
+:root[data-theme] .research .btn.add-lesson { background: rgba(10, 17, 46, .55); border-color: rgba(155, 132, 255, .75); }
+:root[data-theme] .research .btn.add-lesson:hover { background: var(--hover); }
+:root[data-theme] .research .res-filters .input { background: rgba(10, 17, 46, .6); }
+:root[data-theme] .research textarea.borrow-note { background: transparent; border-color: transparent; padding: 4px 8px; }
+:root[data-theme] .research textarea.borrow-note:hover { border-color: var(--line-strong); }
+:root[data-theme] .research textarea.borrow-note:focus { border-color: var(--focus); background: var(--field); }
+:root[data-theme] .btn.on { background: rgba(10, 17, 46, .6); border-color: #8a6dff; box-shadow: inset 0 0 0 1px #8a6dff; }
 
 /* With the inspector open the page is narrower: the side column moves under the references. */
 @container research (max-width: 860px) {

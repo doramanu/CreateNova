@@ -1,7 +1,7 @@
 /* Page styles: account. Loaded after styles.css. */
 
 /* ---------- sign in: one frosted card, centred on the night sky ---------- */
-.main-inner.signin, :root[data-theme="dark"] .main-inner.signin { max-width: 500px; min-height: 100%; display: flex; flex-direction: column; justify-content: center;
+.main-inner.signin, :root[data-theme] .main-inner.signin { max-width: 500px; min-height: 100%; display: flex; flex-direction: column; justify-content: center;
   padding: 48px 20px 12vh; }
 .signin-card { padding: 30px 34px 26px; }
 .signin-card > :empty { margin-top: 0; } /* the empty error slot and sign-up extras take no space */
@@ -23,7 +23,7 @@
 .pw-reveal .ico { width: 20px; height: 20px; }
 
 /* ---------- account: serif title, one column of glass cards ---------- */
-.main-inner.account, :root[data-theme="dark"] .main-inner.account { max-width: 920px; margin-left: 0; }
+.main-inner.account, :root[data-theme] .main-inner.account { max-width: 920px; margin-left: 0; }
 .account.stack > * + * { margin-top: 18px; }
 .account-head p { margin-top: 6px; }
 .account-card h2 { font-family: var(--display); font-size: 22px; letter-spacing: -.005em; }
@@ -38,33 +38,33 @@
 .danger-zone .btn.danger { border-color: color-mix(in srgb, var(--err) 55%, transparent); }
 
 /* ---------- dark theme: larger serif type, roomier fields, as in the mockup ---------- */
-:root[data-theme="dark"] .signin-card { padding: 38px 44px 32px; border-radius: 22px; border-color: rgba(170, 186, 255, .32);
+:root[data-theme] .signin-card { padding: 38px 44px 32px; border-radius: 22px; border-color: rgba(170, 186, 255, .32);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 40px 80px -30px rgba(0, 0, 0, .85); }
-:root[data-theme="dark"] .signin-brand { font-size: 30px; font-weight: 500; }
-:root[data-theme="dark"] .signin-brand svg.brand-mark { width: 38px; height: 38px; }
-:root[data-theme="dark"] .signin .signin-card h1 { font-size: 50px; margin: 14px 0 10px; }
-:root[data-theme="dark"] .signin-card .field > label { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
-:root[data-theme="dark"] .signin-card label.field > span { font-weight: 500; margin-bottom: 6px; }
-:root[data-theme="dark"] .signin-card .input { padding: 12px 14px; border-radius: 10px; font-size: 15px; }
-:root[data-theme="dark"] .signin-card .pw-wrap .input { padding-right: 50px; }
-:root[data-theme="dark"] .signin-card .btn.primary { margin-top: 26px; font-size: 17px; padding: 12px 20px; }
-:root[data-theme="dark"] .signin-switch { font-size: 15.5px; margin-top: 22px; }
-:root[data-theme="dark"] .signin-switch .linklike { text-underline-offset: 3px; }
-:root[data-theme="dark"] .pw-reveal { color: var(--ink); }
+:root[data-theme] .signin-brand { font-size: 30px; font-weight: 500; }
+:root[data-theme] .signin-brand svg.brand-mark { width: 38px; height: 38px; }
+:root[data-theme] .signin .signin-card h1 { font-size: 50px; margin: 14px 0 10px; }
+:root[data-theme] .signin-card .field > label { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+:root[data-theme] .signin-card label.field > span { font-weight: 500; margin-bottom: 6px; }
+:root[data-theme] .signin-card .input { padding: 12px 14px; border-radius: 10px; font-size: 15px; }
+:root[data-theme] .signin-card .pw-wrap .input { padding-right: 50px; }
+:root[data-theme] .signin-card .btn.primary { margin-top: 26px; font-size: 17px; padding: 12px 20px; }
+:root[data-theme] .signin-switch { font-size: 15.5px; margin-top: 22px; }
+:root[data-theme] .signin-switch .linklike { text-underline-offset: 3px; }
+:root[data-theme] .pw-reveal { color: var(--ink); }
 
-:root[data-theme="dark"] .account-head { margin: 14px 0 6px; }
-:root[data-theme="dark"] .account-head p { font-size: 15.5px; }
-:root[data-theme="dark"] .account-card { padding: 24px 28px 28px; border-radius: 18px; }
-:root[data-theme="dark"] .account-card h2 { font-size: 32px; font-weight: 400; letter-spacing: 0; line-height: 1.15; }
-:root[data-theme="dark"] .account-card label.field > span { font-weight: 500; margin-bottom: 6px; }
-:root[data-theme="dark"] .account-card .input { border-radius: 10px; }
-:root[data-theme="dark"] .account-card .btn.primary { margin-top: 18px; padding: 11px 20px; font-size: 16.5px; }
-:root[data-theme="dark"] .account .btn.outline { background: transparent; border: 1.5px solid rgba(241, 244, 255, .9); border-radius: 10px; padding: 10px 44px; font-size: 16.5px; font-weight: 500; }
-:root[data-theme="dark"] .account .btn.outline:hover { background: var(--hover); }
-:root[data-theme="dark"] .account .check-line { font-size: 17px; font-weight: 500; gap: 14px; }
-:root[data-theme="dark"] .account .check-line input { width: 22px; height: 22px; }
-:root[data-theme="dark"] .account .check-note { margin-left: 36px; }
-:root[data-theme="dark"] .danger-zone { border-color: rgba(255, 154, 166, .3); }
-:root[data-theme="dark"] .danger-zone .btn.danger { background: transparent; border-color: rgba(255, 154, 166, .55); border-radius: 10px; }
-:root[data-theme="dark"] .danger-zone .btn.danger:hover { background: var(--err-soft); }
-@media (max-width: 960px) { :root[data-theme="dark"] .signin .signin-card h1 { font-size: 38px; } :root[data-theme="dark"] .signin-card { padding: 28px 22px 24px; } }
+:root[data-theme] .account-head { margin: 14px 0 6px; }
+:root[data-theme] .account-head p { font-size: 15.5px; }
+:root[data-theme] .account-card { padding: 24px 28px 28px; border-radius: 18px; }
+:root[data-theme] .account-card h2 { font-size: 32px; font-weight: 400; letter-spacing: 0; line-height: 1.15; }
+:root[data-theme] .account-card label.field > span { font-weight: 500; margin-bottom: 6px; }
+:root[data-theme] .account-card .input { border-radius: 10px; }
+:root[data-theme] .account-card .btn.primary { margin-top: 18px; padding: 11px 20px; font-size: 16.5px; }
+:root[data-theme] .account .btn.outline { background: transparent; border: 1.5px solid rgba(241, 244, 255, .9); border-radius: 10px; padding: 10px 44px; font-size: 16.5px; font-weight: 500; }
+:root[data-theme] .account .btn.outline:hover { background: var(--hover); }
+:root[data-theme] .account .check-line { font-size: 17px; font-weight: 500; gap: 14px; }
+:root[data-theme] .account .check-line input { width: 22px; height: 22px; }
+:root[data-theme] .account .check-note { margin-left: 36px; }
+:root[data-theme] .danger-zone { border-color: rgba(255, 154, 166, .3); }
+:root[data-theme] .danger-zone .btn.danger { background: transparent; border-color: rgba(255, 154, 166, .55); border-radius: 10px; }
+:root[data-theme] .danger-zone .btn.danger:hover { background: var(--err-soft); }
+@media (max-width: 960px) { :root[data-theme] .signin .signin-card h1 { font-size: 38px; } :root[data-theme] .signin-card { padding: 28px 22px 24px; } }
