@@ -103,7 +103,7 @@ Phase 2 was widened from "design studio" to three parts. A creator tool is only 
 ### 4C. Published performance (done)
 
 - Link a project to the video it became. Import the "Table data.csv" Studio exports from Analytics, matched by column name and video id, or type a snapshot in. Snapshots are dated, labelled with a period and a source, and replace a same-day re-import.
-- The direct YouTube Analytics connection is designed in [ANALYTICS_OAUTH.md](ANALYTICS_OAUTH.md) (read-only scopes, encrypted tokens, retention, disconnect) and waits for accounts in Phase 5.
+- The direct YouTube Analytics connection was designed here ([ANALYTICS_OAUTH.md](ANALYTICS_OAUTH.md)) and built in Phase 13, once accounts existed.
 
 **Exit gate (met):** results, including inconclusive ones, map to exact exported variants. An API test records "performed the same" and then a winner against an export, edits an option afterwards, and checks the result still names the exported version and checksum. The browser e2e records a test, saves a lesson from it and sees that lesson cited by the next brief's options.
 

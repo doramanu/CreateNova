@@ -137,6 +137,30 @@ didn't get.
 together is that where the training examples come from matters more than how many fixes are made. Misses on your
 own copy teach you about your own copy.
 
+## 11. A plan the API couldn't keep
+
+**What happened.** Phase 13 promised impressions, click-through rate and a best time to post from YouTube
+Analytics. Reading Google's metrics and dimensions reference before writing the client showed none of the three
+exist in the API: no thumbnail impressions or CTR metric, and no hour-of-day dimension. The developer policies
+then ruled out two more parts of the design: public statistics may be kept 30 days at most, and data from a
+revoked connection can't be kept as a "frozen record".
+
+**Decision.** Impressions and CTR stay with the Studio CSV, and the best time to post was dropped, not
+approximated. Public view counts are deleted after 30 days (`cca63f3`), disconnecting deletes everything that
+came from the connection, and calculated figures say they are not YouTube's. The README lists both limits.
+
+## 12. A port two servers wanted
+
+**What happened.** The browser test passed locally and timed out on CI waiting for the browser's debugging
+port. `freePort` releases a port as soon as it finds it. The new stand-in Google server asked for a port after
+the browser's had been picked but before the browser took it, and on CI it got the same one. In the same PR, an
+encryption test flipped the last base64 character to fake tampering; those bits can be padding, so the test
+passed or failed by chance and went red on Node 22 only.
+
+**Decision.** The stand-in now listens before any other port is picked (`645df6f`), and the tamper test flips
+a ciphertext byte (`6eb51df`). Both were test bugs. They count anyway: a check that passes by luck checks
+nothing.
+
 ## Patterns
 
 - **Make every check able to fail.** Break the thing on purpose once and watch the test go red.
@@ -145,3 +169,4 @@ own copy teach you about your own copy.
 - **Once its misses have been read, a held-out set is spent.** Measure the next change on new data.
 - **Fix what failed on other people's examples, not only your own.**
 - **When a rule's numbers look bad, change what you measure only through the rules you set in advance.**
+- **Read the provider's reference and policies before promising a feature built on them.**
