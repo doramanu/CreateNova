@@ -1,0 +1,16 @@
+{
+  "note": "Chapter drafter v0 (untuned), measured before any tuning on dev. Held out is measured once per change and never tuned on.",
+  "tolerance": 15,
+  "v0": {
+    "dev": {
+      "precision": 0.609,
+      "recall": 0.737,
+      "f1": 0.667
+    },
+    "heldout": {
+      "precision": 0.619,
+      "recall": 0.65,
+      "f1": 0.634
+    }
+  }
+}
