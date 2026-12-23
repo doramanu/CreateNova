@@ -9,9 +9,9 @@ import { outliers, newUploads, groupQuestions } from '../../shared/radar.js';
 export const MAX_WATCHED = 20;
 export const MAX_IDEAS = 500;
 const MAX_OWN_VIDEOS = 10;
-const SOURCES = ['outlier', 'question', 'lesson', 'manual'];
+const SOURCES = ['outlier', 'question', 'lesson', 'search', 'manual'];
 // What an idea may remember about where it came from. Plain values only, so nothing else rides along.
-const REF_KEYS = { videoId: 'string', title: 'string', channelTitle: 'string', score: 'number', asked: 'number', question: 'string' };
+const REF_KEYS = { videoId: 'string', title: 'string', channelTitle: 'string', score: 'number', asked: 'number', question: 'string', query: 'string', verdict: 'string' };
 
 function ideaText(value, { required = true } = {}) {
   if (value === undefined && !required) return undefined;

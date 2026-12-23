@@ -1,5 +1,6 @@
 // YouTube metadata providers. The live one uses only documented YouTube Data API v3 endpoints and fields
-// (videos.list, channels.list, playlistItems.list, commentThreads.list; one quota unit each). Nothing is scraped. The fixture
+// (videos.list, channels.list, playlistItems.list, commentThreads.list at one quota unit each; search.list at 100).
+// Nothing is scraped. The fixture
 // one serves clearly fictional demo channels so the research board works with no key and no network.
 
 import fs from 'node:fs';
@@ -7,7 +8,15 @@ import { ProviderError } from '../lib/errors.js';
 import { parseIsoDuration, watchUrl } from '../../shared/youtube.js';
 
 /** Quota cost of each operation, in Data API units. */
-export const COST = { videos: 1, channelUploads: 3, comments: 1 };
+export const COST = { videos: 1, channelUploads: 3, comments: 1, search: 102 }; // search: search.list (100) + videos + channels
+
+/** How many results a search reads: one search.list page. */
+export const SEARCH_RESULTS = 20;
+
+const STOP = new Set(['a', 'an', 'the', 'and', 'or', 'for', 'to', 'of', 'in', 'on', 'with', 'how', 'is', 'my', 'your', 'i', 'it', 'vs']);
+const words = (text) => String(text).toLowerCase().match(/[a-z0-9$]+/g)?.map((w) => (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w)).filter((w) => !STOP.has(w)) || [];
+// "mic" finds "microphone" and "mics": a word matches when one starts with the other (three letters or more).
+const wordMatch = (q, t) => q === t || (Math.min(q.length, t.length) >= 3 && (t.startsWith(q) || q.startsWith(t)));
 
 /** Most uploads one channel lookup reads: one playlistItems page and one videos.list call. */
 export const MAX_UPLOADS = 50;
@@ -83,6 +92,19 @@ export function createYouTubeDataProvider({ apiKey, baseUrl = 'https://www.googl
         if (err.code === 'forbidden') return []; // comments turned off on that video
         throw err;
       }
+    },
+    /** The top results for a phrase, in YouTube's order, each with its channel's public subscriber count. */
+    async search(query, max = SEARCH_RESULTS) {
+      const body = await call('search', { part: 'snippet', type: 'video', q: query, maxResults: String(max), order: 'relevance', safeSearch: 'moderate' });
+      const ids = (body.items || []).map((i) => i.id?.videoId).filter(Boolean);
+      const videos = await this.videos(ids);
+      const channelIds = [...new Set(videos.map((v) => v.channelId).filter(Boolean))];
+      const subs = new Map();
+      if (channelIds.length) {
+        const ch = await call('channels', { part: 'statistics', id: channelIds.join(','), maxResults: String(channelIds.length) });
+        for (const c of ch.items || []) subs.set(c.id, c.statistics?.hiddenSubscriberCount || c.statistics?.subscriberCount == null ? null : Number(c.statistics.subscriberCount));
+      }
+      return ids.map((id) => videos.find((v) => v.videoId === id)).filter(Boolean).map((v) => ({ ...v, channelSubscribers: subs.get(v.channelId) ?? null }));
     }
   };
 }
@@ -94,6 +116,10 @@ export function createFixtureYouTubeProvider({ file = new URL('../../fixtures/yo
   const shift = data.asOf ? Date.now() - Date.parse(data.asOf) : 0;
   const moved = (iso) => (iso && shift ? new Date(Date.parse(iso) + shift).toISOString().replace(/\.\d{3}Z$/, 'Z') : iso);
   const videos = data.channels.flatMap((c) => c.videos.map((v) => ({ ...v, publishedAt: moved(v.publishedAt), channelId: c.channelId, channelTitle: c.title })));
+  // Channels that only show up in search results, so the demo competition read has big and small channels.
+  const searchable = [...data.channels, ...(data.searchOnly?.channels || [])].flatMap((c) => c.videos.map((v) => ({
+    ...v, publishedAt: moved(v.publishedAt), channelId: c.channelId, channelTitle: c.title, channelSubscribers: c.subscriberCount ?? null
+  })));
   // Illustrated thumbnails for the demo videos (drawn by scripts/demo-art.mjs), served from web/img/demo.
   const artDir = new URL('../../web/img/demo/', import.meta.url);
   const art = (id) => (fs.existsSync(new URL(`${id}.svg`, artDir)) ? `/img/demo/${id}.svg` : null);
@@ -112,9 +138,22 @@ export function createFixtureYouTubeProvider({ file = new URL('../../fixtures/yo
     async comments(videoId, max = 100) {
       return (data.comments?.[videoId] || []).slice(0, max).map((c) => ({ ...c }));
     },
+    /**
+     * Demo search: videos whose titles share the phrase's words (all of them for one or two words, all but one
+     * for longer phrases), most words matched first, then most viewed.
+     */
+    async search(query, max = SEARCH_RESULTS) {
+      const q = [...new Set(words(query))];
+      if (!q.length) return [];
+      const need = q.length <= 2 ? q.length : q.length - 1;
+      return searchable.map((v) => { const t = words(v.title); return { v, hits: q.filter((w) => t.some((x) => wordMatch(w, x))).length }; })
+        .filter((x) => x.hits >= need)
+        .sort((a, b) => b.hits - a.hits || b.v.viewCount - a.v.viewCount)
+        .slice(0, max).map((x) => shape(x.v));
+    },
     /** The demo channels' illustrated avatars. */
     channelArt: (channelId) => art(channelId),
     /** For the UI's "try one of these" hint in demo mode. */
-    samples: () => ({ handles: data.channels.map((c) => c.handle), videoUrl: watchUrl(data.channels[0].videos[0].videoId) })
+    samples: () => ({ handles: data.channels.map((c) => c.handle), videoUrl: watchUrl(data.channels[0].videos[0].videoId), phrases: ['budget microphone', 'sourdough schedule', 'pivot tables'] })
   };
 }

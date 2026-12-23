@@ -4,9 +4,11 @@
 
 import { HttpError } from './lib/errors.js';
 import { COST, MAX_UPLOADS } from './providers/youtube.js';
+import { normalizePhrase } from '../shared/demand.js';
 
 const VIDEO_TTL_MS = 6 * 60 * 60 * 1000;
 const CHANNEL_TTL_MS = 60 * 60 * 1000;
+const SEARCH_TTL_MS = 24 * 60 * 60 * 1000; // a search costs 100 units, so one look a day per phrase
 const API = 'youtube-data';
 
 /** The quota day YouTube resets on (midnight America/Los_Angeles), as YYYY-MM-DD. */
@@ -87,6 +89,17 @@ export class YouTubeService {
     const key = `${ref.handle ? `channel:${ref.handle}` : `channel:${ref.channelId}`}${n === 10 ? '' : `:${n}`}`;
     const { body, fetchedAt, cached } = await this.#cached(key, CHANNEL_TTL_MS, COST.channelUploads, () => this.provider.channelUploads(ref, n));
     return body ? { ...body, source: this.provider.name, fetchedAt, cached } : null;
+  }
+
+  /**
+   * The top results for a search phrase, each with its channel's subscriber count, for the competition read.
+   * Cached for a day per phrase (case and spacing ignored) because search.list costs 100 quota units.
+   */
+  async search(phrase, { fresh = false } = {}) {
+    const query = normalizePhrase(phrase);
+    if (!query) return null;
+    const { body, fetchedAt, cached } = await this.#cached(`search:${query.toLowerCase()}`, SEARCH_TTL_MS, COST.search, () => this.provider.search(query), { fresh });
+    return { query, results: body || [], source: this.provider.name, fetchedAt, cached };
   }
 
   /** Public top-level comments on one video (text and likes only), for grouping viewers' questions. */
