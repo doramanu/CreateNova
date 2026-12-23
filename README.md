@@ -64,8 +64,8 @@ To rehearse failure handling, start with `FIXTURE_FAIL_SLOTS=1 npm start`. Optio
 | **Brief** | Working title, topic, target viewer and the promise the video makes. The transcript is parsed into addressable passages. Autosaves. |
 | **Brand** | Brand colours, text colour and outline, three text styles, and your face photo. Applied automatically to new options, or to existing ones in one click. Uploads are identified from their bytes (PNG, JPEG, WebP; up to 8 MB). |
 | **Package** | Three options with deliberately different framings (*Outcome*, *Problem*, *Proof*), each with a title and an editable thumbnail: text and image layers, ordering, photo backgrounds, undo/redo and full version history. |
-| **Check** | Each title and thumbnail is checked against the transcript as you type. The inspector shows every flag with its evidence and a fix where one is possible. |
-| **Export** | Phone-feed preview. Images are validated server-side: 1280×720, PNG or JPEG, under 2 MB. Unsupported promises have to be acknowledged before export, and the manifest records that they were, along with the references each option was generated from. |
+| **Check** | Each title and thumbnail is checked against the transcript as you type. The inspector shows every flag with its evidence and a fix where one is possible. It also warns when two options' thumbnails look like the same picture, since a test between them would teach you nothing. |
+| **Export** | Phone-feed preview. Images are validated server-side: 1280×720, PNG or JPEG, under 2 MB. Unsupported promises have to be acknowledged before export, and the manifest records that they were, along with the references each option was generated from. The server also signs each thumbnail and notes any that look like one you exported for another video. |
 | **Research** | A board of reference videos with your note on what to borrow, tags, and the title patterns detected across them (questions, numbers, comparisons…). Public metadata comes from the YouTube Data API, with the source and fetch time shown, a daily quota budget and a cache; or enter a video by hand. Link references to a brief and they steer structure, never wording or facts. |
 | **Results** | Record YouTube Studio's title and thumbnail test against the export it used, so each option is pinned to the exact version tested. Studio's verdict is kept as given (winner, preferred, performed the same, stopped early). Optional impressions and clicks add a 95% range per option and the chance each is best, with a note when that disagrees with Studio. Link the published video and import Studio's analytics CSV for dated snapshots. |
 | **Learn** | A dated lessons log in your words, drafted from a test or written freely. Link lessons to a brief and generation leans on them, and the options cite them. Insights totals wins by framing and title pattern next to what chance would give, and calls fewer than five decisive tests anecdotes. |
@@ -161,6 +161,7 @@ The browser end-to-end step also signs up, signs out and signs back in on a seco
 - **Phase 3:** the research board, YouTube metadata, reference lineage, the calendar and keyword groups.
 - **Phase 4:** test results, lessons, insights and the Studio CSV import.
 - **Phase 5:** optional accounts with per-account data, verified backups, a load benchmark, an accessibility audit, 150 labelled eval cases and an opt-in pilot report.
+- **Phase 6:** visual distinctness of thumbnails, measured on 220 labelled image pairs (held out: 95.8% precision and recall).
 
 **Next:** running the creator pilot ([PILOT.md](docs/PILOT.md)) and a public demo. On the checker side, numbers need to be tied to what they measure (the largest held-out miss), and off-topic detection needs a semantic check.
 

@@ -148,3 +148,38 @@ the share with no warnings went from 66.7% to 100%.
 
 The OpenAI provider is scored the same way with `--provider openai`. CI doesn't run it because it needs a key and
 the results aren't deterministic.
+
+## Visual distinctness
+
+`npm run eval:visual` scores `looksAlike()`, the check that warns when two thumbnails would look like the
+same picture in a feed. It uses 220 synthetic thumbnail pairs: a background, a round subject, text bars and an
+accent. Each pair's label is fixed by how it was made, before anything is scored:
+
+- **Same:** re-encoding noise, brightness ×1.08, contrast ×0.9, a 2% shift, a 96% rescale, one text bar 15%
+  shorter.
+- **Different:** another design, a new background palette, the subject on the other side, text moved top ↔
+  bottom, the subject replaced by a large panel.
+
+Borderline edits, such as recolouring only the text, are left out.
+
+Designs 0–11 are dev and 12–19 are held out.
+
+| | Precision | Recall |
+|---|--:|--:|
+| First dev run, plain dHash | 90.9% | 83.3% |
+| Dev, after the change and with dev-chosen thresholds | 100% | 97.2% |
+| **Held out** | **95.8%** | **95.8%** |
+
+**What changed between runs.** Re-encoding noise flipped up to 41% of the bits of plain dHash. In flat areas,
+neighbouring cells are equal, so noise decides each comparison. A cell must now be 2 levels brighter than its
+neighbour to set a bit. This was a dev miss, so it was allowed to change the method.
+
+**The four held-out misses:**
+- Two brightness changes landed just over the colour threshold.
+- In one pair, text moved from top to bottom changed too little to register.
+- One "different design" pair drew the same palette and layout by chance. It's a fair miss: a viewer would
+  find those two similar too.
+
+Like the text eval, the generator, the labels and the hash were all made by one author, and synthetic images
+are cleaner than real thumbnails. Two real thumbnails with the same layout and palette but different faces or
+photos will look alike to this check. That's why it only ever warns and never blocks an export.
