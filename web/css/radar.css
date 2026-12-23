@@ -15,9 +15,9 @@
 .watch-art span { position: relative; font-family: var(--display); font-size: 32px; line-height: 1; color: #e3f4ff; }
 .watch-body { padding: 10px 12px 12px; display: grid; gap: 2px; min-width: 0; }
 .watch-name { font-weight: 650; font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.radar .watch-remove { position: absolute; top: 7px; right: 7px; padding: 4px; border-radius: 8px; border-color: rgba(255, 255, 255, .18); background: rgba(3, 7, 22, .72); color: #fff; }
+.radar .watch-remove { position: absolute; top: 7px; right: 7px; padding: 4px; border-radius: 8px; border-color: rgba(255, 255, 255, .18); background: rgba(3, 5, 10, .72); color: #fff; }
 .radar .watch-remove .ico { width: 15px; height: 15px; }
-.radar .watch-remove:hover { background: rgba(3, 7, 22, .92); border-color: var(--err); }
+.radar .watch-remove:hover { background: rgba(3, 5, 10, .92); border-color: var(--err); }
 .watch-empty { padding: 8px 0; }
 .watch-note { margin-top: 10px; }
 .watch-note:empty { display: none; }
@@ -49,12 +49,12 @@
 
 :root[data-theme] .radar .radar-score { background: rgba(109, 74, 255, .5); border-color: rgba(164, 140, 255, .6); color: #fff; box-shadow: 0 0 16px -6px rgba(124, 92, 255, .9); }
 :root[data-theme] .radar .radar-video a { font-weight: 650; }
-:root[data-theme] .radar .watch-list li.watch-tile { background: rgba(8, 14, 40, .55); }
-:root[data-theme] .radar .radar-list > li, :root[data-theme] .radar .question-list > li, :root[data-theme] .radar .idea { background: rgba(8, 14, 40, .45); border-color: rgba(150, 168, 255, .2); }
-:root[data-theme] .radar .idea.used { background: rgba(8, 14, 40, .3); }
-:root[data-theme] .radar .watch-remove { padding: 4px; background: rgba(3, 7, 22, .72); border-color: rgba(255, 255, 255, .18); }
-:root[data-theme] .radar .watch-remove:hover { background: rgba(3, 7, 22, .92); border-color: var(--err); }
-:root[data-theme] .radar .watch-add .input { background: rgba(8, 14, 40, .55); }
+:root[data-theme] .radar .watch-list li.watch-tile { background: rgba(8, 12, 20, .55); }
+:root[data-theme] .radar .radar-list > li, :root[data-theme] .radar .question-list > li, :root[data-theme] .radar .idea { background: rgba(8, 12, 20, .45); border-color: rgba(148, 163, 184, .2); }
+:root[data-theme] .radar .idea.used { background: rgba(8, 12, 20, .3); }
+:root[data-theme] .radar .watch-remove { padding: 4px; background: rgba(3, 5, 10, .72); border-color: rgba(255, 255, 255, .18); }
+:root[data-theme] .radar .watch-remove:hover { background: rgba(3, 5, 10, .92); border-color: var(--err); }
+:root[data-theme] .radar .watch-add .input { background: rgba(8, 12, 20, .55); }
 
 /* A narrow card (the inspector is open, or a small screen): smaller thumbnails, question actions under the question. */
 @container rcard (max-width: 440px) {

@@ -219,7 +219,7 @@ try {
   await ev(`document.activeElement?.blur()`);
 
   await waitFor(`document.querySelectorAll('.project-card').length >= 1`, 'seeded project');
-  await ev(`document.querySelector('.project-card').click()`);
+  await ev(`document.querySelector('.project-card .pc-link').click()`);
   await waitFor(`document.querySelectorAll('.option canvas').length === 3 && document.querySelector('.editor canvas')`, 'package view');
   const chips = await ev(`[...document.querySelectorAll('[data-chip]')].map(e => e.textContent)`);
   if (!chips.some((c) => c.includes('unsupported'))) throw new Error(`expected an unsupported promise, got ${chips}`);

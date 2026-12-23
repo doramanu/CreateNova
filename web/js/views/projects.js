@@ -4,19 +4,95 @@ import { h, mount, toast, choose, icon } from '../dom.js';
 
 const STAGE = {
   brief: ['Brief', ''], 'ready to generate': ['Ready to generate', ''], packaging: ['Packaging', 'angle'],
-  exported: ['Exported', 'ok'], tested: ['Tested', 'info']
+  exported: ['Exported', 'ok'], tested: ['Tested', 'teal']
 };
 const TILE_ICONS = ['file', 'play', 'folder', 'bookmark', 'chart'];
 const WEEK = 7 * 86400000;
 const when = (iso) => new Date(iso).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const openHref = (p) => `#/p/${p.id}/${p.readyVariants ? 'package' : 'brief'}`;
+let closeMenu = null;
+
+/** Closes an open project menu, if any. */
+export function closeProjectMenu() { closeMenu?.(); }
+
+/**
+ * The "⋯" menu for one project (Open, Rename, Delete), shown under `button`. Keyboard: arrows, Home/End,
+ * Escape. `changed` runs after a rename or delete, with the projects already refreshed.
+ */
+export function projectMenu(ctx, p, button, changed) {
+  closeMenu?.();
+  const items = [
+    ['Open', () => ctx.go(openHref(p))],
+    ['Rename', () => rename(ctx, p, changed)],
+    ['Delete', () => remove(ctx, p, changed), 'danger']
+  ];
+  const menu = h('div', { class: 'proj-menu', role: 'menu', 'aria-label': `Actions for ${p.title}` },
+    items.map(([label, run, cls]) => h('button', { type: 'button', role: 'menuitem', class: cls || null, tabindex: '-1',
+      onclick: (e) => { e.preventDefault(); e.stopPropagation(); close(false); run(); } }, label)));
+  const buttons = [...menu.querySelectorAll('button')];
+  const onKey = (e) => {
+    const i = buttons.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); close(true); } else if (e.key === 'ArrowDown') { e.preventDefault(); buttons[(i + 1) % buttons.length].focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); buttons[(i - 1 + buttons.length) % buttons.length].focus(); } else if (e.key === 'Home') { e.preventDefault(); buttons[0].focus(); } else if (e.key === 'End') { e.preventDefault(); buttons.at(-1).focus(); } else if (e.key === 'Tab') close(true); // focus goes back to the button, then Tab moves on from it
+  };
+  const onDoc = (e) => { if (!menu.contains(e.target) && e.target !== button && !button.contains(e.target)) close(false); };
+  function close(refocus) {
+    menu.remove();
+    document.removeEventListener('pointerdown', onDoc, true);
+    button.setAttribute('aria-expanded', 'false');
+    closeMenu = null;
+    if (refocus) button.focus();
+  }
+  menu.addEventListener('keydown', onKey);
+  document.addEventListener('pointerdown', onDoc, true);
+  button.setAttribute('aria-expanded', 'true');
+  button.parentElement.append(menu);
+  buttons[0].focus();
+  closeMenu = () => close(false);
+}
+
+/** A "⋯" button that opens projectMenu. */
+export function projectMenuButton(ctx, p, changed) {
+  const more = h('button', { class: 'btn ghost proj-more', type: 'button', 'aria-label': `Actions for ${p.title}`, 'aria-haspopup': 'menu', 'aria-expanded': 'false',
+    onclick: (e) => { e.preventDefault(); e.stopPropagation(); if (more.getAttribute('aria-expanded') === 'true') closeMenu?.(); else projectMenu(ctx, p, more, changed); } }, icon('dots'));
+  return h('div', { class: 'proj-menu-wrap' }, more);
+}
+
+async function rename(ctx, p, changed) {
+  const input = h('input', { class: 'input', id: 'rename-title', value: p.title, maxlength: 120 });
+  const done = choose({ title: 'Rename project',
+    body: h('div', { class: 'field' }, h('label', { for: 'rename-title', class: 'proj-label' }, 'Working title'), input),
+    actions: [{ key: 'cancel', label: 'Cancel' }, { key: 'rename', label: 'Rename', primary: true }] });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.closest('dialog')?.close('rename'); });
+  input.focus();
+  input.select();
+  if (!await done) return;
+  const title = input.value.trim();
+  if (!title || title === p.title) return;
+  try {
+    await api.updateProject(p.id, { title });
+    await ctx.refreshProjects();
+    changed?.();
+    toast('Project renamed.');
+  } catch (err) { toast(err.message, { error: true }); }
+}
+
+async function remove(ctx, p, changed) {
+  const ok = await choose({ title: 'Delete this project?', body: h('p', null, `"${p.title}": the brief, all options, their versions and exports will be deleted. This cannot be undone.`),
+    actions: [{ key: 'cancel', label: 'Keep it' }, { key: 'delete', label: 'Delete project', primary: true }] });
+  if (!ok) return;
+  try {
+    await api.deleteProject(p.id);
+    await ctx.refreshProjects();
+    changed?.();
+    toast('Project deleted.');
+  } catch (err) { toast(err.message, { error: true }); }
+}
 
 export async function render(ctx) {
   await ctx.refreshProjects();
   let tab = 'all';
   let query = '';
   let stage = '';
-  let closeMenu = null;
 
   const tabBtn = (key, label) => h('button', { type: 'button', class: 'proj-tab', 'aria-pressed': String(tab === key), onclick: () => { tab = key; renderTabs(); renderTable(); } }, label);
   const tabs = h('div', { class: 'proj-tabs', role: 'group', 'aria-label': 'Show' });
@@ -37,69 +113,6 @@ export async function render(ctx) {
       && (!stage || p.stage === stage)
       && (!query || `${p.title} ${p.topic || ''}`.toLowerCase().includes(query)));
   };
-
-  // ---------- row actions ----------
-  function openMenu(p, button) {
-    closeMenu?.();
-    const items = [
-      ['Open', () => ctx.go(openHref(p))],
-      ['Rename', () => rename(p)],
-      ['Delete', () => remove(p), 'danger']
-    ];
-    const menu = h('div', { class: 'proj-menu', role: 'menu', 'aria-label': `Actions for ${p.title}` },
-      items.map(([label, run, cls]) => h('button', { type: 'button', role: 'menuitem', class: cls || null, tabindex: '-1',
-        onclick: () => { close(false); run(); } }, label)));
-    const buttons = [...menu.querySelectorAll('button')];
-    const onKey = (e) => {
-      const i = buttons.indexOf(document.activeElement);
-      if (e.key === 'Escape') { e.preventDefault(); close(true); } else if (e.key === 'ArrowDown') { e.preventDefault(); buttons[(i + 1) % buttons.length].focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); buttons[(i - 1 + buttons.length) % buttons.length].focus(); } else if (e.key === 'Home') { e.preventDefault(); buttons[0].focus(); } else if (e.key === 'End') { e.preventDefault(); buttons.at(-1).focus(); } else if (e.key === 'Tab') close(true); // focus goes back to the button, then Tab moves on from it
-    };
-    const onDoc = (e) => { if (!menu.contains(e.target) && e.target !== button && !button.contains(e.target)) close(false); };
-    function close(refocus) {
-      menu.remove();
-      document.removeEventListener('pointerdown', onDoc, true);
-      button.setAttribute('aria-expanded', 'false');
-      closeMenu = null;
-      if (refocus) button.focus();
-    }
-    menu.addEventListener('keydown', onKey);
-    document.addEventListener('pointerdown', onDoc, true);
-    button.setAttribute('aria-expanded', 'true');
-    button.parentElement.append(menu);
-    buttons[0].focus();
-    closeMenu = () => close(false);
-  }
-
-  async function rename(p) {
-    const input = h('input', { class: 'input', id: 'rename-title', value: p.title, maxlength: 120 });
-    const done = choose({ title: 'Rename project',
-      body: h('div', { class: 'field' }, h('label', { for: 'rename-title', class: 'proj-label' }, 'Working title'), input),
-      actions: [{ key: 'cancel', label: 'Cancel' }, { key: 'rename', label: 'Rename', primary: true }] });
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.closest('dialog')?.close('rename'); });
-    input.focus();
-    input.select();
-    if (!await done) return;
-    const title = input.value.trim();
-    if (!title || title === p.title) return;
-    try {
-      await api.updateProject(p.id, { title });
-      await ctx.refreshProjects();
-      renderTable();
-      toast('Project renamed.');
-    } catch (err) { toast(err.message, { error: true }); }
-  }
-
-  async function remove(p) {
-    const ok = await choose({ title: 'Delete this project?', body: h('p', null, `"${p.title}": the brief, all options, their versions and exports will be deleted. This cannot be undone.`),
-      actions: [{ key: 'cancel', label: 'Keep it' }, { key: 'delete', label: 'Delete project', primary: true }] });
-    if (!ok) return;
-    try {
-      await api.deleteProject(p.id);
-      await ctx.refreshProjects();
-      renderTable();
-      toast('Project deleted.');
-    } catch (err) { toast(err.message, { error: true }); }
-  }
 
   // ---------- table ----------
   function renderTable() {
@@ -125,8 +138,6 @@ export async function render(ctx) {
       h('tbody', null, rows.map((p) => {
         const [label, tone] = STAGE[p.stage] || [p.stage, ''];
         const n = ctx.projects.indexOf(p);
-        const more = h('button', { class: 'btn ghost proj-more', type: 'button', 'aria-label': `Actions for ${p.title}`, 'aria-haspopup': 'menu', 'aria-expanded': 'false',
-          onclick: (e) => { e.stopPropagation(); if (more.getAttribute('aria-expanded') === 'true') closeMenu?.(); else openMenu(p, more); } }, icon('dots'));
         return h('tr', { onclick: (e) => { if (!e.target.closest('a, button, .proj-menu')) ctx.go(openHref(p)); } },
           h('td', null, h('div', { class: 'proj-name' },
             h('span', { class: 'proj-tile', 'aria-hidden': 'true' }, icon(TILE_ICONS[n % TILE_ICONS.length])),
@@ -135,7 +146,7 @@ export async function render(ctx) {
               h('span', { class: 'proj-topic' }, p.topic || 'No topic yet')))),
           h('td', null, h('span', { class: `chip ${tone}` }, label)),
           h('td', { class: 'proj-when' }, when(p.updatedAt)),
-          h('td', { class: 'proj-actions' }, h('div', { class: 'proj-menu-wrap' }, more)));
+          h('td', { class: 'proj-actions' }, projectMenuButton(ctx, p, renderTable)));
       }))));
   }
 

@@ -15,7 +15,7 @@
 .proj-search .ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .proj-search .input, :root[data-theme] .proj-search .input { padding-left: 42px; }
 .proj-table .chip { font-size: 13.5px; padding: 4px 12px; border-radius: 8px; border: 1px solid transparent; }
-:root[data-theme] .proj-table .chip { font-size: 14.5px; padding: 4px 13px; border-color: rgba(110, 165, 215, .3); }
+:root[data-theme] .proj-table .chip { font-size: 14.5px; padding: 4px 13px; border-color: rgba(148, 163, 184, .3); }
 :root[data-theme] .proj-table .chip.ok { border-color: rgba(110, 231, 168, .4); }
 :root[data-theme] .proj-table .chip.angle { border-color: rgba(167, 139, 250, .5); }
 :root[data-theme] .proj-table .chip.info { border-color: rgba(127, 227, 245, .4); }
@@ -62,7 +62,7 @@
 }
 
 /* ---------- dark theme ---------- */
-:root[data-theme] .proj-tabs { border-bottom-color: rgba(110, 165, 215, .28); }
+:root[data-theme] .proj-tabs { border-bottom-color: rgba(148, 163, 184, .28); }
 :root[data-theme] .proj-tab { font-size: 16.5px; color: #c6d4ea; }
 :root[data-theme] .proj-tab[aria-pressed="true"] { color: #fff; }
 :root[data-theme] .proj-tab[aria-pressed="true"]::after { background: #7c5cff; box-shadow: 0 0 12px rgba(124, 92, 255, .8); }
@@ -72,6 +72,6 @@
 :root[data-theme] .proj-table th { font-size: 15.5px; color: #c6d4ea; }
 :root[data-theme] .proj-title { font-size: 17px; }
 :root[data-theme] .proj-topic { font-size: 14.5px; }
-:root[data-theme] .proj-tile { background: rgba(2, 10, 22, .6); border-color: rgba(110, 165, 215, .3); color: #7fe3f5; }
-:root[data-theme] .proj-menu { background: #0a1c31; border-color: rgba(110, 165, 215, .35); box-shadow: 0 20px 44px -12px rgba(0, 0, 0, .9); }
+:root[data-theme] .proj-tile { background: rgba(5, 8, 14, .6); border-color: rgba(148, 163, 184, .3); color: #7fe3f5; }
+:root[data-theme] .proj-menu { background: #0d121c; border-color: rgba(148, 163, 184, .35); box-shadow: 0 20px 44px -12px rgba(0, 0, 0, .9); }
 :root[data-theme] .proj-more .ico { width: 22px; height: 22px; }

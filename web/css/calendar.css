@@ -30,7 +30,7 @@
 .cal-day.today .cal-num { display: inline-grid; place-items: center; align-self: flex-start; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; }
 :root[data-theme] .cal-day.today { box-shadow: inset 0 0 0 2px #8f74ff, 0 0 18px -6px rgba(124, 92, 255, .9); }
 :root[data-theme] .cal-day.today .cal-num { background: #6d4aff; box-shadow: 0 0 12px rgba(124, 92, 255, .7); }
-:root[data-theme] .cal-day:not(.out) { background: rgba(8, 14, 40, .18); }
+:root[data-theme] .cal-day:not(.out) { background: rgba(8, 12, 20, .18); }
 
 /* Projects on a day: a small card with the title and its stage */
 .cal-item, .cal-item.stage-packaging, .cal-item.stage-exported, .cal-item.stage-tested {
@@ -49,7 +49,7 @@
 .stage-chip.stage-exported { background: #e3f5f8; color: #0e5f6e; }
 .stage-chip.stage-tested { background: var(--ok-soft); color: var(--ok); }
 .stage-chip.stage-ready-to-generate { background: var(--info-soft); color: var(--info); }
-:root[data-theme] .stage-chip { background: rgba(255, 255, 255, .08); color: #d5dbf5; border-color: rgba(150, 168, 255, .28); }
+:root[data-theme] .stage-chip { background: rgba(255, 255, 255, .08); color: #d5dbf5; border-color: rgba(148, 163, 184, .28); }
 :root[data-theme] .stage-chip.stage-packaging { background: rgba(109, 74, 255, .42); color: #e6e0ff; border-color: rgba(160, 140, 255, .5); }
 :root[data-theme] .stage-chip.stage-exported { background: rgba(14, 116, 144, .5); color: #a5f3fc; border-color: rgba(94, 230, 247, .45); }
 :root[data-theme] .stage-chip.stage-tested { background: rgba(16, 120, 80, .5); color: #a7f3c9; border-color: rgba(110, 231, 168, .45); }

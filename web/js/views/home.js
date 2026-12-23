@@ -1,10 +1,11 @@
 // Home: start a video from a transcript, open a recent project, see what's due, jump to the other tools.
 import { api } from '../api.js';
 import { h, mount, toast, timeAgo, icon } from '../dom.js';
+import { projectMenuButton, closeProjectMenu } from './projects.js';
 
 const STAGE = {
   brief: ['Brief', ''], 'ready to generate': ['Ready to generate', ''], packaging: ['Packaging', 'angle'],
-  exported: ['Exported', 'ok'], tested: ['Tested', 'info']
+  exported: ['Exported', 'ok'], tested: ['Tested', 'teal']
 };
 const SHORTCUTS = [
   ['#/research', 'search', 'Research board', 'Videos worth learning from'],
@@ -51,7 +52,7 @@ export async function render(ctx) {
     ondragover: (e) => { e.preventDefault(); drop.classList.add('over'); },
     ondragleave: () => drop.classList.remove('over'),
     ondrop: (e) => { e.preventDefault(); drop.classList.remove('over'); fromFile(e.dataTransfer.files[0]); } },
-  icon('upload', 'ico big'), h('span', null, 'Drop a transcript here, or choose a file (.txt, .srt, .vtt)'));
+  icon('upload', 'ico big'), h('strong', null, 'Drop a transcript here, or choose a file (.txt, .srt, .vtt)'));
 
   const today = new Date().toISOString().slice(0, 10);
   const soon = ctx.projects.filter((p) => p.plannedFor && p.plannedFor >= today && !['exported', 'tested'].includes(p.stage))
@@ -70,16 +71,18 @@ export async function render(ctx) {
       h('div', { class: 'row' }, h('h2', { id: 'recent-h' }, 'Recent projects'), h('span', { class: 'spacer' }), h('a', { class: 'view-all', href: '#/projects' }, 'View all projects', icon('arrow'))),
       h('div', { class: 'grid-3' }, recent.map((p) => {
         const [label, tone] = STAGE[p.stage] || [p.stage, ''];
-        return h('a', { class: 'card project-card', href: `#/p/${p.id}/${p.readyVariants ? 'package' : 'brief'}` },
+        // The title is the link (stretched over the card); the "⋯" menu sits above it.
+        return h('div', { class: 'card project-card' },
           icon('play', 'ico pc-icon'),
           h('span', { class: 'pc-body' },
-            h('strong', null, p.title),
-            h('span', { class: 'pc-meta' }, h('span', { class: `chip ${tone}` }, label), h('span', { class: 'muted small' }, `· Updated ${timeAgo(p.updatedAt)}`))),
-          icon('chevron', 'ico pc-go'));
+            h('a', { class: 'pc-link', href: `#/p/${p.id}/${p.readyVariants ? 'package' : 'brief'}` }, p.title),
+            h('span', { class: 'pc-meta' }, h('span', { class: `chip ${tone}` }, label), h('span', { class: 'muted small pc-when' }, `· Updated ${timeAgo(p.updatedAt)}`))),
+          projectMenuButton(ctx, p, () => render(ctx)));
       }))) : null,
     soon.length ? h('section', { class: 'stack', 'aria-labelledby': 'soon-h' }, h('h2', { id: 'soon-h' }, 'Coming up'),
       h('div', { class: 'card coming-up' }, soon.map((p) => h('a', { class: 'cu-item', href: `#/p/${p.id}/brief` },
         icon('calendar'), h('b', null, day(p.plannedFor)), h('span', null, `Publish: ${p.title}`))))) : null,
     h('nav', { class: 'shortcuts', 'aria-label': 'Tools' }, SHORTCUTS.map(([href, ic, label, sub]) =>
       h('a', { class: 'card shortcut', href }, icon(ic), h('span', { class: 'sc-text' }, h('b', null, label), h('span', { class: 'muted small' }, sub)), icon('arrow', 'ico pc-go'))))));
+  return () => closeProjectMenu();
 }

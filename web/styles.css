@@ -40,14 +40,14 @@
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --paper: #040a14;
-  --surface: rgba(6, 18, 36, .7);
-  --sunken: rgba(2, 9, 20, .55);
-  --ink: #eef5ff;
-  --muted: #b4c5dc;
-  --faint: #9fb2cc;
-  --line: rgba(110, 165, 215, .18);
-  --line-strong: rgba(110, 165, 215, .32);
+  --paper: #03060c;
+  --surface: rgba(9, 13, 22, .78);
+  --sunken: rgba(3, 6, 12, .6);
+  --ink: #eef2f8;
+  --muted: #b6c0d0;
+  --faint: #9ca7b9;
+  --line: rgba(148, 163, 184, .14);
+  --line-strong: rgba(148, 163, 184, .26);
   --accent: #6d4aff;
   --accent-hover: #5b37f0;
   --accent-soft: rgba(124, 92, 255, .26);
@@ -55,18 +55,18 @@
   --ok: #6ee7a8; --ok-soft: rgba(16, 120, 80, .3);
   --warn: #ffd166; --warn-soft: rgba(160, 110, 10, .28);
   --err: #ff9aa6; --err-soft: rgba(170, 30, 60, .3);
-  --info: #c9daf0; --info-soft: rgba(25, 85, 140, .3);
+  --info: #c9daf0; --info-soft: rgba(60, 80, 120, .3);
   --focus: #5ee6f7;
   --solid: #6d4aff; --on-solid: #fff;
-  --hover: rgba(110, 165, 215, .12);
-  --field: rgba(1, 6, 14, .55);
-  --toast-bg: #0b2a47; --toast-ink: #f1f4ff;
-  --rail-bg: rgba(2, 8, 18, .8); --rail-ink: #eaf2ff; --rail-muted: #a9bcd6; --rail-label: #93a8c6;
-  --rail-hover: rgba(110, 165, 215, .1); --rail-active: rgba(109, 74, 255, .62); --rail-line: rgba(110, 165, 215, .16);
+  --hover: rgba(148, 163, 184, .09);
+  --field: rgba(2, 4, 9, .6);
+  --toast-bg: #121826; --toast-ink: #f1f4ff;
+  --rail-bg: rgba(4, 7, 13, .9); --rail-ink: #eaf2ff; --rail-muted: #aab4c4; --rail-label: #98a3b5;
+  --rail-hover: rgba(148, 163, 184, .08); --rail-active: rgba(109, 74, 255, .62); --rail-line: rgba(148, 163, 184, .12);
   --rail-accent: #a48bff; --rail-icon-active: #fff;
   --badge-bg: rgba(255, 255, 255, .05); --badge-ink: #c4cbea;
-  --checker-a: #0c2640; --checker-b: #071a2e;
-  --inspector-bg: rgba(3, 14, 28, .78);
+  --checker-a: #111826; --checker-b: #0a0f19;
+  --inspector-bg: rgba(5, 8, 14, .86);
   --shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 26px 50px -22px rgba(0, 0, 0, .85);
   --radius: 16px;
   --display: "DM Serif Display", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
@@ -481,9 +481,9 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 
 /* ---------- dark theme: night sky, aurora and mountains behind frosted-glass panels ---------- */
 @font-face { font-family: "DM Serif Display"; src: url(/fonts/DMSerifDisplay-Regular.ttf) format("truetype"); font-display: swap; }
-:root[data-theme="dark"] body { background: #040a14; font-size: 15px; }
+:root[data-theme="dark"] body { background: #03060c; font-size: 15px; }
 :root[data-theme="dark"] body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background: radial-gradient(130% 95% at 62% 18%, transparent 45%, rgba(0, 0, 0, .62) 100%), url(/img/stars.svg) center / cover no-repeat, linear-gradient(180deg, #0a2a4a 0%, #062039 28%, #04152a 58%, #02070f 100%); }
+  background: radial-gradient(130% 95% at 62% 18%, transparent 45%, rgba(0, 0, 0, .62) 100%), url(/img/stars.svg) center / cover no-repeat, linear-gradient(180deg, #0a1426 0%, #060b17 34%, #04070f 64%, #020409 100%); }
 :root[data-theme="dark"] .app { position: relative; z-index: 1; }
 :root[data-theme="dark"] .app::before { content: ""; position: fixed; top: -6vh; right: -8vw; width: 88vw; height: 78vh; z-index: -1; pointer-events: none;
   background: url(/img/aurora.svg) center / 100% 100% no-repeat; animation: aurora-drift 46s ease-in-out infinite alternate; transform-origin: 70% 0; }
@@ -499,7 +499,7 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 /* Frosted glass: translucent, blurred, light-edged. Text contrast is audited against the composited colour. */
 :root[data-theme] .card, :root[data-theme] .rail, :root[data-theme] .inspector, :root[data-theme] .tab,
 :root[data-theme] dialog { backdrop-filter: blur(16px) saturate(135%); -webkit-backdrop-filter: blur(16px) saturate(135%); }
-:root[data-theme] .card { border: 1px solid rgba(110, 165, 215, .22); }
+:root[data-theme] .card { border: 1px solid rgba(148, 163, 184, .22); }
 :root[data-theme] .card-pad { padding: 20px 22px; }
 :root[data-theme] h2 { font-size: 21px; font-weight: 650; letter-spacing: -.005em; }
 :root[data-theme] h3 { color: var(--muted); }
@@ -508,7 +508,7 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 :root[data-theme] .hero h1, :root[data-theme] .page-head h1 { font-size: 58px; }
 :root[data-theme] .main-inner { max-width: 1320px; padding: 26px 34px 200px; }
 :root[data-theme] .inspector { border-left: 1px solid var(--rail-line); }
-:root[data-theme] .btn { padding: 8px 14px; border-color: var(--line-strong); background: rgba(3, 18, 34, .55); }
+:root[data-theme] .btn { padding: 8px 14px; border-color: var(--line-strong); background: rgba(6, 9, 16, .55); }
 :root[data-theme] .btn.small { padding: 5px 10px; font-size: 13px; }
 :root[data-theme] .btn.primary { background: var(--accent); border-color: #8a6dff; color: #fff; box-shadow: 0 0 0 1px rgba(255, 255, 255, .06) inset, 0 10px 26px -10px rgba(124, 92, 255, .95); }
 :root[data-theme] .btn.primary:hover { background: #7a5cff; }
@@ -551,7 +551,7 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 :root[data-theme] .project-head { margin-bottom: 16px; align-items: center; }
 /* Stages as one segmented bar, the current one filled. */
 :root[data-theme] .tabs { display: flex; flex-wrap: wrap; gap: 4px; width: fit-content; max-width: 100%; padding: 5px; margin-bottom: 24px;
-  border: 1px solid var(--line-strong); border-radius: 14px; background: rgba(3, 10, 22, .66); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  border: 1px solid var(--line-strong); border-radius: 14px; background: rgba(6, 9, 16, .66); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 :root[data-theme] .tab { padding: 9px 24px; font-size: 16px; font-weight: 500; gap: 10px; background: transparent; border-color: transparent; border-radius: 10px; box-shadow: none; }
 :root[data-theme] .tab:hover { background: var(--hover); border-color: transparent; }
 :root[data-theme] .tab .num { font-size: 16px; color: var(--muted); }
@@ -637,3 +637,27 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 .sc-text b { font-size: 16px; }
 .sc-text .small { font-weight: 400; }
 .shortcut .pc-go { width: 18px; height: 18px; }
+
+/* Home, third pass: a near-black look with cards in neat rows at any width */
+.home .page-head { margin-top: 18px; }
+.home .page-head p { max-width: none; }
+.dropzone strong { font-weight: 600; }
+.shortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1280px) { .shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .shortcuts, .home .grid-3 { grid-template-columns: 1fr; } }
+.project-card { position: relative; align-items: flex-start; }
+.pc-link { color: var(--ink); text-decoration: none; font-weight: 650; font-size: 16.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pc-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.pc-meta { flex-wrap: nowrap; min-width: 0; max-width: 100%; }
+.pc-when { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.project-card .proj-menu-wrap { position: relative; z-index: 2; margin: -4px -6px 0 0; }
+.project-card .proj-more { padding: 4px 6px; }
+.chip.teal { background: rgba(20, 184, 166, .18); color: #5eead4; }
+:root[data-theme="light"] .chip.teal { background: rgba(13, 148, 136, .12); color: #0f6b63; }
+:root[data-theme] .chip.ok { background: rgba(16, 185, 129, .16); }
+/* Sidebar: rules under the brand and above the footer; a quiet "offline" mark */
+:root[data-theme] .brand { border-bottom: 1px solid var(--rail-line); margin: 0 14px 14px; padding-inline: 8px; }
+:root[data-theme] .rail-foot { border-top: 1px solid var(--rail-line); margin: 0 14px; padding: 12px 0; }
+/* Dark: the mountains as dim silhouettes, as in the mockups */
+:root[data-theme="dark"] .app::after { height: 19vh; min-height: 130px; filter: brightness(.5) saturate(.85); }
+.home .grid-3 { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }

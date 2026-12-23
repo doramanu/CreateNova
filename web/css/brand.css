@@ -36,7 +36,7 @@
 /* Text style: three tiles, "Aa" in each style; the chosen one has the accent border and a check. */
 .brand-page .font-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .brand-page .font-option { position: relative; display: grid; justify-items: center; gap: 4px; padding: 16px 8px 12px; border: 1px solid var(--line-strong); border-radius: 12px;
-  background: #08111f; color: #fff; font-size: 14px; text-transform: none; letter-spacing: 0; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  background: #0a0e16; color: #fff; font-size: 14px; text-transform: none; letter-spacing: 0; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
 .brand-page .font-option:hover { border-color: var(--accent-ink); }
 .brand-page .font-option[aria-pressed="true"] { outline: 0; border: 2px solid var(--accent); padding: 15px 7px 11px; box-shadow: 0 0 0 1px var(--accent), 0 10px 26px -14px var(--accent); }
 .brand-page .font-option:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -73,10 +73,10 @@
 :root[data-theme] .bk-card h3 { font-size: 17px; }
 :root[data-theme] .bk-lead { font-size: 15px; }
 :root[data-theme] .bk-hint { font-size: 13.5px; }
-:root[data-theme] .bk-colour-box { background: rgba(1, 6, 14, .55); }
-:root[data-theme] .brand-page .font-option { background: rgba(2, 10, 22, .78); border-color: rgba(110, 165, 215, .3); }
+:root[data-theme] .bk-colour-box { background: rgba(2, 4, 9, .55); }
+:root[data-theme] .brand-page .font-option { background: rgba(5, 8, 14, .78); border-color: rgba(148, 163, 184, .3); }
 :root[data-theme] .brand-page .font-option[aria-pressed="true"] { border-color: #8b6dff; box-shadow: 0 0 0 1px #8b6dff, 0 0 24px -6px rgba(124, 92, 255, .9); }
 :root[data-theme] .bk-check { background: #6d4aff; }
 :root[data-theme] .bk-face .face-thumb { background: radial-gradient(120% 90% at 50% 30%, #1a7fa8 0%, #0b3a5e 55%, #061a30 100%); }
-:root[data-theme] .bk-previews canvas { border-color: rgba(110, 165, 215, .35); box-shadow: 0 18px 40px -22px rgba(0, 0, 0, .9); }
-:root[data-theme] .bk-how { background: rgba(2, 10, 22, .35); }
+:root[data-theme] .bk-previews canvas { border-color: rgba(148, 163, 184, .35); box-shadow: 0 18px 40px -22px rgba(0, 0, 0, .9); }
+:root[data-theme] .bk-how { background: rgba(5, 8, 14, .35); }
