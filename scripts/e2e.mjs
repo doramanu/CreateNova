@@ -416,6 +416,16 @@ try {
   await waitFor(`document.querySelector('.main .status').textContent.startsWith('Saved')`, 'brief autosaved');
   ok('brief autosaves');
 
+  await ev(`location.hash = '#/projects'`);
+  await waitFor(`document.querySelector('.main h1')?.textContent === 'Projects' && document.querySelectorAll('.proj-table tbody tr').length >= 1`, 'projects page');
+  await shot('04b-projects');
+  const projTitle = await ev(`document.querySelector('.proj-title').textContent`);
+  await ev(`(() => { const s = document.getElementById('proj-search'); s.value = 'zzz-no-such-project'; s.dispatchEvent(new Event('input')); })()`);
+  await waitFor(`!document.querySelector('.proj-table') && document.querySelector('.proj-empty')`, 'projects search: nothing matches');
+  await ev(`(() => { const s = document.getElementById('proj-search'); s.value = ${JSON.stringify(projTitle.slice(0, 8))}; s.dispatchEvent(new Event('input')); })()`);
+  await waitFor(`[...document.querySelectorAll('.proj-title')].some((a) => a.textContent === ${JSON.stringify(projTitle)})`, 'projects search: match');
+  ok('projects page lists projects; search narrows the table');
+
   await ev(`location.hash = '#/'`);
   await waitFor(`document.getElementById('new-project')`, 'home');
   await ev(`document.getElementById('new-project').click()`);
