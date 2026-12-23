@@ -2,6 +2,7 @@ import { api } from './api.js';
 import { h, mount, toast, timeAgo } from './dom.js';
 import * as home from './views/home.js';
 import * as brief from './views/brief.js';
+import * as brand from './views/brand.js';
 import * as packaging from './views/package.js';
 import * as exporting from './views/export.js';
 import * as tools from './views/tools.js';
@@ -63,8 +64,9 @@ export const ctx = {
         h('div', { class: 'spacer' })),
       h('nav', { class: 'tabs', 'aria-label': 'Project stages' },
         tab('brief', 1, 'Brief'),
-        tab('package', 2, 'Package', ready ? `${ready}/3` : null),
-        tab('export', 3, 'Export', exports.length ? `${exports.length}` : null))
+        tab('brand', 2, 'Brand', project.brand?.palette || project.brand?.face ? 'set' : null),
+        tab('package', 3, 'Package', ready ? `${ready}/3` : null),
+        tab('export', 4, 'Export', exports.length ? `${exports.length}` : null))
     ];
   }
 };
@@ -89,7 +91,7 @@ async function route() {
   renderRail();
 
   const hash = location.hash || '#/';
-  const project = hash.match(/^#\/p\/([0-9a-f-]{36})\/(brief|package|export)$/);
+  const project = hash.match(/^#\/p\/([0-9a-f-]{36})\/(brief|brand|package|export)$/);
   ctx.showInspector(false);
   mount(els.inspector);
 
@@ -98,7 +100,7 @@ async function route() {
       const [, id, stage] = project;
       await ctx.loadBundle(id); // always fresh: another tab or a finished job may have changed it
       if (seq !== routeSeq) return;
-      const view = { brief, package: packaging, export: exporting }[stage];
+      const view = { brief, brand, package: packaging, export: exporting }[stage];
       cleanup = await view.render(ctx);
     } else if (hash === '#/tools') {
       ctx.bundle = null;

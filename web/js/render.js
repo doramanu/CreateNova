@@ -1,8 +1,10 @@
 // Renders a layer document to a canvas. The same code draws card previews, the editor,
 // the phone preview and the full-size export, so what you see is what you export.
 
-export const FONT_STACK = '"Arial Black", "Segoe UI Black", Impact, system-ui, sans-serif';
+import { FONT_STYLES } from '/shared/layers.js';
+
 const images = new Map();
+const fontOf = (layer) => FONT_STYLES[layer.font] || FONT_STYLES.display;
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -26,8 +28,31 @@ export function loadImage(src) {
   return images.get(src).ready;
 }
 
+/** Waits for the background and every image layer, so an export never captures a half-loaded frame. */
 export async function whenReady(doc) {
-  if (doc.background?.type === 'image') await loadImage(doc.background.src);
+  const srcs = doc.layers.filter((l) => l.type === 'image').map((l) => l.src);
+  if (doc.background?.type === 'image') srcs.push(doc.background.src);
+  await Promise.all(srcs.map(loadImage));
+}
+
+function readyImage(src, onImageLoad) {
+  const entry = images.get(src);
+  if (entry?.img.complete && entry.img.naturalWidth) return entry.img;
+  loadImage(src).then((img) => img && onImageLoad?.());
+  return null;
+}
+
+function drawImageLayer(ctx, layer, onImageLoad) {
+  const img = readyImage(layer.src, onImageLoad);
+  ctx.save();
+  ctx.globalAlpha = layer.opacity ?? 1;
+  if (img) {
+    ctx.drawImage(img, layer.x, layer.y, layer.w, layer.h);
+  } else {
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    ctx.fillRect(layer.x, layer.y, layer.w, layer.h);
+  }
+  ctx.restore();
 }
 
 function drawProcedural(ctx, bg, w, h) {
@@ -66,9 +91,8 @@ function drawProcedural(ctx, bg, w, h) {
 
 function drawBackground(ctx, bg, w, h, onImageLoad) {
   if (bg.type === 'image') {
-    const entry = images.get(bg.src);
-    if (entry?.img.complete && entry.img.naturalWidth) {
-      const { img } = entry;
+    const img = readyImage(bg.src, onImageLoad);
+    if (img) {
       const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
       const iw = img.naturalWidth * scale;
       const ih = img.naturalHeight * scale;
@@ -76,7 +100,6 @@ function drawBackground(ctx, bg, w, h, onImageLoad) {
     } else {
       ctx.fillStyle = '#2b2d33';
       ctx.fillRect(0, 0, w, h);
-      loadImage(bg.src).then((img) => img && onImageLoad?.());
     }
   } else {
     drawProcedural(ctx, bg, w, h);
@@ -90,7 +113,8 @@ function drawBackground(ctx, bg, w, h, onImageLoad) {
 }
 
 export function layoutText(ctx, layer) {
-  ctx.font = `${layer.weight || 900} ${layer.fontSize}px ${FONT_STACK}`;
+  const style = fontOf(layer);
+  ctx.font = `${layer.weight || style.weight} ${layer.fontSize}px ${style.stack}`;
   const lines = [];
   for (const paragraph of String(layer.text).split('\n')) {
     let line = '';
@@ -105,8 +129,9 @@ export function layoutText(ctx, layer) {
   return { lines, widths, lineHeight, height: Math.max(lineHeight, lines.length * lineHeight) };
 }
 
-/** Bounding box of a text layer in document coordinates. */
+/** Bounding box of a layer in document coordinates. */
 export function layerBox(ctx, layer) {
+  if (layer.type === 'image') return { x: layer.x, y: layer.y, w: layer.w, h: layer.h };
   const { height } = layoutText(ctx, layer);
   return { x: layer.x, y: layer.y, w: layer.w, h: height };
 }
@@ -146,8 +171,9 @@ export function renderDoc(canvas, doc, { selectedId = null, onImageLoad } = {}) 
   drawBackground(ctx, doc.background, doc.width, doc.height, onImageLoad);
   const boxes = {};
   for (const layer of doc.layers) {
-    if (layer.type !== 'text') continue;
-    drawText(ctx, layer);
+    if (layer.type === 'image') drawImageLayer(ctx, layer, onImageLoad);
+    else if (layer.type === 'text') drawText(ctx, layer);
+    else continue;
     boxes[layer.id] = layerBox(ctx, layer);
   }
   const sel = selectedId && boxes[selectedId];

@@ -6,6 +6,8 @@ import { reviewPackage } from '/shared/review.js';
 import { applySuggestion } from '/shared/rewrite.js';
 import { formatTimestamp } from '/shared/transcript.js';
 import { ANGLES } from '/shared/angles.js';
+import { FONT_STYLES } from '/shared/layers.js';
+import { pickAsset } from '../assets.js';
 
 const ACTIVE = ['queued', 'running'];
 const SAVE_DELAY = 700;
@@ -297,14 +299,39 @@ export async function render(ctx) {
     const colorInput = h('input', { type: 'color', 'aria-label': 'Text colour' });
     const outlineBtn = h('button', { type: 'button', 'aria-pressed': 'false' }, 'Outline');
     const alignBtns = ['left', 'center', 'right'].map((a) => h('button', { type: 'button', 'aria-pressed': 'false', dataset: { align: a } }, a[0].toUpperCase() + a.slice(1)));
+    const fontSelect = h('select', { class: 'input', 'aria-label': 'Font style' },
+      Object.entries(FONT_STYLES).map(([key, f]) => h('option', { value: key }, f.label)));
+    const caption = (t) => h('span', { class: 'small muted', style: { display: 'block', fontWeight: 600, marginBottom: '3px' } }, t);
     const props = h('div', { class: 'layer-props' },
       h('label', null, h('span', null, 'Text'), textInput),
       h('label', null, h('span', null, 'Size'), sizeInput),
       h('label', null, h('span', null, 'Colour'), colorInput),
-      h('div', null, h('span', { class: 'small muted', style: { display: 'block', fontWeight: 600, marginBottom: '3px' } }, 'Style'), h('div', { class: 'seg' }, outlineBtn)),
-      h('div', null, h('span', { class: 'small muted', style: { display: 'block', fontWeight: 600, marginBottom: '3px' } }, 'Align'), h('div', { class: 'seg' }, alignBtns)));
+      h('div', null, caption('Style'), h('div', { class: 'row' }, fontSelect, h('div', { class: 'seg' }, outlineBtn))),
+      h('div', null, caption('Align'), h('div', { class: 'seg' }, alignBtns)));
 
-    const syncButtons = () => { undoBtn.disabled = !editor.canUndo; redoBtn.disabled = !editor.canRedo; };
+    const opacityInput = h('input', { type: 'range', min: 10, max: 100, 'aria-label': 'Image opacity' });
+    const imageInfoText = h('span', { class: 'muted small' });
+    const imageProps = h('div', { class: 'row wrap hidden', style: { marginTop: '12px', gap: '16px' } },
+      h('label', { style: { minWidth: '200px' } }, caption('Opacity'), opacityInput),
+      imageInfoText);
+
+    const forwardBtn = h('button', { class: 'btn small', type: 'button', title: 'Bring forward', onclick: () => editor.moveSelected(1) }, '↑ Forward');
+    const backBtn = h('button', { class: 'btn small', type: 'button', title: 'Send backward', onclick: () => editor.moveSelected(-1) }, '↓ Back');
+    const layerList = h('ul', { class: 'layer-list', 'aria-label': 'Layers, front to back' });
+    const renderLayers = () => {
+      const doc = editor.doc;
+      mount(layerList, [...doc.layers].reverse().map((l) => h('li', null, h('button', {
+        type: 'button', 'aria-pressed': String(l.id === editor.selectedId), onclick: () => editor.select(l.id)
+      }, h('span', { class: 'kind' }, l.type === 'image' ? (l.role === 'face' ? 'Face' : 'Image') : 'Text'),
+      h('span', null, l.type === 'text' ? (l.text || '(empty)').slice(0, 22) : `${l.w}×${l.h}`)))),
+      h('li', null, h('div', { class: 'muted small', style: { padding: '4px 8px' } },
+        `Background: ${doc.background.type === 'image' ? 'photo' : 'generated'}`)));
+      const i = doc.layers.findIndex((l) => l.id === editor.selectedId);
+      forwardBtn.disabled = i < 0 || i === doc.layers.length - 1;
+      backBtn.disabled = i <= 0;
+    };
+
+    const syncButtons = () => { undoBtn.disabled = !editor.canUndo; redoBtn.disabled = !editor.canRedo; renderLayers(); };
 
     editor = new ThumbnailEditor(canvas, {
       onChange: (doc) => {
@@ -313,8 +340,13 @@ export async function render(ctx) {
         syncButtons();
       },
       onSelect: (layer) => {
-        props.classList.toggle('hidden', !layer);
-        if (layer) {
+        props.classList.toggle('hidden', layer?.type !== 'text');
+        imageProps.classList.toggle('hidden', layer?.type !== 'image');
+        if (layer?.type === 'image') {
+          opacityInput.value = Math.round((layer.opacity ?? 1) * 100);
+          imageInfoText.textContent = `${layer.w}×${layer.h} px · drag the blue corner to resize in proportion`;
+        } else if (layer) {
+          fontSelect.value = layer.font || 'display';
           if (document.activeElement !== textInput) textInput.value = layer.text;
           sizeInput.value = layer.fontSize;
           colorInput.value = layer.color;
@@ -339,6 +371,29 @@ export async function render(ctx) {
       if (l) editor.update(l.id, { stroke: l.stroke?.width ? { color: '#000000', width: 0 } : { color: '#000000', width: 10 } });
     });
     alignBtns.forEach((b) => b.addEventListener('click', () => editor.selected && editor.update(editor.selected.id, { align: b.dataset.align })));
+    fontSelect.addEventListener('change', () => editor.selected && editor.update(editor.selected.id, { font: fontSelect.value, weight: FONT_STYLES[fontSelect.value].weight }));
+    let opacityCheckpoint = true;
+    opacityInput.addEventListener('pointerdown', () => { opacityCheckpoint = true; });
+    opacityInput.addEventListener('input', () => { if (editor.selected) { editor.update(editor.selected.id, { opacity: Number(opacityInput.value) / 100 }, { checkpoint: opacityCheckpoint }); opacityCheckpoint = false; } });
+    opacityInput.addEventListener('change', () => { opacityCheckpoint = true; });
+
+    const addImage = async () => {
+      const asset = await pickAsset({ projectId, assets: ctx.bundle.assets, title: 'Add an image layer' });
+      if (asset && !editor.addImage(asset)) toast('That is the maximum number of layers.');
+    };
+    const background = async () => {
+      const hasPhoto = editor.doc.background.type === 'image';
+      const choice = await choose({
+        title: 'Background',
+        body: h('p', null, hasPhoto ? 'Use a different photo, or go back to the generated background.' : 'Replace the generated background with one of your images. You can switch back any time.'),
+        actions: [{ key: 'cancel', label: 'Cancel' }, ...(hasPhoto && editor.doc.background.previous ? [{ key: 'generated', label: 'Use generated' }] : []), { key: 'photo', label: 'Choose a photo…', primary: true }]
+      });
+      if (choice === 'generated') editor.clearBackgroundImage();
+      if (choice === 'photo') {
+        const asset = await pickAsset({ projectId, assets: ctx.bundle.assets, title: 'Choose a background', hint: 'Fills the whole thumbnail; wide (16:9) photos work best.' });
+        if (asset) editor.setBackgroundImage(asset);
+      }
+    };
 
     mount(editorCard,
       h('div', { class: 'editor-tools' },
@@ -347,12 +402,19 @@ export async function render(ctx) {
         h('span', { class: 'spacer' }),
         h('p', { class: 'status', 'data-save': v.id, 'aria-live': 'polite' }, local.has(v.id) ? 'Unsaved changes' : 'Saved'),
         undoBtn, redoBtn,
-        h('button', { class: 'btn small', type: 'button', onclick: () => { if (!editor.addText()) toast('That is the maximum number of text layers.'); } }, 'Add text'),
-        h('button', { class: 'btn small', type: 'button', onclick: () => editor.removeSelected() }, 'Remove text'),
+        h('button', { class: 'btn small', type: 'button', onclick: () => { if (!editor.addText({ font: ctx.bundle.project.brand?.font || 'display', color: ctx.bundle.project.brand?.textColor || '#ffffff' })) toast('That is the maximum number of layers.'); } }, 'Add text'),
+        h('button', { class: 'btn small', type: 'button', onclick: addImage }, 'Add image'),
+        h('button', { class: 'btn small', type: 'button', onclick: background }, 'Background'),
         h('button', { class: 'btn small', type: 'button', onclick: () => showHistory(v.id) }, 'History')),
-      h('div', { class: 'editor-stage' }, canvas),
-      h('p', { class: 'faint small', style: { marginTop: '6px' } }, 'Drag text to move it, drag the blue corner to resize. Arrow keys nudge (Shift for bigger steps).'),
-      props);
+      h('div', { class: 'editor-body' },
+        h('div', null,
+          h('div', { class: 'editor-stage' }, canvas),
+          h('p', { class: 'faint small', style: { marginTop: '6px' } }, 'Drag a layer to move it, drag the blue corner to resize. Arrow keys nudge (Shift for bigger steps), Delete removes.')),
+        h('div', { class: 'stack-sm' },
+          h('h3', null, 'Layers'), layerList,
+          h('div', { class: 'row wrap' }, forwardBtn, backBtn,
+            h('button', { class: 'btn small ghost danger', type: 'button', onclick: () => editor.removeSelected() }, 'Remove')))),
+      props, imageProps);
     editor.load(v.layers);
   }
 

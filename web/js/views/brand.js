@@ -1,0 +1,170 @@
+import { api } from '../api.js';
+import { h, mount, toast, debounce, choose } from '../dom.js';
+import { renderDoc } from '../render.js';
+import { pickAsset, uploadFiles, assetTile, ACCEPT } from '../assets.js';
+import { applyBrand, defaultLayerDoc, proceduralBackground, brandPalette, FONT_STYLES, DEFAULT_BRAND, DEFAULT_PALETTES } from '/shared/layers.js';
+import { ANGLES } from '/shared/angles.js';
+
+const SAMPLE_TEXT = { outcome: 'NO MORE ECHO', problem: 'TOO FAR AWAY', proof: '3 MICS TESTED' };
+
+export async function render(ctx) {
+  const project = ctx.bundle.project;
+  const assets = [...ctx.bundle.assets];
+  let brand = { ...DEFAULT_BRAND, ...project.brand };
+  const status = h('p', { class: 'status', 'aria-live': 'polite' }, 'Saved');
+
+  const save = debounce(async () => {
+    status.textContent = 'Saving…';
+    status.dataset.unsaved = 'true';
+    try {
+      ctx.bundle = await api.updateProject(project.id, { brand });
+      brand = { ...DEFAULT_BRAND, ...ctx.bundle.project.brand };
+      status.textContent = 'Saved';
+      status.className = 'status';
+      status.dataset.unsaved = 'false';
+    } catch (err) {
+      status.textContent = `Not saved: ${err.message}`;
+      status.className = 'status err';
+    }
+  }, 500);
+
+  const update = (patch) => {
+    brand = { ...brand, ...patch };
+    status.textContent = 'Unsaved changes';
+    status.dataset.unsaved = 'true';
+    renderPreview();
+    renderControls();
+    save();
+  };
+
+  // ---------- preview ----------
+  const preview = h('div', { class: 'grid-3' });
+  function renderPreview() {
+    mount(preview, ANGLES.map((angle, i) => {
+      const doc = applyBrand(defaultLayerDoc({ thumbnailText: SAMPLE_TEXT[angle.key], background: proceduralBackground(900 + i, DEFAULT_PALETTES[angle.key]) }), brand, angle.key);
+      const canvas = h('canvas', { width: 640, height: 360, class: 'preview-canvas', 'aria-label': `${angle.label} option with this brand kit` });
+      renderDoc(canvas, doc, { onImageLoad: () => renderDoc(canvas, doc) });
+      return h('figure', { class: 'preview' }, canvas, h('figcaption', { class: 'muted small' }, `${angle.label}${brand.palette ? '' : ' · default colours'}`));
+    }));
+  }
+
+  // ---------- controls ----------
+  const controls = h('div', { class: 'stack' });
+  const colour = (label, value, onchange) => h('label', { class: 'colour-field' }, h('input', { type: 'color', value, onchange: (e) => onchange(e.target.value) }), h('span', null, label));
+
+  function renderControls() {
+    const ownColours = Boolean(brand.palette);
+    const palette = brand.palette || brandPalette({ palette: null }, 'outcome');
+    mount(controls,
+      h('section', { class: 'card card-pad stack' },
+        h('h2', null, 'Colours'),
+        h('div', { class: 'seg', role: 'group', 'aria-label': 'Background colours' },
+          h('button', { type: 'button', 'aria-pressed': String(!ownColours), onclick: () => update({ palette: null }) }, 'A different colour per option'),
+          h('button', { type: 'button', 'aria-pressed': String(ownColours), onclick: () => update({ palette: [...palette] }) }, 'My brand colours')),
+        ownColours ? h('div', { class: 'row wrap' },
+          ['Base', 'Accent', 'Highlight'].map((label, i) => colour(label, brand.palette[i], (v) => { const p = [...brand.palette]; p[i] = v; update({ palette: p }); }))) : null,
+        h('div', { class: 'row wrap' },
+          colour('Text', brand.textColor, (v) => update({ textColor: v })),
+          colour('Outline', brand.strokeColor, (v) => update({ strokeColor: v })))),
+      h('section', { class: 'card card-pad stack' },
+        h('h2', null, 'Text style'),
+        h('div', { class: 'font-options' }, Object.entries(FONT_STYLES).map(([key, f]) => h('button', {
+          type: 'button', class: 'font-option', 'aria-pressed': String(brand.font === key), onclick: () => update({ font: key }),
+          style: { fontFamily: f.stack, fontWeight: String(f.weight) }
+        }, f.label)))),
+      h('section', { class: 'card card-pad stack' },
+        h('h2', null, 'Your face'),
+        h('p', { class: 'muted small' }, 'Added to new options on the right, behind the text. A PNG with a transparent background looks best.'),
+        brand.face
+          ? h('div', { class: 'row' },
+            h('img', { src: brand.face.src, alt: 'Face used in thumbnails', class: 'face-thumb' }),
+            h('div', { class: 'stack-sm' },
+              h('button', { class: 'btn small', type: 'button', onclick: chooseFace }, 'Change'),
+              h('button', { class: 'btn small ghost', type: 'button', onclick: () => update({ face: null }) }, 'Remove')))
+          : h('button', { class: 'btn', type: 'button', onclick: chooseFace }, 'Choose a photo…')));
+  }
+
+  async function chooseFace() {
+    const asset = await pickAsset({ projectId: project.id, assets, title: 'Choose your face photo', hint: 'Tip: remove the background first (many phone gallery apps can) so only you appear.' });
+    renderLibrary();
+    if (asset) update({ face: { assetId: asset.id, src: asset.src, width: asset.width, height: asset.height } });
+  }
+
+  // ---------- apply to existing options ----------
+  async function applyToOptions() {
+    const ready = ctx.bundle.variants.filter((v) => v.version > 0);
+    if (!ready.length) { toast('No options yet. New options will use the brand kit automatically.'); return; }
+    const ok = await choose({
+      title: 'Apply the brand kit to all options?',
+      body: h('p', null, 'Colours, text style and your face are applied to each option. Wording and positions stay as they are, and each option keeps its previous version in History.'),
+      actions: [{ key: 'cancel', label: 'Cancel' }, { key: 'apply', label: `Apply to ${ready.length} option${ready.length > 1 ? 's' : ''}`, primary: true }]
+    });
+    if (!ok) return;
+    await save.flush();
+    let applied = 0;
+    for (const v of ready) {
+      try {
+        const saved = await api.saveVariant(v.id, { baseVersion: v.version, layers: applyBrand(v.layers, brand, v.angle) });
+        ctx.replaceVariant(saved);
+        applied++;
+      } catch (err) {
+        toast(`Option ${v.slot + 1}: ${err.message}`, { error: true });
+      }
+    }
+    if (applied) toast(`Brand applied to ${applied} option${applied > 1 ? 's' : ''}.`);
+  }
+
+  // ---------- image library ----------
+  const library = h('div', { class: 'asset-grid' });
+  function renderLibrary() {
+    mount(library, assets.length ? assets.map((a) => assetTile(a, {
+      selected: brand.face?.assetId === a.id,
+      actions: h('button', { class: 'btn ghost small danger', type: 'button', 'aria-label': `Delete ${a.name || 'image'}`, onclick: async () => {
+        try {
+          await api.deleteAsset(a.id);
+          assets.splice(assets.indexOf(a), 1);
+          renderLibrary();
+        } catch (err) { toast(err.message, { error: true }); }
+      } }, 'Delete')
+    })) : h('p', { class: 'muted small' }, 'Images you upload here can be used as your face, as layers, or as a thumbnail background.'));
+  }
+  const libraryInput = h('input', { type: 'file', accept: ACCEPT, multiple: true, class: 'sr-only', id: 'library-upload',
+    onchange: async (e) => {
+      const files = [...e.target.files];
+      e.target.value = '';
+      const added = await uploadFiles(project.id, files);
+      assets.unshift(...added.reverse());
+      renderLibrary();
+      if (added.length) toast(`Uploaded ${added.length} image${added.length > 1 ? 's' : ''}.`);
+    } });
+
+  mount(ctx.main, h('div', { class: 'main-inner' },
+    ctx.projectHeader('brand'),
+    h('div', { class: 'row', style: { marginBottom: '14px' } },
+      h('p', { class: 'muted' }, 'Your look, applied to every option CreateNova generates for this video.'),
+      h('span', { class: 'spacer' }), status,
+      h('button', { class: 'btn', type: 'button', onclick: applyToOptions }, 'Apply to existing options')),
+    preview,
+    h('div', { class: 'brand-layout', style: { marginTop: '18px' } },
+      controls,
+      h('section', { class: 'card card-pad stack' },
+        h('div', { class: 'row' }, h('h2', null, 'Image library'), h('span', { class: 'spacer' }),
+          h('label', { class: 'btn small primary', for: 'library-upload' }, 'Upload…'), libraryInput),
+        h('p', { class: 'muted small' }, 'PNG, JPEG or WebP, up to 8 MB. Files are checked by their contents, not their names.'),
+        library))));
+
+  ctx.showInspector(true);
+  mount(ctx.inspector, h('div', { class: 'inspector-inner stack' },
+    h('h3', null, 'How the brand kit works'),
+    h('ul', { class: 'stack-sm', style: { paddingLeft: '18px', margin: 0 } },
+      h('li', null, 'New options use it automatically.'),
+      h('li', null, 'With your own colours, each option still gets a different arrangement of them, so a test compares framings and not three identical looks.'),
+      h('li', null, '"Apply to existing options" restyles colours, text and face only. Your wording and layout are kept, and the previous look stays in History.')),
+    h('h3', null, 'Fonts'),
+    h('p', { class: 'muted small' }, 'Styles use fonts installed on almost every computer, so what you export matches what you see.')));
+
+  renderPreview();
+  renderControls();
+  renderLibrary();
+  return () => save.flush();
+}

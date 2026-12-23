@@ -6,12 +6,20 @@ export const THUMB_H = 720;
 export const MAX_LAYERS = 12;
 export const MAX_LAYER_TEXT = 80;
 const HEX = /^#[0-9a-f]{6}$/i;
+const ASSET_SRC = /^\/assets\/[a-z0-9-]+\.(png|jpe?g|webp)$/i;
 
 export const DEFAULT_PALETTES = {
   outcome: ['#0b3d3a', '#14806f', '#f4d35e'],
   problem: ['#3a0d12', '#b3261e', '#ffb4a8'],
   proof: ['#111827', '#3730a3', '#a5b4fc'],
   custom: ['#1f2937', '#4b5563', '#e5e7eb']
+};
+
+/** Font styles are named, not free-form, so every export renders with fonts the machine is known to have. */
+export const FONT_STYLES = {
+  display: { label: 'Heavy', stack: '"Arial Black", "Segoe UI Black", Impact, system-ui, sans-serif', weight: 900 },
+  condensed: { label: 'Condensed', stack: 'Impact, Haettenschweiler, "Arial Narrow Bold", "Arial Narrow", sans-serif', weight: 400 },
+  rounded: { label: 'Friendly', stack: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif', weight: 800 }
 };
 
 export function proceduralBackground(seed, palette) {
@@ -21,10 +29,18 @@ export function proceduralBackground(seed, palette) {
 export function textLayer(id, text, overrides = {}) {
   return {
     id, type: 'text', text: String(text).slice(0, MAX_LAYER_TEXT),
-    x: 72, y: 430, w: 1136, fontSize: 116, weight: 900, align: 'left',
+    x: 72, y: 430, w: 1136, fontSize: 116, weight: 900, align: 'left', font: 'display',
     color: '#ffffff', stroke: { color: '#000000', width: 10 },
     ...overrides
   };
+}
+
+/** An image layer sized to fit `maxW` x `maxH` while keeping the asset's aspect ratio. */
+export function imageLayer(id, asset, { x, y, maxW = 560, maxH = 640, role } = {}) {
+  const scale = Math.min(maxW / asset.width, maxH / asset.height);
+  const w = Math.round(asset.width * scale);
+  const h = Math.round(asset.height * scale);
+  return { id, type: 'image', assetId: asset.id, src: asset.src, x: x ?? THUMB_W - w - 40, y: y ?? THUMB_H - h, w, h, opacity: 1, ...(role ? { role } : {}) };
 }
 
 export function defaultLayerDoc({ thumbnailText, background }) {
@@ -34,6 +50,73 @@ export function defaultLayerDoc({ thumbnailText, background }) {
 export function thumbnailTextOf(doc) {
   return (doc?.layers || []).filter((l) => l.type === 'text').map((l) => l.text.trim()).filter(Boolean).join(' ');
 }
+
+export function nextLayerId(doc, prefix) {
+  const ids = new Set(doc.layers.map((l) => l.id));
+  let n = doc.layers.length + 1;
+  while (ids.has(`${prefix}${n}`)) n++;
+  return `${prefix}${n}`;
+}
+
+// ---------- brand kit ----------
+
+export const DEFAULT_BRAND = { palette: null, textColor: '#ffffff', strokeColor: '#000000', font: 'display', face: null };
+
+export function validateBrand(brand) {
+  const errors = [];
+  if (!brand || typeof brand !== 'object') return ['brand must be an object'];
+  if (brand.palette !== null && (!Array.isArray(brand.palette) || brand.palette.length !== 3 || !brand.palette.every((c) => HEX.test(c)))) {
+    errors.push('palette must be null or three hex colours');
+  }
+  if (!HEX.test(brand.textColor)) errors.push('textColor must be a hex colour');
+  if (!HEX.test(brand.strokeColor)) errors.push('strokeColor must be a hex colour');
+  if (!(brand.font in FONT_STYLES)) errors.push(`font must be one of ${Object.keys(FONT_STYLES).join(', ')}`);
+  if (brand.face !== null) {
+    const f = brand.face;
+    if (!f || typeof f.assetId !== 'string' || !ASSET_SRC.test(f.src) || !(f.width > 0) || !(f.height > 0)) errors.push('face must reference an uploaded image');
+  }
+  return errors;
+}
+
+/** Per-option palette from the brand colours: same identity, still visibly different options. */
+export function brandPalette(brand, angleKey) {
+  if (!brand?.palette) return DEFAULT_PALETTES[angleKey] || DEFAULT_PALETTES.custom;
+  const [a, b, c] = brand.palette;
+  return { outcome: [a, b, c], problem: [b, a, c], proof: [a, c, b] }[angleKey] || [a, b, c];
+}
+
+/**
+ * Applies a brand kit to an existing layer document without touching the creator's wording or layout:
+ * text colours and font, procedural background palette, and a face layer when the kit has one.
+ */
+export function applyBrand(doc, brand, angleKey) {
+  const next = JSON.parse(JSON.stringify(doc));
+  const style = FONT_STYLES[brand.font] || FONT_STYLES.display;
+  for (const l of next.layers) {
+    if (l.type !== 'text') continue;
+    l.color = brand.textColor;
+    l.font = brand.font;
+    l.weight = style.weight;
+    l.stroke = { color: brand.strokeColor, width: l.stroke?.width ?? 10 };
+  }
+  if (next.background.type === 'procedural') {
+    const palette = brandPalette(brand, angleKey);
+    next.background = { ...next.background, palette, baseColor: palette[0] };
+  }
+  const existingFace = next.layers.find((l) => l.role === 'face');
+  if (brand.face && !existingFace) {
+    const face = imageLayer(nextLayerId(next, 'i'), { id: brand.face.assetId, src: brand.face.src, width: brand.face.width, height: brand.face.height }, { role: 'face' });
+    next.layers.unshift(face); // behind the text
+    // Keep text clear of the face.
+    for (const l of next.layers) if (l.type === 'text' && l.x + l.w > face.x - 20) l.w = Math.max(240, face.x - 20 - l.x);
+  } else if (brand.face && existingFace && existingFace.assetId !== brand.face.assetId) {
+    Object.assign(existingFace, imageLayer(existingFace.id, { id: brand.face.assetId, src: brand.face.src, width: brand.face.width, height: brand.face.height },
+      { x: existingFace.x, y: existingFace.y, maxW: existingFace.w, maxH: existingFace.h, role: 'face' }));
+  }
+  return next;
+}
+
+// ---------- validation ----------
 
 /** Returns a list of problems; empty means the document is safe to store and render. */
 export function validateLayerDoc(doc) {
@@ -45,7 +128,7 @@ export function validateLayerDoc(doc) {
   else if (bg.type === 'procedural') {
     if (!Array.isArray(bg.palette) || bg.palette.length < 2 || !bg.palette.every((c) => HEX.test(c))) errors.push('background.palette needs 2-3 hex colours');
     if (!Number.isInteger(bg.seed)) errors.push('background.seed must be an integer');
-  } else if (typeof bg.src !== 'string' || !/^\/assets\/[a-z0-9-]+\.(png|jpe?g|webp)$/i.test(bg.src)) {
+  } else if (typeof bg.src !== 'string' || !ASSET_SRC.test(bg.src)) {
     errors.push('background.src must point at an uploaded or generated asset');
   }
   if (!Array.isArray(doc.layers)) return [...errors, 'layers.layers must be an array'];
@@ -53,18 +136,33 @@ export function validateLayerDoc(doc) {
   const ids = new Set();
   doc.layers.forEach((l, i) => {
     const at = `layer ${i + 1}`;
-    if (l?.type !== 'text') { errors.push(`${at}: only text layers are supported`); return; }
-    if (typeof l.id !== 'string' || !/^[a-z0-9_-]{1,24}$/i.test(l.id) || ids.has(l.id)) errors.push(`${at}: id must be unique`);
-    ids.add(l.id);
-    if (typeof l.text !== 'string' || l.text.length > MAX_LAYER_TEXT) errors.push(`${at}: text must be at most ${MAX_LAYER_TEXT} characters`);
-    for (const k of ['x', 'y']) if (!Number.isFinite(l[k]) || l[k] < -THUMB_W || l[k] > THUMB_W * 2) errors.push(`${at}: ${k} out of range`);
-    if (!Number.isFinite(l.w) || l.w < 40 || l.w > THUMB_W * 2) errors.push(`${at}: width out of range`);
-    if (!Number.isFinite(l.fontSize) || l.fontSize < 12 || l.fontSize > 400) errors.push(`${at}: fontSize must be 12-400`);
-    if (!HEX.test(l.color)) errors.push(`${at}: color must be a hex colour`);
-    if (l.stroke && (!HEX.test(l.stroke.color) || !(l.stroke.width >= 0 && l.stroke.width <= 40))) errors.push(`${at}: invalid stroke`);
-    if (!['left', 'center', 'right'].includes(l.align)) errors.push(`${at}: align must be left, center or right`);
+    if (typeof l?.id !== 'string' || !/^[a-z0-9_-]{1,24}$/i.test(l.id) || ids.has(l.id)) errors.push(`${at}: id must be unique`);
+    ids.add(l?.id);
+    for (const k of ['x', 'y']) if (!Number.isFinite(l?.[k]) || l[k] < -THUMB_W || l[k] > THUMB_W * 2) errors.push(`${at}: ${k} out of range`);
+    if (l?.type === 'text') {
+      if (typeof l.text !== 'string' || l.text.length > MAX_LAYER_TEXT) errors.push(`${at}: text must be at most ${MAX_LAYER_TEXT} characters`);
+      if (!Number.isFinite(l.w) || l.w < 40 || l.w > THUMB_W * 2) errors.push(`${at}: width out of range`);
+      if (!Number.isFinite(l.fontSize) || l.fontSize < 12 || l.fontSize > 400) errors.push(`${at}: fontSize must be 12-400`);
+      if (!HEX.test(l.color)) errors.push(`${at}: color must be a hex colour`);
+      if (l.stroke && (!HEX.test(l.stroke.color) || !(l.stroke.width >= 0 && l.stroke.width <= 40))) errors.push(`${at}: invalid stroke`);
+      if (!['left', 'center', 'right'].includes(l.align)) errors.push(`${at}: align must be left, center or right`);
+      if (l.font !== undefined && !(l.font in FONT_STYLES)) errors.push(`${at}: unknown font style`);
+    } else if (l?.type === 'image') {
+      if (typeof l.src !== 'string' || !ASSET_SRC.test(l.src)) errors.push(`${at}: image must point at an uploaded asset`);
+      for (const k of ['w', 'h']) if (!Number.isFinite(l[k]) || l[k] < 20 || l[k] > THUMB_W * 2) errors.push(`${at}: ${k} out of range`);
+      if (l.opacity !== undefined && !(l.opacity >= 0 && l.opacity <= 1)) errors.push(`${at}: opacity must be 0-1`);
+    } else {
+      errors.push(`${at}: type must be text or image`);
+    }
   });
   return errors;
+}
+
+/** Every asset a document references (background and image layers). */
+export function assetSources(doc) {
+  const out = (doc?.layers || []).filter((l) => l.type === 'image').map((l) => l.src);
+  if (doc?.background?.type === 'image') out.push(doc.background.src);
+  return out;
 }
 
 // WCAG relative luminance contrast, used by the readability check.

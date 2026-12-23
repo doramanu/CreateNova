@@ -1,5 +1,5 @@
 import { ANGLES } from '../shared/angles.js';
-import { defaultLayerDoc, DEFAULT_PALETTES, proceduralBackground } from '../shared/layers.js';
+import { defaultLayerDoc, proceduralBackground, applyBrand, brandPalette } from '../shared/layers.js';
 import { parseTranscript } from '../shared/transcript.js';
 import { validateGeneration } from './providers/schema.js';
 import { seedFrom } from './providers/images.js';
@@ -60,6 +60,7 @@ export class JobRunner {
 
   async #generateSlot(projectId, slot, state) {
     const angle = ANGLES[slot];
+    const started = Date.now();
     let attempts = 0;
     let lastError;
     while (attempts < this.maxAttempts) {
@@ -76,13 +77,14 @@ export class JobRunner {
         const raw = await this.textProvider.generate({ project, segments, angle, slot, variation, avoidTitles: siblings.map((v) => v.title) });
         const copy = validateGeneration(raw, segments.map((s) => s.id));
 
+        const palette = brandPalette(project.brand, angle.key);
         let background;
         let note = null;
         try {
-          background = await this.imageProvider.background({ projectId, angle, variation, prompt: copy.imagePrompt });
+          background = await this.imageProvider.background({ projectId, angle, variation, prompt: copy.imagePrompt, palette });
         } catch (err) {
           // Keep the copy; fall back to a drawn background rather than failing the whole option.
-          background = proceduralBackground(seedFrom(projectId, angle.key, variation), DEFAULT_PALETTES[angle.key]);
+          background = proceduralBackground(seedFrom(projectId, angle.key, variation), palette);
           note = `Image service failed (${err.message}). Using a drawn background; regenerate to try again.`;
         }
 
@@ -96,9 +98,9 @@ export class JobRunner {
           generation: variation,
           provider: this.textProvider.name,
           note,
-          layers: defaultLayerDoc({ thumbnailText: copy.thumbnailText, background })
+          layers: applyBrand(defaultLayerDoc({ thumbnailText: copy.thumbnailText, background }), project.brand, angle.key)
         }, { source: 'generated' });
-        return { status: 'succeeded', attempts };
+        return { status: 'succeeded', attempts, ms: Date.now() - started };
       } catch (err) {
         lastError = err;
         this.log.warn('slot attempt failed', { projectId, slot, attempts, code: err.code, retryable: Boolean(err.retryable) });
@@ -107,6 +109,6 @@ export class JobRunner {
       }
     }
     this.store.markVariantFailed(projectId, slot, lastError.message);
-    return { status: 'failed', attempts, error: lastError.message };
+    return { status: 'failed', attempts, error: lastError.message, ms: Date.now() - started };
   }
 }

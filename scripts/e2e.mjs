@@ -1,0 +1,291 @@
+#!/usr/bin/env node
+// Browser end-to-end test over the Chrome DevTools Protocol, with no Puppeteer or Playwright.
+// Starts the app against a temp data dir and a headless Chrome/Edge, walks the full creator
+// flow, fails on any console error, and saves screenshots to e2e-artifacts/.
+//
+//   npm run e2e                 (CHROME_PATH=/path/to/chrome to choose a browser)
+
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import net from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { makePng } from '../test/helpers.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const outDir = path.join(root, 'e2e-artifacts');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'createnova-e2e-'));
+fs.rmSync(outDir, { recursive: true, force: true });
+fs.mkdirSync(outDir, { recursive: true });
+
+const children = [];
+const cleanup = () => { for (const c of children) { try { c.kill(); } catch { /* already gone */ } } };
+process.on('exit', cleanup);
+
+function findBrowser() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Microsoft/Edge/Application/msedge.exe'
+  ].filter(Boolean);
+  const found = candidates.find((p) => fs.existsSync(p));
+  if (!found) throw new Error('No Chrome or Edge found. Set CHROME_PATH.');
+  return found;
+}
+
+const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); }); });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function waitHttp(url, timeout = 15000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    try { const r = await fetch(url); if (r.ok) return r; } catch { /* not up yet */ }
+    await sleep(150);
+  }
+  throw new Error(`timed out waiting for ${url}`);
+}
+
+// ---------- boot ----------
+const appPort = await freePort();
+const cdpPort = await freePort();
+const server = spawn(process.execPath, ['server/main.js'], { cwd: root, env: { ...process.env, PORT: String(appPort), DATA_DIR: path.join(tmp, 'data'), OPENAI_API_KEY: '', TEXT_PROVIDER: 'fixture', IMAGE_PROVIDER: 'fixture' }, stdio: ['ignore', 'pipe', 'pipe'] });
+children.push(server);
+let serverLog = '';
+server.stdout.on('data', (d) => { serverLog += d; });
+server.stderr.on('data', (d) => { serverLog += d; });
+const appUrl = `http://127.0.0.1:${appPort}/`;
+await waitHttp(`${appUrl}api/health`);
+
+const browser = spawn(findBrowser(), ['--headless=new', `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${path.join(tmp, 'profile')}`,
+  '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-gpu', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
+children.push(browser);
+await waitHttp(`http://127.0.0.1:${cdpPort}/json/version`);
+
+// ---------- CDP client ----------
+const page = (await (await fetch(`http://127.0.0.1:${cdpPort}/json/list`)).json()).find((t) => t.type === 'page');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.addEventListener('open', r, { once: true }); ws.addEventListener('error', j, { once: true }); });
+let seq = 0;
+const pending = new Map();
+const problems = [];
+ws.addEventListener('message', (m) => {
+  const msg = JSON.parse(m.data);
+  if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); return; }
+  if (msg.method === 'Runtime.exceptionThrown') problems.push(`exception: ${msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text}`);
+  if (msg.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(msg.params.type)) problems.push(`console.${msg.params.type}: ${msg.params.args.map((a) => a.value ?? a.description).join(' ')}`);
+  if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') problems.push(`log: ${msg.params.entry.text} ${msg.params.entry.url || ''}`);
+});
+const send = (method, params = {}) => new Promise((resolve, reject) => {
+  const n = ++seq;
+  pending.set(n, (msg) => (msg.error ? reject(new Error(`${method}: ${msg.error.message}`)) : resolve(msg.result)));
+  ws.send(JSON.stringify({ id: n, method, params }));
+});
+async function ev(expression) {
+  const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(`eval failed: ${expression.slice(0, 120)}\n${r.exceptionDetails.exception?.description}`);
+  return r.result.value;
+}
+async function waitFor(expression, label, timeout = 10000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    if (await ev(`Boolean(${expression})`).catch(() => false)) return;
+    await sleep(100);
+  }
+  await shot(`FAILED-${label.replace(/\W+/g, '-')}`);
+  throw new Error(`timed out waiting for: ${label}`);
+}
+async function shot(name) {
+  const { data } = await send('Page.captureScreenshot', { format: 'png' });
+  fs.writeFileSync(path.join(outDir, `${name}.png`), Buffer.from(data, 'base64'));
+}
+const click = (selector, text) => ev(`(() => { const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find(e => ${text ? `e.textContent.includes(${JSON.stringify(text)})` : 'true'}); if (!el) throw new Error('not found: ' + ${JSON.stringify(`${selector} ${text || ''}`)}); el.click(); return true; })()`);
+const projectJson = () => ev(`(async () => (await (await fetch('/api/projects/' + location.hash.split('/')[2])).json()))()`);
+async function setFiles(selector, files) {
+  const { root: doc } = await send('DOM.getDocument', { depth: -1, pierce: true });
+  const { nodeId } = await send('DOM.querySelector', { nodeId: doc.nodeId, selector });
+  await send('DOM.setFileInputFiles', { nodeId, files });
+}
+let step = 0;
+const ok = (s) => console.log(`✔ ${String(++step).padStart(2)} ${s}`);
+
+// ---------- scenario ----------
+try {
+  await send('Runtime.enable');
+  await send('Log.enable');
+  await send('Page.enable');
+  await send('DOM.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 960, deviceScaleFactor: 1, mobile: false });
+
+  await send('Page.navigate', { url: appUrl });
+  await waitFor(`document.querySelector('.hero') && document.getElementById('mode-badge').textContent.includes('Demo mode')`, 'home');
+  await shot('01-home');
+  ok('home renders in demo mode');
+
+  await waitFor(`document.querySelectorAll('#project-list a').length >= 1`, 'seeded project');
+  await ev(`document.querySelector('#project-list a').click()`);
+  await waitFor(`document.querySelectorAll('.option canvas').length === 3 && document.querySelector('.editor canvas')`, 'package view');
+  const chips = await ev(`[...document.querySelectorAll('[data-chip]')].map(e => e.textContent)`);
+  if (!chips.some((c) => c.includes('unsupported'))) throw new Error(`expected an unsupported promise, got ${chips}`);
+  ok(`seeded project flags option 3: ${JSON.stringify(chips)}`);
+
+  await ev(`document.querySelectorAll('.option')[2].click()`);
+  await waitFor(`document.querySelector('.inspector .flag.error .ev-link')`, 'flag with evidence');
+  await ev(`document.querySelector('.inspector .flag.error .ev-link').click()`);
+  await waitFor(`document.querySelector('.inspector .segment.hl')`, 'evidence highlighted');
+  await shot('02-flagged');
+  await click('.inspector .flag.error button.primary', 'Apply');
+  await waitFor(`document.querySelectorAll('.option textarea')[2].value.includes('3 Budget')`, 'title fixed');
+  await click('.inspector .flag.error button.primary', 'Apply');
+  await waitFor(`!document.querySelector('.inspector .flag.error')`, 'all errors fixed');
+  await waitFor(`document.querySelector('[data-save]').textContent.startsWith('Saved ·')`, 'autosaved');
+  ok('evidence link highlights the passage; both one-click fixes applied and saved');
+
+  // Editor drag + undo, verified against the server.
+  const xOf = async () => (await projectJson()).variants[2].layers.layers.find((l) => l.type === 'text').x;
+  const before = await xOf();
+  const rect = await ev(`(() => { const r = document.querySelector('.editor canvas').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`);
+  const sx = rect.x + rect.w * 0.2;
+  const sy = rect.y + rect.h * 0.66;
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: sx, y: sy, button: 'left', clickCount: 1 });
+  for (let i = 1; i <= 8; i++) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: sx + i * 12, y: sy - i * 10, button: 'left' });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: sx + 96, y: sy - 80, button: 'left', clickCount: 1 });
+  await waitFor(`!document.querySelector('.editor-tools button[title^="Undo"]').disabled`, 'undo enabled');
+  await sleep(900);
+  await waitFor(`document.querySelector('[data-save]').textContent.startsWith('Saved ·')`, 'drag saved');
+  const moved = await xOf();
+  await ev(`document.querySelector('.editor-tools button[title^="Undo"]').click()`);
+  await sleep(900);
+  await waitFor(`document.querySelector('[data-save]').textContent.startsWith('Saved ·')`, 'undo saved');
+  const undone = await xOf();
+  if (moved === before || undone !== before) throw new Error(`drag/undo failed: ${before} -> ${moved} -> ${undone}`);
+  ok(`editor drag moved text ${before}→${moved}, undo restored ${undone}, both persisted`);
+
+  // New take for one option only.
+  const titlesBefore = await ev(`[...document.querySelectorAll('.option textarea')].map(t => t.value)`);
+  await ev(`document.querySelectorAll('.option')[0].querySelector('button').click()`);
+  await waitFor(`document.querySelector('dialog[open]')`, 'confirm');
+  await click('dialog[open] button', 'Generate');
+  await waitFor(`document.querySelectorAll('.option textarea').length === 3 && document.querySelectorAll('.option textarea')[0].value !== ${JSON.stringify(titlesBefore[0])}`, 'option 1 regenerated');
+  const titlesAfter = await ev(`[...document.querySelectorAll('.option textarea')].map(t => t.value)`);
+  if (titlesAfter[1] !== titlesBefore[1] || titlesAfter[2] !== titlesBefore[2]) throw new Error('other options changed');
+  ok('new take regenerates option 1 only');
+
+  // ---- Phase 2: brand kit, uploads, image layers ----
+  const facePng = path.join(tmp, 'face.png');
+  const photoPng = path.join(tmp, 'studio-photo.png');
+  fs.writeFileSync(facePng, makePng(420, 560, [230, 170, 120]));
+  fs.writeFileSync(photoPng, makePng(1280, 720, [40, 90, 120]));
+
+  await ev(`location.hash = location.hash.replace('/package', '/brand')`);
+  await waitFor(`document.querySelectorAll('.preview canvas').length === 3`, 'brand view');
+  await setFiles('#library-upload', [facePng, photoPng]);
+  await waitFor(`document.querySelectorAll('.asset-grid .asset-tile').length === 2`, 'two uploads in library');
+  await click('.seg button', 'My brand colours');
+  await click('.font-option', 'Condensed');
+  await click('.main button', 'Choose a photo');
+  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 2`, 'picker');
+  await ev(`[...document.querySelectorAll('dialog[open] .asset-thumb')].find(b => b.querySelector('img').naturalHeight > b.querySelector('img').naturalWidth).click()`);
+  await waitFor(`document.querySelector('.face-thumb')`, 'face chosen');
+  await waitFor(`document.querySelector('.main .status').textContent === 'Saved'`, 'brand saved');
+  const savedBrand = (await projectJson()).project.brand;
+  if (savedBrand.font !== 'condensed' || !savedBrand.palette || !savedBrand.face) throw new Error(`brand not saved: ${JSON.stringify(savedBrand)}`);
+  await shot('03-brand');
+  ok('brand kit: two uploads, brand colours, condensed font and face photo saved');
+
+  await click('.main button', 'Apply to existing options');
+  await waitFor(`document.querySelector('dialog[open]')`, 'apply confirm');
+  await click('dialog[open] button.primary', 'Apply to');
+  await waitFor(`document.querySelector('.toast')?.textContent.includes('Brand applied')`, 'applied');
+  const branded = (await projectJson()).variants;
+  if (!branded.every((v) => v.layers.layers.some((l) => l.role === 'face') && v.layers.layers.find((l) => l.type === 'text').font === 'condensed')) {
+    throw new Error('brand not applied to every option');
+  }
+  if (branded[2].title !== 'I Tested 3 Budget Microphones Under $50') throw new Error('applying the brand changed the wording');
+  ok('brand applied to all three options; wording untouched');
+
+  await ev(`location.hash = location.hash.replace('/brand', '/package')`);
+  await waitFor(`document.querySelectorAll('.layer-list li').length >= 3`, 'layer list');
+  const layersBefore = await ev(`document.querySelectorAll('.layer-list button').length`);
+  await click('.editor-tools button', 'Add image');
+  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 2`, 'image picker');
+  await ev(`[...document.querySelectorAll('dialog[open] .asset-thumb')].find(b => b.querySelector('img').naturalHeight > b.querySelector('img').naturalWidth).click()`);
+  await waitFor(`document.querySelectorAll('.layer-list button').length === ${layersBefore + 1}`, 'image layer added');
+  await click('.editor-body button', 'Back');
+  await click('.editor-tools button', 'Background');
+  await waitFor(`document.querySelector('dialog[open]')`, 'background dialog');
+  await click('dialog[open] button', 'Choose a photo');
+  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 2`, 'background picker');
+  await ev(`[...document.querySelectorAll('dialog[open] .asset-thumb')].find(b => b.querySelector('img').naturalWidth > b.querySelector('img').naturalHeight).click()`);
+  await waitFor(`document.querySelector('.layer-list').textContent.includes('Background: photo')`, 'photo background');
+  await sleep(900);
+  await waitFor(`document.querySelector('[data-save]').textContent.startsWith('Saved ·')`, 'studio edits saved');
+  const studio = (await projectJson()).variants.find((v) => v.layers.background.type === 'image');
+  if (!studio || studio.layers.layers.filter((l) => l.type === 'image').length < 2) throw new Error('image layer or photo background not saved');
+  await shot('04-studio');
+  ok('editor: image layer added and reordered, photo background set, all saved');
+
+  // Export everything and verify the files.
+  await ev(`location.hash = location.hash.replace('/package', '/export')`);
+  await waitFor(`document.querySelectorAll('.export-option canvas').length === 3`, 'export view');
+  await click('.main button.primary', 'Export 3 options');
+  await sleep(400);
+  if (await ev(`Boolean(document.querySelector('dialog[open]'))`)) await click('dialog[open] button', 'Export anyway');
+  await waitFor(`document.querySelector('a[href$="bundle.zip"]')`, 'export ready', 20000);
+  const manifest = await ev(`(async () => (await (await fetch([...document.querySelectorAll('.file-list a')].find(a => a.textContent === 'manifest.json').href)).json()))()`);
+  const zip = await ev(`(async () => { const b = new Uint8Array(await (await fetch(document.querySelector('a[href$="bundle.zip"]').href)).arrayBuffer()); return [...b.slice(0, 4)]; })()`);
+  if (manifest.variants.length !== 3 || manifest.variants.some((v) => v.width !== 1280 || v.height !== 720 || v.bytes > 2 * 1024 * 1024)) throw new Error(`bad manifest ${JSON.stringify(manifest.variants)}`);
+  if (zip.join() !== '80,75,3,4') throw new Error('bad zip');
+  await shot('05-exported');
+  ok(`export: ${manifest.variants.map((v) => `option ${v.option} v${v.version} ${v.format} ${Math.round(v.bytes / 1024)}KB`).join(', ')} + valid zip`);
+
+  // Brief autosave, a new project from scratch, tools, narrow viewport.
+  await ev(`location.hash = location.hash.replace('/export', '/brief')`);
+  await waitFor(`document.getElementById('f-audience')`, 'brief');
+  await ev(`(() => { const a = document.getElementById('f-audience'); a.value += ' Mostly laptop users.'; a.dispatchEvent(new Event('input')); })()`);
+  await waitFor(`document.querySelector('.main .status').textContent.startsWith('Saved')`, 'brief autosaved');
+  ok('brief autosaves');
+
+  await ev(`document.getElementById('new-project').click()`);
+  await waitFor(`location.hash.endsWith('/brief') && document.getElementById('f-title')?.value === 'Untitled video'`, 'new project');
+  await ev(`(() => { const t = document.getElementById('f-transcript'); t.value = ${JSON.stringify('[00:00] My sourdough kept coming out flat. In this video I compare two flours and show the one mistake that ruined five loaves.\n[01:10] The first flour is a cheap all purpose flour. The second flour is a bread flour with more protein.\n[03:00] The mistake: I was proofing too long in a warm kitchen.\n[05:20] I tested both flours with the fixed proof. Bread flour won.')}; t.dispatchEvent(new Event('input')); const tp = document.getElementById('f-topic'); tp.value = 'Sourdough Bread'; tp.dispatchEvent(new Event('input')); })()`);
+  await waitFor(`document.querySelector('.main .status').textContent.startsWith('Saved')`, 'new brief saved');
+  await click('.main button.primary', 'Continue to package');
+  await waitFor(`location.hash.endsWith('/package') && !document.querySelector('.main button.primary').disabled`, 'package');
+  await click('.main button.primary', 'Generate 3 options');
+  await waitFor(`document.querySelectorAll('.option textarea').length === 3`, 'generated', 15000);
+  ok(`new project generated: ${JSON.stringify(await ev(`[...document.querySelectorAll('.option textarea')].map(t => t.value)`))}`);
+
+  await ev(`location.hash = '#/tools'`);
+  await waitFor(`document.querySelector('.main h1')?.textContent === 'Quick tools'`, 'tools');
+  await ev(`(() => { document.querySelector('.main input').value = '5 Mic Mistakes Beginners Make'; document.querySelector('.main button.primary').click(); })()`);
+  await waitFor(`document.querySelector('.score b')`, 'score');
+  ok('quick tools work');
+
+  await send('Emulation.setDeviceMetricsOverride', { width: 420, height: 900, deviceScaleFactor: 1, mobile: true });
+  await ev(`location.hash = '#/'`);
+  await sleep(400);
+  await shot('06-narrow');
+  ok('narrow viewport renders');
+
+  const metrics = await (await fetch(`${appUrl}api/metrics`)).json();
+  ok(`metrics: ${metrics.options.total} options generated, failure rate ${metrics.options.failureRate}, p95 ${metrics.options.p95Ms} ms`);
+} catch (err) {
+  console.error(`\n✖ ${err.message}`);
+  console.error(`\nServer log (last 2 KB):\n${serverLog.slice(-2048)}`);
+  process.exitCode = 1;
+}
+
+const real = problems.filter((p) => !/suggestqueries|wikipedia/.test(p));
+if (real.length) {
+  console.error(`\n✖ browser problems:\n${real.join('\n')}`);
+  process.exitCode = 1;
+} else if (!process.exitCode) {
+  console.log(`\n✔ no console errors · screenshots in ${path.relative(root, outDir)}/`);
+}
+ws.close();
+cleanup();
+process.exit(process.exitCode || 0);

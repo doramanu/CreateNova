@@ -17,3 +17,6 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Browser test screenshots
+e2e-artifacts/

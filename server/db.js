@@ -52,7 +52,22 @@ const MIGRATIONS = [
      project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
      manifest TEXT NOT NULL,
      created_at TEXT NOT NULL
-   );`
+   );`,
+  // 2: design studio. Uploaded assets and a per-project brand kit.
+  `ALTER TABLE projects ADD COLUMN brand TEXT NOT NULL DEFAULT '{}';
+   CREATE TABLE assets (
+     id TEXT PRIMARY KEY,
+     project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+     file TEXT NOT NULL,
+     src TEXT NOT NULL,
+     format TEXT NOT NULL,
+     width INTEGER NOT NULL,
+     height INTEGER NOT NULL,
+     bytes INTEGER NOT NULL,
+     name TEXT NOT NULL DEFAULT '',
+     created_at TEXT NOT NULL
+   );
+   CREATE INDEX assets_project ON assets(project_id, created_at);`
 ];
 
 export function openDb(file) {
