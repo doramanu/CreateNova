@@ -1,14 +1,14 @@
 {
-  "fingerprint": "8befd8a0fca31739",
+  "fingerprint": "b5e922133e866bd4",
   "checker": {
     "dev": {
       "blocking": {
-        "precision": 1,
-        "recall": 1
+        "precision": 0.9688,
+        "recall": 0.8158
       },
       "micro": {
-        "precision": 0.974,
-        "recall": 0.8929
+        "precision": 0.9538,
+        "recall": 0.8552
       },
       "price": {
         "precision": 1,
@@ -16,70 +16,70 @@
       },
       "duration": {
         "precision": 1,
-        "recall": 0.9286
+        "recall": 0.8214
       },
       "quantity": {
         "precision": 1,
-        "recall": 1
+        "recall": 0.9714
       },
       "experience": {
         "precision": 1,
-        "recall": 1
+        "recall": 0.8462
       },
       "absolute": {
-        "precision": 0.9524,
-        "recall": 1
+        "precision": 0.9394,
+        "recall": 0.9394
       },
       "offTopic": {
-        "precision": 0.8333,
-        "recall": 0.3846
+        "precision": 0.7333,
+        "recall": 0.5
       },
-      "fixes": 1
+      "fixes": 0.7333
     },
     "heldout": {
       "blocking": {
-        "precision": 0.6522,
-        "recall": 0.375
+        "precision": 0.8519,
+        "recall": 0.6053
       },
       "micro": {
-        "precision": 0.7692,
-        "recall": 0.6557
+        "precision": 0.7667,
+        "recall": 0.7667
       },
       "price": {
-        "precision": 1,
-        "recall": 1
+        "precision": 0.8571,
+        "recall": 0.8571
       },
       "duration": {
         "precision": 1,
-        "recall": 0.6429
+        "recall": 0.75
       },
       "quantity": {
-        "precision": 1,
-        "recall": 0.9231
+        "precision": 0.6667,
+        "recall": 0.9091
       },
       "experience": {
-        "precision": 0.5,
-        "recall": 0.2
+        "precision": 0.6,
+        "recall": 0.5
       },
       "absolute": {
-        "precision": 0.9167,
-        "recall": 0.8462
+        "precision": 1,
+        "recall": 0.8571
       },
       "offTopic": {
-        "precision": 0,
-        "recall": 0
+        "precision": 0.5,
+        "recall": 0.6
       },
-      "fixes": 0.4286
+      "fixes": 0.5
     }
   },
   "groundedness": {
     "fixture": {
       "validRate": 1,
       "blockingFreeRate": 1,
-      "warningFreeRate": 0.8542,
-      "meanCoverage": 0.7802,
-      "evidenceAgreementRate": 0.9583,
-      "distinctRate": 0.8542,
+      "warningFreeRate": 0.9242,
+      "meanCoverage": 0.8485,
+      "evidenceAgreementRate": 0.9697,
+      "distinctRate": 0.8561,
       "fitsRate": 1
     }
   }

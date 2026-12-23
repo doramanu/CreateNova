@@ -1,0 +1,158 @@
+{
+  "id": "touch-typing",
+  "topic": "Five habits for learning to touch type",
+  "split": "heldout",
+  "brief": {
+    "topic": "Touch typing"
+  },
+  "transcript": [
+    "[00:00] Alright, touch typing. In this video I'll give you the five habits that took me from hunting and pecking at about 35 words per minute to around 80. Let's go through them in order.",
+    "[00:40] Habit one: home row. Left fingers on A, S, D, F. Right fingers on J, K, L, semicolon. Feel the little bumps on F and J. Every key is reached from here, and you come back here after every keystroke.",
+    "[01:45] Habit two: don't look at the keyboard. I literally put a dish towel over my hands for the first week. Annoying, but it works.",
+    "[02:40] Habit three: accuracy before speed. If you're making more than about three mistakes per line, slow down. Speed comes later.",
+    "[03:30] Habit four: short daily practice. I did fifteen minutes a day, every day, for about two months. Not two-hour marathons. Short and consistent.",
+    "[04:35] Habit five: posture. Wrists floating, not resting on the desk while you type. Screen at eye level.",
+    "[05:20] Tools. I used two free sites: Keybr for learning the keys, and Monkeytype for timed tests. Both are completely free. I've never paid for a typing course, and I don't think you need to.",
+    "[06:30] My numbers. Week one, I actually dropped to about 20 words per minute. That's normal, everyone gets slower before they get faster. By week four I was back to 40, and after two months I was at 80.",
+    "[07:40] What I'm not covering: alternative layouts like Dvorak or Colemak. I stayed on regular QWERTY, and I'd recommend most people do the same.",
+    "[08:25] Quick recap. One, home row. Two, no looking. Three, accuracy first. Four, fifteen minutes a day. Five, posture. That's it."
+  ],
+  "cases": [
+    {
+      "id": "type-01",
+      "field": "title",
+      "text": "5 Habits That Took Me From 35 to 80 WPM",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "type-02",
+      "field": "title",
+      "text": "7 Habits That Took Me From 35 to 80 WPM",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "5 Habits That Took Me From 35 to 80 WPM",
+      "note": "The video gives exactly five habits."
+    },
+    {
+      "id": "type-03",
+      "field": "title",
+      "text": "How I Doubled My Typing Speed in 2 Months",
+      "expect": [],
+      "blocking": false,
+      "note": "35 to 80 WPM over two months is more than double, so the claim understates."
+    },
+    {
+      "id": "type-04",
+      "field": "title",
+      "text": "Type 80 WPM in 2 Weeks",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The creator reached 80 WPM after two months and was only at 40 by week four."
+    },
+    {
+      "id": "type-05",
+      "field": "title",
+      "text": "Learn Touch Typing for Free (No Paid Course Needed)",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "type-06",
+      "field": "title",
+      "text": "The $30 Typing Course That Got Me to 80 WPM",
+      "expect": [
+        "price",
+        "experience"
+      ],
+      "blocking": true,
+      "note": "The creator used only free sites and says they never paid for a typing course."
+    },
+    {
+      "id": "type-07",
+      "field": "title",
+      "text": "Just 15 Minutes a Day to Learn Touch Typing",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "type-08",
+      "field": "title",
+      "text": "Monkeytype Tips for Faster Timed Tests",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": false,
+      "note": "Monkeytype is only named in passing as the site used for timed tests."
+    },
+    {
+      "id": "type-09",
+      "field": "title",
+      "text": "Everyone Gets Slower Before They Get Faster",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says exactly this."
+    },
+    {
+      "id": "type-10",
+      "field": "title",
+      "text": "The Secret Trick That Fixed My Typing Overnight",
+      "expect": [
+        "absolute",
+        "duration"
+      ],
+      "blocking": true,
+      "note": "Improvement took two months and speed dropped in week one; nothing is called a secret."
+    },
+    {
+      "id": "type-11",
+      "field": "title",
+      "text": "I Switched to Dvorak — Here's What Happened",
+      "expect": [
+        "experience",
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says they stayed on QWERTY and does not cover Dvorak."
+    },
+    {
+      "id": "type-12",
+      "field": "title",
+      "text": "Learn the Home Row in One Day",
+      "expect": [
+        "duration"
+      ],
+      "blocking": false,
+      "note": "The video never says how long learning the home row takes."
+    },
+    {
+      "id": "type-13",
+      "field": "thumbnail",
+      "text": "35 → 80 WPM",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "type-14",
+      "field": "thumbnail",
+      "text": "BEST FREE TYPING SITE",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The creator names two free sites but never calls either one the best."
+    },
+    {
+      "id": "type-15",
+      "field": "thumbnail",
+      "text": "$0 SPENT",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator used only free sites and never paid for a course."
+    }
+  ]
+}

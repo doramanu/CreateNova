@@ -38,9 +38,9 @@ Click **Apply: … 3 Budget Microphones …** and the count is rewritten. The pr
 only rewrites counts, so change "$20" to "$50" yourself, and it clears. Then mention:
 - The same checker code runs live in the browser and again on the server at export, so the browser
   can't skip it.
-- It was measured on 237 labelled cases. Quote the held-out number, from copy written by someone who
-  never saw the checker: about two in three problems caught, and two in five of the exports that should be
-  blocked. Don't quote the dev number, and name what it misses.
+- It was measured on 326 labelled cases. Quote the held-out number, from copy written by someone who
+  never saw the checker: about three in four problems caught, and three in five of the exports that should
+  be blocked. Don't quote the dev number, and name what it misses.
 
 ## 1:30 · Export, then learn from the result (40 s)
 

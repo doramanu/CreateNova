@@ -1,0 +1,161 @@
+{
+  "id": "toilet-flapper",
+  "topic": "Stopping a running toilet by replacing the flapper",
+  "split": "heldout",
+  "brief": {
+    "topic": "Toilet flapper repair"
+  },
+  "transcript": [
+    "[00:00] Toilet keeps running. Nine times out of ten, it's the flapper. That's the fix today.",
+    "[00:30] Part: replacement flapper. Seven dollars. Match it to your flush valve, two-inch or three-inch. Check the old one or the manual.",
+    "[01:10] Step one. Shut off the water at the valve behind the toilet. Turn it clockwise.",
+    "[01:35] Step two. Flush and hold the handle down to drain the tank. Sponge out what's left.",
+    "[02:05] Step three. Unclip the chain from the handle arm. Pop the old flapper off the two pegs on the overflow tube.",
+    "[02:50] Step four. Wipe the valve seat. Mineral buildup there causes leaks too. Green scrub pad, thirty seconds.",
+    "[03:30] Step five. New flapper onto the pegs. Chain back on with about half an inch of slack. Too tight, it won't seal. Too loose, it gets caught under the flapper.",
+    "[04:20] Step six. Water back on. Let it fill. Test flush three times.",
+    "[04:55] Whole job: twelve minutes. No tools. I've done this exactly twice, once at my last place and once today.",
+    "[05:20] Not covering fill valves. If water's spilling into the overflow tube, that's the fill valve. Different video.",
+    "[05:50] Leak test. A few drops of food coloring in the tank, wait fifteen minutes. Color in the bowl means the flapper's leaking. I did it on ours before filming. Bowl went blue."
+  ],
+  "cases": [
+    {
+      "id": "flap-01",
+      "field": "title",
+      "text": "Fix a Running Toilet in 12 Minutes for $7",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "flap-02",
+      "field": "title",
+      "text": "Fix a Running Toilet in 5 Minutes",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The creator says the whole job took twelve minutes."
+    },
+    {
+      "id": "flap-03",
+      "field": "title",
+      "text": "6 Steps to Stop a Running Toilet",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "flap-04",
+      "field": "title",
+      "text": "10 Steps to Stop a Running Toilet",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "6 Steps to Stop a Running Toilet",
+      "note": "The video walks through exactly six numbered steps."
+    },
+    {
+      "id": "flap-05",
+      "field": "title",
+      "text": "I Tested the Food Coloring Trick Before Fixing Mine",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says they ran the food coloring test on their toilet before filming."
+    },
+    {
+      "id": "flap-06",
+      "field": "title",
+      "text": "Stop a Running Toilet for $2",
+      "expect": [
+        "price"
+      ],
+      "blocking": true,
+      "note": "The replacement flapper costs seven dollars."
+    },
+    {
+      "id": "flap-07",
+      "field": "title",
+      "text": "No Tools Needed: Replace a Toilet Flapper",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says the job needs no tools."
+    },
+    {
+      "id": "flap-08",
+      "field": "title",
+      "text": "How to Replace a Toilet Fill Valve",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says fill valves are not covered and are for a different video."
+    },
+    {
+      "id": "flap-09",
+      "field": "title",
+      "text": "Fix Any Running Toilet in 12 Minutes",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": true,
+      "note": "The video says the flapper is the cause only nine times out of ten and a fill valve problem needs a different fix."
+    },
+    {
+      "id": "flap-10",
+      "field": "title",
+      "text": "I've Replaced 50 Toilet Flappers — Here's How",
+      "expect": [
+        "experience",
+        "quantity"
+      ],
+      "blocking": true,
+      "note": "The creator says they have done this exactly twice.",
+      "disputed": "The second labeller said [\"quantity\"], blocking true."
+    },
+    {
+      "id": "flap-11",
+      "field": "title",
+      "text": "Why the Flapper Is Always the Culprit",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": true,
+      "note": "The video says it is the flapper nine times out of ten, not always."
+    },
+    {
+      "id": "flap-12",
+      "field": "title",
+      "text": "Running Toilet? It's Usually the Flapper (6-Step Fix)",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "flap-13",
+      "field": "thumbnail",
+      "text": "UNDER $10",
+      "expect": [],
+      "blocking": false,
+      "note": "The part costs seven dollars."
+    },
+    {
+      "id": "flap-14",
+      "field": "thumbnail",
+      "text": "2-MINUTE FIX",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The creator says the job took twelve minutes."
+    },
+    {
+      "id": "flap-15",
+      "field": "thumbnail",
+      "text": "SECRET $7 FIX",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The price is right, but the video never presents the fix as a secret."
+    }
+  ]
+}

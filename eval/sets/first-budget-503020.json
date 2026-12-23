@@ -1,7 +1,8 @@
 {
   "id": "first-budget-503020",
   "topic": "Setting up a first monthly budget with the 50/30/20 rule",
-  "split": "heldout",
+  "split": "dev",
+  "history": "Held out in v0.9 (written and labelled without the checker). Its misses were read and published by cause, so from v1.0 it is dev.",
   "brief": {
     "topic": "Monthly budgeting"
   },

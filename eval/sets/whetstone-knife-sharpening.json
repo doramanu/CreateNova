@@ -1,7 +1,8 @@
 {
   "id": "whetstone-knife-sharpening",
   "topic": "Sharpening kitchen knives on a whetstone",
-  "split": "heldout",
+  "split": "dev",
+  "history": "Held out in v0.9 (written and labelled without the checker). Its misses were read and published by cause, so from v1.0 it is dev.",
   "brief": {
     "topic": "Whetstone knife sharpening"
   },

@@ -61,24 +61,27 @@ Cohen's kappa per rule.
 
 ## Results
 
-Since v0.9: 237 scored cases over 16 transcripts. 150 are dev. 87 are held out, from six transcripts the checker's
-author never wrote (3 more held-out cases are disputed and not scored). Every transcript was labelled before the
-checker was run on it, and the git history shows it. The v0.7 sets were committed before any result. The v0.9 sets
-were committed together with the v0.8 checker's baseline on them, before the v0.9 checker ran on them.
+Since v1.0: 326 scored cases over 22 transcripts. 237 are dev. 89 are held out, from six transcripts the checker's
+author never wrote. 4 more cases, across both labelled-twice rounds, are disputed and not scored.
 
-**The number to quote** is the v0.9 checker on the fresh held-out sets, measured once: **69.0% F1, and 37.5% of
-the exports that should be blocked are blocked** (65.2% precision). See [v0.9](#v09-a-fresh-held-out-set-labelled-twice)
+Every transcript was labelled before the checker was run on it, and the git history shows it:
+- The v0.7 sets were committed before any result.
+- The v0.9 and v1.0 sets were each committed with the previous checker's baseline on them, before the new checker
+  ran on them.
+
+**The number to quote** is the v1.0 checker on the fresh held-out sets, measured once: **76.7% F1. 60.5% of the
+exports that should be blocked are blocked, at 85.2% precision.** See [v1.0](#v10-a-second-fresh-set-and-fixes-that-carried-over)
 below.
 
 **A caveat on all of these numbers.** Until v0.8, one person wrote the transcripts, the copy and the labels, and
 also wrote the checker. Held-out sets guard against fitting the checker to particular cases. They can't remove a
-shared blind spot: one person's idea of what an overpromise looks like. The v0.9 sets reduce that: an agent that
-never saw the checker wrote them, and a second labelled them blind. Both agents are instances of the same model,
+shared blind spot: one person's idea of what an overpromise looks like. The v0.9 and v1.0 sets reduce that: an
+agent that never saw the checker wrote them, and a second labelled them blind. Both agents are instances of the same model,
 though, so their agreement is not independent human judgement. Labels from creators are still the next step, and
 the pilot (docs/PILOT.md) is where they would come from.
 
 The tables below were measured at v0.4, on the first 90 cases. The v0.7 section after them adds 60 held-out
-cases and leaves the checker unchanged. The v0.9 section replaces the held-out split.
+cases and leaves the checker unchanged. The v0.9 and v1.0 sections each replace the held-out split.
 
 ### Promise checker
 
@@ -226,6 +229,66 @@ spent, like the v0.8 ones.
    and "THE PERFECT BUDGET" when it says no budget is perfect. The checker only warns on a contradicted absolute,
    to match one dev label (mic-07). The guide says contradiction blocks, so that dev label is probably the
    inconsistent one.
+
+### v1.0: a second fresh set, and fixes that carried over
+
+The same protocol as v0.9, run again:
+1. The v0.9 held-out sets became dev.
+2. A new agent wrote six transcripts: painting a room, a toilet flapper, backyard compost, touch typing, a cover
+   letter and juggling. A second agent labelled the copy blind. They agreed on 89 of 90 cases. The one disputed
+   case is "I've Replaced 50 Toilet Flappers".
+3. The v0.9 checker's numbers on the new sets were committed as the baseline (`ac6426e`).
+4. The checker was changed using dev misses only, then measured once.
+
+**What changed**, each driven by a cause published in the v0.9 section:
+- **The stemmer drops a final "e",** so "change" and "changing" meet.
+- **Set-aside subjects:** a subject the video only names while setting it aside ("I'm not covering flash", "that's
+  a separate video") is off-topic, and blocks.
+- **First-hand claims:**
+  - They are read in any past-tense verb.
+  - A first-person refusal ("I've never used one", "I don't block mine") contradicts the claim and blocks.
+  - "How I…" names the method the video teaches, so only a contradiction counts against it.
+- **Advice nouns** the video never names ("10 Tips") are unverified, not unsupported.
+- **Durations:** a total for the whole job ("the whole job took me about 45 minutes"), or "about an hour",
+  contradicts a shorter claim about the main task. A number said about a different step no longer excuses it.
+- **Contradicted absolutes block,** as the guide says. One v0.4 dev label (mic-07) had not followed that rule and
+  was corrected in the same commit as the new sets.
+
+| | v0.9 checker | v1.0 checker |
+|---|--:|--:|
+| Dev (237): all rules precision / recall / F1 | 89.1% / 79.3% / 83.9% | 95.4% / 85.5% / 90.2% |
+| Dev: blocks export precision / recall | 86.2% / 66.7% | 96.9% / 81.6% |
+| **Fresh held out (89): all rules precision / recall / F1** | **75.0% / 65.0% / 69.6%** | **76.7% / 76.7% / 76.7%** |
+| **Fresh held out: blocks export precision / recall** | **76.2% / 42.1%** | **85.2% / 60.5%** |
+| Fresh held out: off-topic F1 | 11.8% | 54.5% |
+
+**What it shows.** This round the fixes carried over to new data: held-out F1 rose 7 points and blocking recall
+rose 18. The difference from v0.9 is where the causes came from. Last time they came from copy the checker's author
+wrote. This time they came from copy written by someone else, so they described how other people write
+overpromises.
+
+Nine fresh cases changed verdict: 8 better and 1 worse. Six of the 8 come from set-aside subjects. For example,
+"Worm Composting for Beginners" is now blocked against "I'm not going to get into worm bins or bokashi here." The
+other two:
+- "Write a Cover Letter in 5 Minutes" against "Total time for this draft: about twenty minutes";
+- "10 COMPOST HACKS", which no longer blocks.
+
+One measured cost: held-out experience precision fell from 66.7% to 60.0%. "I Skimmed Each Cover Letter for 30
+Seconds" and "I Tested the Food Coloring Trick" are now flagged, because no first-person sentence uses those verbs.
+Both labellers accepted them, because the video describes the same action in other words.
+
+**The misses by cause, for the next round:**
+1. **Unknown units.** "80 WPM" is read as 80 of something called WPM, which the video never mentions. That makes 2
+   blocking false alarms and 2 more quantity false alarms.
+2. **Durations stated in other words.** "IN 5 MINUTES", "2-MINUTE FIX" and "Overnight" against a video that gives
+   the time in a form the checker doesn't parse.
+3. **Subjects never mentioned, inside a covered title.** "How to Paint a Room and the Ceiling", "How to Replace a
+   Toilet Fill Valve" and "Monkeytype Tips". One new subject among covered words keeps the coverage ratio high.
+   This still needs the semantic judge.
+4. **Prices bound to the wrong thing.** "$76 ROOM MAKEOVER" is a sum of prices the video lists. "$20 Pitchfork" is
+   blocked because other prices don't match, though the video never prices the pitchfork.
+5. **Absolutes contradicted in other words.** "Why the Flapper Is Always the Culprit" against "usually", and
+   "NEVER SMELLS" against a video that says how to fix a smell.
 
 ### Generation groundedness (fixture provider)
 

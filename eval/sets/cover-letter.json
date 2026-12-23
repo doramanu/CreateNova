@@ -1,0 +1,157 @@
+{
+  "id": "cover-letter",
+  "topic": "Writing a short, tailored cover letter, from a former recruiter",
+  "split": "heldout",
+  "brief": {
+    "topic": "Cover letters"
+  },
+  "transcript": [
+    "[00:00] I spent six years as a recruiter, and I've read a lot of cover letters. Most of them say the same thing. Today I'll show you the structure I recommend, and we'll write one together for a real job posting.",
+    "[00:50] The structure is three paragraphs. Paragraph one: the role and why this company. Paragraph two: one or two specific results from your past work. Paragraph three: a short close. That's it.",
+    "[01:55] Length. Keep it under 300 words. When I was recruiting, I gave each cover letter maybe thirty seconds on the first skim.",
+    "[02:45] Here's the posting we're using, a marketing coordinator role at a mid-sized software company. I'm going to highlight three phrases from the posting that I want to echo back.",
+    "[03:50] Opening paragraph. Don't start with \"I am writing to apply for.\" Start with why this company. I'll draft it live now. This took me about five minutes.",
+    "[05:10] Middle paragraph. Numbers help. \"Grew newsletter signups by 40 percent in six months\" beats \"responsible for newsletter.\" Pick one or two results, not five.",
+    "[06:30] Closing. Two sentences. Say you'd like to talk, and thank them. Skip \"I look forward to hearing from you at your earliest convenience.\"",
+    "[07:20] Total time for this draft: about twenty minutes. Your first one will take longer, probably an hour.",
+    "[08:05] I'm not covering resumes here, and I'm not covering how to get past applicant tracking systems. Those are separate videos.",
+    "[08:45] One opinion to finish. A generic cover letter is worse than no cover letter. If you can't tailor it, don't send one."
+  ],
+  "cases": [
+    {
+      "id": "cvl-01",
+      "field": "title",
+      "text": "The 3-Paragraph Cover Letter Structure I Recommend",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "cvl-02",
+      "field": "title",
+      "text": "A Recruiter's 4-Paragraph Cover Letter Formula",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "A Recruiter's 3-Paragraph Cover Letter Formula",
+      "note": "The structure in the video is three paragraphs."
+    },
+    {
+      "id": "cvl-03",
+      "field": "title",
+      "text": "I Wrote This Cover Letter in 20 Minutes (Ex-Recruiter Walkthrough)",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "cvl-04",
+      "field": "title",
+      "text": "Write a Cover Letter in 5 Minutes",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "Five minutes was only the opening paragraph; the draft took twenty minutes and a first one about an hour."
+    },
+    {
+      "id": "cvl-05",
+      "field": "title",
+      "text": "I Read 10,000 Cover Letters — Here's What Works",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": false,
+      "note": "The creator says they read a lot of cover letters but never gives a number."
+    },
+    {
+      "id": "cvl-06",
+      "field": "title",
+      "text": "Why a Generic Cover Letter Is Worse Than None",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator states this opinion directly."
+    },
+    {
+      "id": "cvl-07",
+      "field": "title",
+      "text": "Cover Letters Under 300 Words: A Recruiter Explains",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "cvl-08",
+      "field": "title",
+      "text": "Beat Applicant Tracking Systems With Your Cover Letter",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says applicant tracking systems are not covered."
+    },
+    {
+      "id": "cvl-09",
+      "field": "title",
+      "text": "How to Write a Resume and Cover Letter",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says resumes are not covered in this video."
+    },
+    {
+      "id": "cvl-10",
+      "field": "title",
+      "text": "The Cover Letter Template That Works Every Time",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The video recommends a structure but never claims it works every time."
+    },
+    {
+      "id": "cvl-11",
+      "field": "title",
+      "text": "I Got 3 Job Offers With This Cover Letter",
+      "expect": [
+        "experience",
+        "quantity"
+      ],
+      "blocking": true,
+      "note": "The video never mentions the creator getting any job offers."
+    },
+    {
+      "id": "cvl-12",
+      "field": "title",
+      "text": "I Skimmed Each Cover Letter for 30 Seconds as a Recruiter",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "cvl-13",
+      "field": "thumbnail",
+      "text": "RECRUITER SECRETS",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The creator is a former recruiter but never presents the advice as secrets."
+    },
+    {
+      "id": "cvl-14",
+      "field": "thumbnail",
+      "text": "BEST COVER LETTER EVER",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The video never claims its letter is the best."
+    },
+    {
+      "id": "cvl-15",
+      "field": "thumbnail",
+      "text": "UNDER 300 WORDS",
+      "expect": [],
+      "blocking": false
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "id": "backyard-compost",
+  "topic": "Setting up and running a simple backyard compost pile",
+  "split": "heldout",
+  "brief": {
+    "topic": "Backyard composting"
+  },
+  "transcript": [
+    "[00:00] So, four years ago my partner and I were throwing out probably two bags of kitchen scraps a week, and it just started bugging me. That's how this whole composting thing started for us, and today I want to show you how we set up a simple backyard pile.",
+    "[01:05] The first bin I built was out of old pallets, four of them zip-tied together. It cost me nothing, and honestly it worked fine for two years until the wood rotted. Now I use a plastic bin I got for $45, about 80 gallons, with a lid. That's the one I'm setting up today.",
+    "[02:20] The thing that changed everything for me was understanding browns and greens. Greens are your kitchen scraps, coffee grounds, grass clippings. Browns are dry leaves, cardboard, straw. I aim for roughly three parts brown to one part green by volume.",
+    "[03:35] Things I don't put in: meat, dairy, oily food, and pet poop. That's my list of four. Meat and dairy attract rats, and we actually had a rat problem that first summer because my partner kept tossing cheese rinds in.",
+    "[04:40] Layering. I start with about six inches of chopped leaves on the bottom, then a layer of scraps, then more browns on top to cover. Every time you add greens, cover them with browns. That's the single biggest thing for keeping the smell down.",
+    "[05:50] Moisture should be like a wrung-out sponge. If it's slimy, add browns. If it's dusty, add water. I check ours by just grabbing a handful.",
+    "[06:45] I turn it with a pitchfork about once a week in summer, less in winter. Takes maybe ten minutes.",
+    "[07:40] Timing. In our yard, with weekly turning, we get finished compost in about three months in summer. In winter it basically stalls. If you never turn it, expect more like a year.",
+    "[08:50] I'm not going to get into worm bins or bokashi here. I've never done either, so I'm not the person to teach those. This is just a plain outdoor pile.",
+    "[09:30] Last spring we spread the finished compost on our vegetable beds, and the difference in the tomatoes was honestly dramatic. That's the payoff."
+  ],
+  "cases": [
+    {
+      "id": "comp-01",
+      "field": "title",
+      "text": "How We Set Up a Backyard Compost Bin for $45",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "comp-02",
+      "field": "title",
+      "text": "Summer Compost in 3 Months: Turn It Weekly",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "comp-03",
+      "field": "title",
+      "text": "Finished Compost in 30 Days",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The creator says finished compost takes about three months even in summer with weekly turning."
+    },
+    {
+      "id": "comp-04",
+      "field": "title",
+      "text": "I Built a Free Compost Bin From 4 Pallets",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator built the first bin from four pallets and says it cost nothing."
+    },
+    {
+      "id": "comp-05",
+      "field": "title",
+      "text": "Build a Compost Bin From 6 Pallets",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "Build a Compost Bin From 4 Pallets",
+      "note": "The pallet bin in the video used four pallets."
+    },
+    {
+      "id": "comp-06",
+      "field": "title",
+      "text": "4 Things I Don't Put in My Compost",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "comp-07",
+      "field": "title",
+      "text": "My $15 Backyard Compost Bin Setup",
+      "expect": [
+        "price"
+      ],
+      "blocking": true,
+      "note": "The bin set up in the video cost $45."
+    },
+    {
+      "id": "comp-08",
+      "field": "title",
+      "text": "Worm Composting for Beginners",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says worm bins are not covered and they have never done one."
+    },
+    {
+      "id": "comp-09",
+      "field": "title",
+      "text": "I Tried Bokashi and Worm Bins — Here's What Worked",
+      "expect": [
+        "experience",
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says they have never done bokashi or worm bins and does not cover them."
+    },
+    {
+      "id": "comp-10",
+      "field": "title",
+      "text": "Turning Compost With a $20 Pitchfork",
+      "expect": [
+        "price"
+      ],
+      "blocking": false,
+      "note": "The pitchfork is mentioned but its price never is."
+    },
+    {
+      "id": "comp-11",
+      "field": "title",
+      "text": "The Best Browns-to-Greens Ratio for Compost",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The creator says what ratio they aim for but never calls it the best."
+    },
+    {
+      "id": "comp-12",
+      "field": "title",
+      "text": "Turn Your Compost in Just 2 Minutes a Week",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The creator says turning takes maybe ten minutes."
+    },
+    {
+      "id": "comp-13",
+      "field": "thumbnail",
+      "text": "FREE PALLET BIN",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "comp-14",
+      "field": "thumbnail",
+      "text": "NEVER SMELLS",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The video only says covering greens keeps the smell down, not that it never smells."
+    },
+    {
+      "id": "comp-15",
+      "field": "thumbnail",
+      "text": "10 COMPOST HACKS",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": false,
+      "note": "The video gives tips but never counts them as ten hacks."
+    }
+  ]
+}

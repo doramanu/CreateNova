@@ -52,13 +52,19 @@ const ALIASES = {
 /** A deliberately small stemmer: the same function runs on titles and transcripts, so consistency matters more than linguistics. */
 export function stem(word) {
   let w = String(word).toLowerCase().replace(/['’]s$/, '');
-  if (ALIASES[w]) return ALIASES[w];
+  if (ALIASES[w]) return dropE(ALIASES[w]);
   if (w.length > 4 && w.endsWith('ies')) w = w.slice(0, -3) + 'y';
   else if (w.length > 4 && /(ches|shes|sses|xes|zes)$/.test(w)) w = w.slice(0, -2);
   else if (w.length > 3 && w.endsWith('s') && !/(ss|us|is)$/.test(w)) w = w.slice(0, -1);
   if (w.length > 5 && w.endsWith('ing')) w = w.slice(0, -3);
   else if (w.length > 4 && w.endsWith('ed')) w = w.slice(0, -2);
-  return ALIASES[w] || w;
+  return dropE(ALIASES[w] || w);
+}
+
+// "change" and "changing", "save" and "saving", "mistake" and "mistaken" meet at "chang", "sav", "mistak".
+// Without this, a video about changing oil never mentions a "change".
+function dropE(w) {
+  return w.length > 3 && w.endsWith('e') && !w.endsWith('ee') ? w.slice(0, -1) : w;
 }
 
 /** Lowercase word tokens, keeping internal apostrophes and hyphens ("don't", "twenty-five"). */

@@ -216,6 +216,39 @@ The new misses point elsewhere:
 **Limits.** Both labellers are the same model, so their agreement is not independent human judgement. The fresh
 sets are now spent: the next round of fixes needs another fresh set, ideally labelled by pilot creators.
 
+## Phase 8: Checker v3 and a second fresh measurement (done)
+
+**Why this one.** Phase 7's held-out numbers were the weakest the project published, and its misses pointed at
+specific, general causes. The protocol was ready to run again.
+
+### What was built
+
+- **A second fresh held-out set:**
+  - The v0.9 sets became dev, and an agent with only the labelling guide wrote six new transcripts.
+  - A second agent labelled them blind and agreed on 89 of 90.
+  - They were committed with the v0.9 checker's baseline before any v1.0 result.
+- **Checker fixes** from the v0.9 misses:
+  - a stemmer that meets inflections;
+  - set-aside subjects block;
+  - first-hand claims in any verb, contradicted by first-person refusals;
+  - advice nouns are unverified, not unsupported;
+  - whole-job totals and "about an hour";
+  - contradicted absolutes block.
+- **README screenshots** from the browser test.
+
+**Exit gate (met):** measured once on the fresh set, and published with its cost
+([eval/README.md](../eval/README.md#v10-a-second-fresh-set-and-fixes-that-carried-over)).
+
+| Fresh held out (89 cases) | v0.9 | v1.0 |
+|---|--:|--:|
+| All rules F1 | 69.6% | 76.7% |
+| Blocks export: precision / recall | 76.2% / 42.1% | 85.2% / 60.5% |
+| Experience precision | 66.7% | 60.0% |
+
+**Next for the checker:** unknown units ("80 WPM"), new subjects inside a covered title (the semantic judge), and
+prices bound to the item they price. They need another fresh set to measure, ideally one labelled by pilot
+creators.
+
 ## Later, if evidence supports it
 
 Watchlists, scheduled research digests, deeper channel analytics, bulk workflows, and visual comparison against reference videos' thumbnails, which would need server-side JPEG decoding. Billing and ads only after the product is validated.

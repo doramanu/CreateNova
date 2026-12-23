@@ -120,10 +120,28 @@ except for one plain parsing bug: "$3,200" read as "$3". That fix is labelled as
 and the figure after it (71%) is not quoted as an estimate. A dev gain is a hypothesis until data
 nobody tuned against confirms it, and here most of it wasn't confirmed.
 
+## 10. The second round carried over
+
+**What happened.** Phase 8 ran the Phase 7 protocol again. This time the fixes came from misses on copy someone
+else wrote:
+- a stemmer that didn't match "change" to "changing";
+- subjects the video explicitly sets aside;
+- first-hand claims in verbs the checker didn't know.
+
+A second fresh set was committed with the old checker's score (`ac6426e`) before the new checker ran on it.
+Held-out F1 rose from 70% to 77%, and blocking recall from 42% to 61%. That is the gain Phase 7 had hoped for and
+didn't get.
+
+**Decision.** The number is published together with its one measured cost: experience precision fell from 67% to
+60%, because "I Skimmed" is now checked but the video says "skim" in other words. The lesson from items 9 and 10
+together is that where the training examples come from matters more than how many fixes are made. Misses on your
+own copy teach you about your own copy.
+
 ## Patterns
 
 - **Make every check able to fail.** Break the thing on purpose once and watch the test go red.
 - **Wait for conditions, not time.**
 - **Report the held-out number, and write down a miss before deciding whether it may be fixed.**
 - **Once its misses have been read, a held-out set is spent.** Measure the next change on new data.
+- **Fix what failed on other people's examples, not only your own.**
 - **When a rule's numbers look bad, change what you measure only through the rules you set in advance.**
