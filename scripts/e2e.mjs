@@ -230,6 +230,23 @@ try {
   await ev(`document.querySelector('.inspector .flag.error .ev-link').click()`);
   await waitFor(`document.querySelector('.inspector .segment.hl')`, 'evidence highlighted');
   await shot('02-flagged');
+
+  // A verdict on a flag, with a reason, survives a reload. Only a hash of the flag and the rule reach the server.
+  await waitFor(`document.querySelector('.inspector .flag.error .verdict-btn:not([disabled])')`, 'verdict buttons ready');
+  await click('.inspector .flag.error .verdict-btn', 'Not a problem');
+  await waitFor(`document.querySelector('.inspector .flag.error .verdict-btn[aria-pressed="true"]')?.textContent === 'Not a problem'`, 'verdict pressed');
+  await click('.inspector .flag.error .reasons .chip-btn', 'fair framing');
+  await waitFor(`document.querySelector('.inspector .flag.error .reasons [aria-pressed="true"]')?.textContent.includes('fair framing')`, 'reason pressed');
+  await shot('02b-verdict');
+  // Mark the old page so the wait below can't pass on it before the reload replaces it.
+  await ev(`window.__beforeReload = true`);
+  await send('Page.reload');
+  await waitFor(`!window.__beforeReload && document.querySelectorAll('.option canvas').length === 3 && document.querySelector('.editor canvas')`, 'package view after reload');
+  await ev(`document.querySelectorAll('.option')[2].click()`);
+  await waitFor(`document.querySelector('.inspector .flag.error .verdict-btn[aria-pressed="true"]')?.textContent === 'Not a problem'
+    && document.querySelector('.inspector .flag.error .reasons [aria-pressed="true"]')?.textContent.includes('fair framing')`, 'verdict kept after reload');
+  ok('a flag marked "Not a problem", with a reason, is still marked after a reload');
+
   await click('.inspector .flag.error button.primary', 'Apply');
   await waitFor(`document.querySelectorAll('.option textarea')[2].value.includes('3 Budget')`, 'title fixed');
   await click('.inspector .flag.error button.primary', 'Apply');

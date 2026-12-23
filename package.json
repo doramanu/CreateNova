@@ -1,6 +1,6 @@
 {
   "name": "createnova",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A packaging studio for educational YouTube creators: transcript-grounded titles and thumbnails, editable variants, and validated exports.",
   "type": "module",
   "private": true,

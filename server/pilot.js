@@ -11,6 +11,7 @@
 import { parseTranscript } from '../shared/transcript.js';
 import { indexTranscript, checkCopy, familyOf, FAMILIES } from '../shared/claims.js';
 import { thumbnailTextOf } from '../shared/layers.js';
+import { REASONS, QUIETABLE } from '../shared/feedback.js';
 
 const OUTCOMES = ['fixed', 'regenerated', 'restored', 'exported', 'open'];
 const median = (xs) => {
@@ -68,6 +69,9 @@ export function pilotReport(db, { includeLocal = true, now = new Date() } = {}) 
   const exportsOf = db.prepare('SELECT manifest, created_at FROM exports WHERE project_id = ? ORDER BY created_at');
   const testsOf = db.prepare('SELECT outcome FROM experiments WHERE project_id = ?');
   const lessonsOf = db.prepare('SELECT COUNT(*) AS n FROM lessons WHERE owner_id = ?');
+  const verdictsOf = db.prepare(`SELECT f.code, f.severity, f.verdict, f.reason FROM flag_feedback f JOIN variants v ON v.id = f.variant_id
+    JOIN projects p ON p.id = v.project_id WHERE p.owner_id = ? AND p.is_demo = 0`);
+  const quietOf = db.prepare('SELECT code FROM quiet_rules WHERE owner_id = ?');
   const lessonLinksOf = db.prepare('SELECT COUNT(*) AS n FROM project_lessons pl JOIN projects p ON p.id = pl.project_id WHERE p.owner_id = ? AND p.is_demo = 0');
 
   const funnel = { started: 0, transcript: 0, generated: 0, edited: 0, exported: 0, tested: 0 };
@@ -76,6 +80,10 @@ export function pilotReport(db, { includeLocal = true, now = new Date() } = {}) 
   const hoursToFirstExport = [];
   const outcomes = {};
   const accounts = [];
+  // Creators' verdicts on flags: the only labels that don't come from the checker's author.
+  const judged = Object.fromEntries(FAMILIES.map((f) => [f, { fair: 0, wrong: 0, reasons: Object.fromEntries(Object.keys(REASONS).map((k) => [k, 0])) }]));
+  // How many accounts quieted each "check this" rule: the strongest sign a rule annoys the people it serves.
+  const quieted = Object.fromEntries(Object.keys(QUIETABLE).map((c) => [c, 0]));
   let lessons = 0, lessonLinks = 0;
 
   let anon = 0;
@@ -122,6 +130,13 @@ export function pilotReport(db, { includeLocal = true, now = new Date() } = {}) 
       if (finished.length) { funnel.tested++; row.tested++; }
       for (const t of finished) outcomes[t.outcome] = (outcomes[t.outcome] || 0) + 1;
     }
+    for (const v of verdictsOf.all(person.id)) {
+      const fam = familyOf(v);
+      if (!fam) continue;
+      judged[fam][v.verdict]++;
+      if (v.reason) judged[fam].reasons[v.reason]++;
+    }
+    for (const q of quietOf.all(person.id)) if (q.code in quieted) quieted[q.code]++;
     lessons += lessonsOf.get(person.id).n;
     lessonLinks += lessonLinksOf.get(person.id).n;
     accounts.push(row);
@@ -135,6 +150,8 @@ export function pilotReport(db, { includeLocal = true, now = new Date() } = {}) 
     exportedOptions: { total: exportedOptions.total, editedFirst: exportedOptions.editedFirst, medianEditsBefore: median(exportedOptions.editsBefore) },
     medianHoursToFirstExport: median(hoursToFirstExport),
     checker,
+    judged,
+    quieted,
     tests: { finished: Object.values(outcomes).reduce((a, b) => a + b, 0), outcomes },
     lessons: { saved: lessons, linkedToBriefs: lessonLinks },
     perAccount: accounts
@@ -162,6 +179,19 @@ export function pilotMarkdown(r) {
     ...Object.entries(r.checker).map(([fam, c]) => `| ${fam} | ${c.raised} | ${c.fixed} (${pct(c.fixed, c.raised)}) | ${c.regenerated} | ${c.restored} | ${c.exported} (${pct(c.exported, c.raised)}) | ${c.open} |`),
     '',
     '"Fixed by an edit" is the best sign a flag was useful. "Exported anyway" is the best sign of a false alarm (or a deliberate choice): those rules are the first to re-examine in the labelled eval.', '',
+    '## Creators\' verdicts on flags', '',
+    'Creators can mark a flag "Fair" or "Not a problem". Precision here is fair / (fair + not a problem): how often the people the checker serves agreed it was right to speak up. These are the only labels that don\'t come from the checker\'s author.', '',
+    '| Rule | Fair | Not a problem | Creator-judged precision |', '|---|--:|--:|--:|',
+    ...Object.entries(r.judged || {}).map(([fam, j]) => `| ${fam} | ${j.fair} | ${j.wrong} | ${pct(j.fair, j.fair + j.wrong)} |`),
+    '',
+    'Why creators said "Not a problem", when they said:', '',
+    `| Rule | ${Object.values(REASONS).join(' | ')} |`, `|---|${Object.keys(REASONS).map(() => '--:').join('|')}|`,
+    ...Object.entries(r.judged || {}).map(([fam, j]) => `| ${fam} | ${Object.keys(REASONS).map((k) => j.reasons?.[k] || 0).join(' | ')} |`),
+    '',
+    'Accounts that quieted a "check this" rule for themselves:', '',
+    '| Rule | Accounts |', '|---|--:|',
+    ...Object.entries(r.quieted || {}).map(([code, n]) => `| ${QUIETABLE[code]} (${code}) | ${n} |`),
+    '',
     '## Tests and lessons', '',
     `Finished tests: ${r.tests.finished}${r.tests.finished ? ` (${Object.entries(r.tests.outcomes).map(([k, n]) => `${n} ${k}`).join(', ')})` : ''}. Lessons saved: ${r.lessons.saved}; linked to briefs ${r.lessons.linkedToBriefs} times.`, '',
     '## Per account', '',

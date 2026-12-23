@@ -76,7 +76,7 @@ To rehearse failure handling, start with `FIXTURE_FAIL_SLOTS=1 npm start`. Optio
 | **Brief** | Working title, topic, target viewer and the promise the video makes. The transcript is parsed into addressable passages. Autosaves. |
 | **Brand** | Brand colours, text colour and outline, three text styles, and your face photo. Applied automatically to new options, or to existing ones in one click. Uploads are identified from their bytes (PNG, JPEG, WebP; up to 8 MB). |
 | **Package** | Three options with deliberately different framings (*Outcome*, *Problem*, *Proof*), each with a title and an editable thumbnail: text and image layers, ordering, photo backgrounds, undo/redo and full version history. |
-| **Check** | Each title and thumbnail is checked against the transcript as you type. The inspector shows every flag with its evidence and a fix where one is possible. It also warns when two options' thumbnails look like the same picture, since a test between them would teach you nothing. |
+| **Check** | Each title and thumbnail is checked against the transcript as you type. The inspector shows every flag with its evidence and a one-click fix where one is possible (a count, time or price the video states, or dropping a strong word), offered only when the fixed copy passes. Mark any flag **Fair** or **Not a problem** (with a reason if you like); after three, a "check this" rule can be quieted for you. It also warns when two options' thumbnails look like the same picture, since a test between them would teach you nothing. |
 | **Export** | Phone-feed preview. Images are validated server-side: 1280×720, PNG or JPEG, under 2 MB. Unsupported promises have to be acknowledged before export, and the manifest records that they were, along with the references each option was generated from. The server also signs each thumbnail and notes any that look like one you exported for another video. |
 | **Research** | A board of reference videos with your note on what to borrow, tags, and the title patterns detected across them (questions, numbers, comparisons…). Public metadata comes from the YouTube Data API, with the source and fetch time shown, a daily quota budget and a cache; or enter a video by hand. Link references to a brief and they steer structure, never wording or facts. |
 | **Results** | Record YouTube Studio's title and thumbnail test against the export it used, so each option is pinned to the exact version tested. Studio's verdict is kept as given (winner, preferred, performed the same, stopped early). Optional impressions and clicks add a 95% range per option and the chance each is best, with a note when that disagrees with Studio. Link the published video and import Studio's analytics CSV for dated snapshots. |
@@ -89,8 +89,8 @@ To rehearse failure handling, start with `FIXTURE_FAIL_SLOTS=1 npm start`. Optio
 |---|---|---|
 | Overstated quantity | "10 mics" when the video counts 3 (from "three microphones", "the third mic") | Unsupported, with a rewrite |
 | Quantity of something never mentioned | "5 webcams" in a microphone video | Unsupported |
-| Price outside what the video says | "Under $20" when the mics cost $25–$45 | Unsupported |
-| Duration the video contradicts | "in 2 hours" when the video says "it takes about two days" | Unsupported |
+| Price outside what the video says | "Under $20" when the mics cost $25–$45 | Unsupported, with a fix |
+| Duration the video contradicts | "in 2 hours" when the video says "it takes about two days" | Unsupported, with a fix |
 | Unverifiable duration, rate or first-person claim | "in 30 seconds", "10 minutes a day", "I built…" when nothing in the video says so | Check this |
 | Absolute claims | "best", "ultimate", "never"; "Perfect" when the video says "it's not perfect"; "every analyst" when the video says "every day" | Check this |
 | Too close to a reference | A title that shares most of its words, or a run of five, with a video on your research board | Check this |
@@ -181,7 +181,7 @@ The browser end-to-end step also signs up, signs out and signs back in on a seco
 
 ## Status
 
-**Done:** Phases 1–8 of the [roadmap](docs/ROADMAP.md):
+**Done:** Phases 1–9 of the [roadmap](docs/ROADMAP.md):
 - **Phase 1:** the core flow.
 - **Phase 2:** the design studio, CI, Docker, metrics and the eval.
 - **Phase 3:** the research board, YouTube metadata, reference lineage, the calendar and keyword groups.
@@ -190,8 +190,9 @@ The browser end-to-end step also signs up, signs out and signs back in on a seco
 - **Phase 6:** visual distinctness of thumbnails, measured on 220 labelled image pairs (held out: 95.8% precision and recall).
 - **Phase 7:** a second round of checker fixes, measured on a fresh held-out set that was written without seeing the checker and labelled twice (held-out F1 66% → 69%).
 - **Phase 8:** checker v3 from the misses on that fresh set, measured on a second fresh set (held-out F1 70% → 77%, blocking recall 42% → 61%), plus screenshots.
+- **Phase 9:** creators judge the checker: Fair / Not a problem on every flag with an optional reason, quieting a "check this" rule for yourself, more verified one-click fixes, and creator-judged precision per rule in the pilot report.
 
-**Next:** running the creator pilot ([PILOT.md](docs/PILOT.md)) and a public demo. On the checker side, the published held-out misses come next: unknown units, new subjects inside a covered title, and prices bound to the wrong item. They will need another fresh set to measure, ideally labelled by pilot creators.
+**Proposed next:** an upload kit (description, chapters, tags and hook timing from the transcript), a niche radar (watchlist, outlier videos, viewer questions), a search competition read without made-up volumes, and a channel connection; see [the roadmap](docs/ROADMAP.md#proposed-next-tools-from-research-to-upload-phases-1013). Also running the creator pilot ([PILOT.md](docs/PILOT.md)) and a public demo. On the checker side, the published held-out misses come next: unknown units, new subjects inside a covered title, and prices bound to the wrong item. They will need another fresh set to measure, ideally labelled by pilot creators.
 
 Not built yet: a direct YouTube Analytics connection ([designed](docs/ANALYTICS_OAUTH.md)). CreateNova only reads public video metadata and the files you give it, and never writes to YouTube.
 

@@ -26,6 +26,8 @@ One Node process serves the API and the static workspace. Two runtime dependenci
 | `project_lessons` | which lessons a brief draws on | Up to five |
 | `video_stats` | dated performance snapshots | From a Studio CSV or typed in. One per project, day and period |
 | `users` | accounts, plus the built-in local user | scrypt hash, pilot consent. With accounts off, everything belongs to the local user |
+| `flag_feedback` | a creator's verdict on a flag | Fair or wrong, plus an optional reason from a fixed list. Keyed by a SHA-256 of the flag's field, rule and words, computed in the browser, so the words are never stored |
+| `quiet_rules` | "check this" rules a creator turned off for themselves | Unsupported-claim rules can't be quieted |
 | `sessions` | signed-in sessions | The id is the SHA-256 of the cookie value, so a database leak doesn't leak sessions. 14-day sliding expiry |
 
 `projects`, `reference_videos` and `lessons` have an `owner_id`. Everything else is owned through its project. `reference_videos` is unique per owner and video, so two creators can save the same video.

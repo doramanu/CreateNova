@@ -252,3 +252,26 @@ test('a total for the whole job contradicts a shorter claim about the main task,
   assert.ok(!kyCodes('Soften Old Grip in 2 Minutes').includes('error:duration-mismatch'));
   assert.ok(kyCodes('Set Up a Deck in 30 Minutes').includes('error:duration-mismatch'), '"about an hour" is a stated time');
 });
+
+test('fixes: a time, a price or a strong word is swapped for what the video says, and only a fix that clears the flag is offered', async () => {
+  const { applySuggestion } = await import('../shared/rewrite.js');
+  const t = indexTranscript(parseTranscript(`[00:00] Today I'm changing the oil in my car. The whole job took me about 45 minutes.
+[00:30] I compared three microphones for the voiceover. The cheapest one costs $25 and the other is $45.
+[01:00] Draining takes about 15 minutes. It's not perfect, but it works. Sourdough keeps for 3 days.`));
+  const fix = (text, code) => checkCopy(text, t).flags.find((f) => f.code === code)?.suggestion;
+  assert.equal(fix('Oil Change in 15 Minutes', 'duration-mismatch').text, 'Oil Change in 45 Minutes');
+  assert.equal(fix('A 10-MINUTE Oil Change', 'duration-mismatch').text, 'A 45-MINUTE Oil Change');
+  assert.equal(fix('Sourdough Lasts 2 Weeks', 'duration-mismatch').text, 'Sourdough Lasts 3 Days');
+  assert.equal(fix('Microphones Under $20', 'price-mismatch').text, 'Microphones Under $30', 'the next round number above the cheapest');
+  assert.equal(fix('The $30 Microphone', 'price-mismatch').text, 'The $25 Microphone', 'the nearest price the video says');
+  assert.equal(fix('The Ultimate Oil Change', 'absolute-claim').text, 'The Oil Change');
+  assert.equal(fix('Perfect oil change', 'absolute-contradicted').text, 'Oil change', 'keeps the capital');
+  // "Never" carries the meaning; removing it would flip the promise. And a removal must leave a title.
+  assert.equal(fix('Never Change Oil Wrong', 'absolute-claim'), undefined);
+  assert.equal(fix('Guaranteed!', 'absolute-claim'), undefined);
+  // Every offered fix, applied, clears its own flag.
+  for (const [text, code] of [['Oil Change in 15 Minutes', 'duration-mismatch'], ['Microphones Under $20', 'price-mismatch'], ['The Ultimate Oil Change', 'absolute-claim']]) {
+    const after = checkCopy(applySuggestion(text, fix(text, code)), t).flags;
+    assert.ok(!after.some((f) => f.code === code), `${text} still raises ${code}`);
+  }
+});

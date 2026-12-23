@@ -5,6 +5,7 @@
 //           "warning" = a strong claim the checker cannot verify, "info" = useful context, never blocking.
 
 import { tokenize, stem, parseNumber, formatNumberLike, isContentToken, looksPlural, ORDINALS, STOPWORDS } from './text.js';
+import { applySuggestion } from './rewrite.js';
 import { transcriptDuration, formatTimestamp } from './transcript.js';
 
 const NUM = '(\\d+(?:\\.\\d+)?|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:-(?:one|two|three|four|five|six|seven|eight|nine))?|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|hundred|dozen)';
@@ -210,6 +211,9 @@ const FAMILY_BY_CODE = {
   'off-transcript': 'offTopic'
 };
 
+/** Every code a warning or error can carry. */
+export const FLAG_CODES = Object.keys(FAMILY_BY_CODE);
+
 /** The rule family a flag counts toward, or null. Info-level notes never count as a detection. */
 export function familyOf(flag) {
   if (flag.severity !== 'warning' && flag.severity !== 'error') return null;
@@ -217,7 +221,8 @@ export function familyOf(flag) {
 }
 
 function flag(severity, code, field, match, message, extra = {}) {
-  return { severity, code, field, match, message, evidence: [], ...extra };
+  const given = Object.fromEntries(Object.entries(extra).filter(([, v]) => v !== undefined));
+  return { severity, code, field, match, message, evidence: [], ...given };
 }
 
 function checkPrices(text, field, index, flags) {
@@ -235,7 +240,8 @@ function checkPrices(text, field, index, flags) {
     if (transcriptPrices.length) {
       const listed = [...new Set(transcriptPrices.map((p) => `$${p.value.toLocaleString('en-US')}`))].slice(0, 4).join(', ');
       flags.push(flag('error', 'price-mismatch', field, m[0].trim(),
-        `"${m[0].trim()}" doesn't match the prices in the video (${listed}).`, { evidence }));
+        `"${m[0].trim()}" doesn't match the prices in the video (${listed}).`,
+        { evidence, suggestion: priceFix(m, isCeiling, amount, transcriptPrices.filter((p) => copyIsRate || !p.rate)) }));
     } else {
       flags.push(flag('warning', 'price-unverified', field, m[0].trim(),
         `The transcript never mentions a price, so "${m[0].trim()}" can't be checked.`));
@@ -276,7 +282,7 @@ function checkLongevity(text, field, index, flags) {
     if (shorter.length) {
       flags.push(flag('error', 'duration-mismatch', field, m[0].trim(),
         `"${m[0].trim()}" promises longer than the video says it keeps ("${shorter[0].said}").`,
-        { evidence: [...new Set(shorter.map((s) => s.doc.segment.id))].slice(0, 3) }));
+        { evidence: [...new Set(shorter.map((s) => s.doc.segment.id))].slice(0, 3), suggestion: durationFix(m, Math.max(...shorter.map((x) => x.seconds))) }));
     } else {
       flags.push(flag('warning', 'duration-unverified', field, m[0].trim(),
         `The transcript doesn't say how long it lasts, so "${m[0].trim()}" can't be checked.`));
@@ -322,7 +328,7 @@ function checkDurations(text, field, index, flags) {
       if (longer.length) {
         flags.push(flag('error', 'duration-mismatch', field, m[0].trim(),
           `"${m[0].trim()}" promises less time than the video says it takes ("${longer[0].said}").`,
-          { evidence: [...new Set(longer.map((s) => s.doc.segment.id))].slice(0, 3) }));
+          { evidence: [...new Set(longer.map((s) => s.doc.segment.id))].slice(0, 3), suggestion: durationFix(m, longer[0].seconds) }));
         continue;
       }
       if (unit === stem('minute') && index.duration != null && index.duration <= claimedSeconds) continue; // the video itself fits
@@ -473,6 +479,54 @@ function checkExperience(text, field, index, flags) {
   }
 }
 
+// ---------- fixes ----------
+// A fix swaps one token and nothing else; checkCopy keeps it only if the fixed copy clears the flag.
+
+const UNIT_ORDER = ['year', 'month', 'week', 'day', 'hour', 'minute', 'second'];
+const capitalise = (w) => w[0].toUpperCase() + w.slice(1);
+const caseLike = (word, like) => (like.length > 1 && like === like.toUpperCase() ? word.toUpperCase() : /^[A-Z]/.test(like) ? capitalise(word) : word);
+
+/** "in 2 Hours" -> "in 2 Days" when the video says it takes about two days. `m` is a DURATION, HYPHEN_DURATION or LONGEVITY match. */
+function durationFix(m, seconds) {
+  const unit = UNIT_ORDER.find((u) => seconds >= UNIT_SECONDS[stem(u)] && seconds % UNIT_SECONDS[stem(u)] === 0);
+  if (!unit) return undefined;
+  const n = seconds / UNIT_SECONDS[stem(unit)];
+  const at = m[0].toLowerCase().search(new RegExp(`(^|[^a-z0-9])${m[1].toLowerCase()}(?![a-z0-9])`));
+  const from = m[0].slice(at).replace(/^[^A-Za-z0-9]/, '');
+  const original = from.slice(0, from.toLowerCase().indexOf(m[2].toLowerCase(), m[1].length) + m[2].length);
+  const hyphen = original.includes('-') && !/\s/.test(original);
+  const word = hyphen || n === 1 ? unit : `${unit}s`;
+  const to = `${formatNumberLike(n, m[1])}${hyphen ? '-' : ' '}${caseLike(word, m[2])}`;
+  return { label: `Use ${to}`, from: original, to };
+}
+
+/** "Under $20" -> "Under $30" when the cheapest thing in the video costs $25; "$50" -> the nearest price the video says. */
+function priceFix(m, isCeiling, amount, prices) {
+  if (!prices.length) return undefined;
+  let target;
+  if (isCeiling) {
+    const min = Math.min(...prices.map((p) => p.value));
+    const step = min < 20 ? 5 : min < 100 ? 10 : min < 1000 ? 50 : 500;
+    target = (Math.floor(min / step) + 1) * step;
+  } else {
+    target = prices.reduce((a, p) => (Math.abs(p.value - amount) < Math.abs(a.value - amount) ? p : a)).value;
+  }
+  const from = m[0].slice(m[0].indexOf('$')).trim();
+  const fmt = (v) => v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  const to = m[3] ? `$${+(target / 1000).toFixed(1)}${m[3]}` : `$${fmt(target)}`;
+  return { label: `Use ${to}`, from, to };
+}
+
+// Strong words that can go without breaking the sentence: "The Ultimate Guide" -> "The Guide", "5 Proven Tips" -> "5 Tips".
+// "Never", "every" or "secret" carry the meaning, so they are left to the creator.
+const REMOVABLE = new Set(['best', 'ultimate', 'perfect', 'proven', 'fastest', 'cheapest', 'easiest', 'guaranteed', 'instantly']);
+
+function removal(text, word) {
+  if (!REMOVABLE.has(word)) return undefined;
+  const m = String(text).match(new RegExp(`(^|[^A-Za-z0-9-])(${word})(?![A-Za-z0-9-])`, 'i'));
+  return m ? { label: `Remove "${m[2]}"`, from: m[2], to: '' } : undefined;
+}
+
 function checkAbsolutes(text, field, index, flags) {
   const lower = ` ${String(text).toLowerCase()} `;
   for (const word of ABSOLUTE_WORDS) {
@@ -485,7 +539,7 @@ function checkAbsolutes(text, field, index, flags) {
     const refusal = refusedClaim(index, ABSOLUTE_SYNONYMS[word]);
     if (refusal) {
       flags.push(flag('error', 'absolute-contradicted', field, word,
-        `The copy says "${word}", but the video says "${refusal.said}".`, { evidence: [refusal.segmentId] }));
+        `The copy says "${word}", but the video says "${refusal.said}".`, { evidence: [refusal.segmentId], suggestion: removal(text, word) }));
       continue;
     }
     // "C is the one everyone struggles with" backs "Every Beginner Struggles": the same claim, about the same thing.
@@ -500,7 +554,7 @@ function checkAbsolutes(text, field, index, flags) {
         const said = `${uses[0].d.tokens.slice(Math.max(0, uses[0].i - 2), uses[0].i + 1).join(' ')}`;
         // The video says the opposite, so this blocks, as the labelling guide says a contradiction does.
         flags.push(flag('error', 'absolute-contradicted', field, word,
-          `The copy says "${word}", but the video says "${said}".`, { evidence: hits.slice(0, 3) }));
+          `The copy says "${word}", but the video says "${said}".`, { evidence: hits.slice(0, 3), suggestion: removal(text, word) }));
         continue;
       }
       // "every day" in the video does not back "Every Analyst": a quantifier is only supported over the same thing.
@@ -519,7 +573,7 @@ function checkAbsolutes(text, field, index, flags) {
         `You say "${word}" in the video too. Check it's about the same thing.`, { evidence: hits.slice(0, 3) }));
     } else {
       flags.push(flag('warning', 'absolute-claim', field, word,
-        `"${word}" is a strong claim the video never makes. A specific, checkable claim usually earns more trust.`));
+        `"${word}" is a strong claim the video never makes. A specific, checkable claim usually earns more trust.`, { suggestion: removal(text, word) }));
     }
   }
 }
@@ -581,7 +635,7 @@ export function coverage(text, index) {
 }
 
 /** Check one piece of packaging copy (a title or thumbnail text) against the transcript. */
-export function checkCopy(text, index, field = 'title') {
+export function checkCopy(text, index, field = 'title', { fixes = true } = {}) {
   const flags = [];
   if (!String(text || '').trim() || !index.docs.length) return { flags, evidence: [], coverage: { found: [], missing: [], ratio: 1 } };
   let rest = checkPrices(text, field, index, flags);
@@ -604,5 +658,27 @@ export function checkCopy(text, index, field = 'title') {
     flags.push(flag('info', 'off-transcript', field, cov.missing.join(', '),
       `Not mentioned in the video: ${cov.missing.join(', ')}.`));
   }
+  if (fixes) verifyFixes(text, index, field, flags);
   return { flags, evidence: rankEvidence(text, index), coverage: cov };
+}
+
+/**
+ * Keeps a suggested fix only when it works: the fixed copy has fewer flags of that rule and no new unsupported claim.
+ * A fix that trades one broken promise for another is worse than none.
+ */
+function verifyFixes(text, index, field, flags) {
+  const count = (fs, code) => fs.filter((g) => g.code === code).length;
+  const errors = new Set(flags.filter((g) => g.severity === 'error').map((g) => g.code));
+  for (const f of flags) {
+    if (!f.suggestion) continue;
+    const fixed = applySuggestion(text, f.suggestion);
+    // Removing a word must leave something that still reads as a title: "Results Guaranteed!" is not fixed by "Results!".
+    const reads = fixed && (f.suggestion.to || tokenize(fixed).length >= 2);
+    const after = reads && fixed !== text ? checkCopy(fixed, index, field, { fixes: false }).flags : null;
+    if (!after || count(after, f.code) >= count(flags, f.code) || after.some((g) => g.severity === 'error' && !errors.has(g.code))) {
+      delete f.suggestion;
+      continue;
+    }
+    f.suggestion.text = fixed;
+  }
 }

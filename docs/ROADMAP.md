@@ -249,9 +249,96 @@ specific, general causes. The protocol was ready to run again.
 prices bound to the item they price. They need another fresh set to measure, ideally one labelled by pilot
 creators.
 
+## Phase 9: Creators judge the checker (done)
+
+**Why this one.** Every label the checker has been measured on so far came from its author or from agents
+briefed by its author. The people it serves never had a say. The pilot report could only guess at a false
+alarm from "exported anyway".
+
+### What was built
+
+- **A verdict on every flag:**
+  - **Fair** or **Not a problem**, under each warning and error;
+  - after Not a problem, an optional reason from a fixed list.
+  - The browser hashes the flag's field, rule and words, and only the hash and the rule reach the server.
+- **Quiet a rule for yourself:**
+  - after three Not a problem verdicts on a "check this" rule, the flag offers to quiet it;
+  - quieted flags fold into a section with Turn back on.
+  - Rules that block export can't be quieted.
+- **More one-click fixes:**
+  - a time the video contradicts is swapped for the time it states;
+  - a price for the nearest price it says, or a round ceiling above the cheapest;
+  - a removable strong word ("Ultimate", "Proven") is dropped.
+  - A fix is offered only when the fixed copy clears the flag without a new unsupported claim.
+- **Pilot report:** creator-judged precision, reasons and quieted counts per rule, as counts only.
+
+**Exit gate (met):**
+- API tests cover the round trip, validation, isolation and the report.
+- The isolation sweep covers the new routes.
+- The browser test marks a flag, gives a reason, reloads and finds both kept.
+- Detection and the eval baseline are unchanged.
+
+## Proposed next: tools from research to upload (Phases 10–13)
+
+Tools like vidIQ cover keyword research, competitor tracking, outlier videos, upload SEO and channel analytics.
+CreateNova already has:
+- the packaging work: three framings, a thumbnail studio and the promise checker;
+- research: a reference board with YouTube metadata, title patterns and keyword phrasings without volumes;
+- planning: briefs and a calendar;
+- learning: test results, the Studio CSV import, lessons and insights.
+
+What follows fills the gaps that fit solo educational creators, in order of value per unit of risk. Each phase
+keeps the existing rules:
+- data is labelled with its source and fetch time;
+- no number is implied that YouTube doesn't give;
+- nothing is copied from other creators;
+- generated text passes the checker.
+
+### Phase 10: Upload kit (no new data source)
+
+- **Description and chapters from the transcript.** Chapter titles at the timestamps where topics change,
+  and a description that summarises what the video actually covers. Both run through the promise checker.
+- **Tags and hashtags.** Drawn from the transcript's key terms and the brief, not copied from other videos.
+- **Hook timing.** When the transcript first delivers what the title promises: "the title promises a price
+  comparison; the video starts it at 4:12". A slow delivery is a retention risk.
+- **Upload checklist.** Title, thumbnail, description, chapters, tags and end screen, copied in one go.
+
+### Phase 11: Niche radar (YouTube Data API, already integrated)
+
+- **Watchlist.** Channels a creator follows, with new uploads collected into a digest. This uses `playlistItems`,
+  which is cheap on quota.
+- **Outliers.** Videos with views well above their own channel's median for their age, ranked. This is the
+  honest version of "what's working in my niche", because each video is compared with its own channel.
+- **Viewer questions.** Questions mined from public comments on the creator's own videos and on watched
+  channels (`commentThreads`), grouped into video ideas.
+- **Idea board.** Outliers, questions and the creator's lessons become ideas that start a brief.
+
+### Phase 12: Search demand, without made-up volumes
+
+- **Competition read for a phrase.** For the top search results: how old they are, views per day, and channel
+  size. A phrase where small channels get views is an opening.
+- **Cost.** It is shown as a read of the results, never as a search volume. `search.list` costs 100 quota units,
+  so results are cached for a day and counted against the daily budget.
+
+### Phase 13: Your channel (needs the creator's Google sign-in)
+
+- **Early performance.** Views per hour for a new upload against the creator's own typical first 48 hours,
+  from public data.
+- **YouTube Analytics connection,** as [designed](ANALYTICS_OAUTH.md): impressions, CTR, retention, and when
+  the creator's viewers are on YouTube (best time to post). Test results and lessons fill in by themselves.
+- **What it needs:** a Google Cloud OAuth client and Google's verification for the scope. That is the owner's
+  decision and account, so it comes last.
+
+### Not planned
+
+- **Copying competitors' tags or titles.** It works against the originality guard.
+- **A browser extension.** It is a second product to maintain.
+- **AI chat coaching,** while the core tools are unvalidated.
+- **Billing and ads,** only after the pilot shows creators keep using it.
+
 ## Later, if evidence supports it
 
-Watchlists, scheduled research digests, deeper channel analytics, bulk workflows, and visual comparison against reference videos' thumbnails, which would need server-side JPEG decoding. Billing and ads only after the product is validated.
+Bulk workflows, and visual comparison against reference videos' thumbnails, which would need server-side JPEG decoding.
 
 ## Research question (optional)
 
