@@ -35,7 +35,8 @@
 :root[data-theme="light"] .mode-badge::before { background: #8b7cff; }
 :root[data-theme="light"] .page-head p { color: #241a45; }
 :root[data-theme="light"] .crumbs { color: #3c3263; }
-:root[data-theme="light"] .tab { background: rgba(255, 255, 255, 0.7); border-color: rgba(124, 92, 255, 0.34); }
+:root[data-theme="light"] .tabs { background: rgba(255, 255, 255, .62); }
+:root[data-theme="light"] .tab { background: transparent; border-color: transparent; }
 :root[data-theme="light"] .tab[aria-current="page"] { background: #6d4aff; border-color: #9b84ff; box-shadow: 0 0 22px -4px rgba(124, 92, 255, .8); }
 
 /* ---- css/account.css ---- */

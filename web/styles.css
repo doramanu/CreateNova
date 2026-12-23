@@ -41,7 +41,7 @@
 }
 :root[data-theme="dark"] {
   --paper: #040a14;
-  --surface: rgba(7, 34, 60, .55);
+  --surface: rgba(6, 18, 36, .7);
   --sunken: rgba(2, 9, 20, .55);
   --ink: #eef5ff;
   --muted: #b4c5dc;
@@ -62,7 +62,7 @@
   --field: rgba(1, 6, 14, .55);
   --toast-bg: #0b2a47; --toast-ink: #f1f4ff;
   --rail-bg: rgba(2, 8, 18, .8); --rail-ink: #eaf2ff; --rail-muted: #a9bcd6; --rail-label: #93a8c6;
-  --rail-hover: rgba(110, 165, 215, .1); --rail-active: rgba(109, 74, 255, .3); --rail-line: rgba(110, 165, 215, .16);
+  --rail-hover: rgba(110, 165, 215, .1); --rail-active: rgba(109, 74, 255, .62); --rail-line: rgba(110, 165, 215, .16);
   --rail-accent: #a48bff; --rail-icon-active: #fff;
   --badge-bg: rgba(255, 255, 255, .05); --badge-ink: #c4cbea;
   --checker-a: #0c2640; --checker-b: #071a2e;
@@ -499,7 +499,7 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 /* Frosted glass: translucent, blurred, light-edged. Text contrast is audited against the composited colour. */
 :root[data-theme] .card, :root[data-theme] .rail, :root[data-theme] .inspector, :root[data-theme] .tab,
 :root[data-theme] dialog { backdrop-filter: blur(16px) saturate(135%); -webkit-backdrop-filter: blur(16px) saturate(135%); }
-:root[data-theme] .card { border: 1px solid rgba(110, 165, 215, .28); }
+:root[data-theme] .card { border: 1px solid rgba(110, 165, 215, .22); }
 :root[data-theme] .card-pad { padding: 20px 22px; }
 :root[data-theme] h2 { font-size: 21px; font-weight: 650; letter-spacing: -.005em; }
 :root[data-theme] h3 { color: var(--muted); }
@@ -549,11 +549,20 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 :root[data-theme] .crumbs a { color: var(--accent-ink); }
 :root[data-theme] .crumbs [aria-current] { color: var(--ink); font-weight: 500; }
 :root[data-theme] .project-head { margin-bottom: 16px; align-items: center; }
-:root[data-theme] .tabs { gap: 12px; margin-bottom: 24px; }
-:root[data-theme] .tab { padding: 11px 10px; font-size: 16.5px; font-weight: 500; gap: 10px; background: rgba(3, 18, 34, .6); border-color: rgba(110, 165, 215, .32); }
-:root[data-theme] .tab .num { font-size: 16.5px; color: var(--ink); }
-:root[data-theme] .tab[aria-current="page"] { background: #6d4aff; border-color: #9b84ff; box-shadow: 0 0 22px -4px rgba(124, 92, 255, .8); font-weight: 650; }
+/* Stages as one segmented bar, the current one filled. */
+:root[data-theme] .tabs { display: flex; flex-wrap: wrap; gap: 4px; width: fit-content; max-width: 100%; padding: 5px; margin-bottom: 24px;
+  border: 1px solid var(--line-strong); border-radius: 14px; background: rgba(3, 10, 22, .66); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+:root[data-theme] .tab { padding: 9px 24px; font-size: 16px; font-weight: 500; gap: 10px; background: transparent; border-color: transparent; border-radius: 10px; box-shadow: none; }
+:root[data-theme] .tab:hover { background: var(--hover); border-color: transparent; }
+:root[data-theme] .tab .num { font-size: 16px; color: var(--muted); }
+:root[data-theme] .tab[aria-current="page"] { background: #6d4aff; border-color: #8a6dff; box-shadow: 0 0 22px -6px rgba(124, 92, 255, .85); font-weight: 650; }
+:root[data-theme] .tab[aria-current="page"] .num { color: #fff; }
 :root[data-theme] .tab .faint { font-size: 12px; }
+.project-head .meta-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; }
+.project-head .save-pill { padding: 0; font-size: 14px; color: var(--muted); }
+.project-head .save-pill .ico { width: 16px; height: 16px; }
+/* The sidebar as its own glass panel. */
+:root[data-theme] .rail { border-right: 1px solid var(--rail-line); border-radius: 0 22px 22px 0; }
 @media (max-width: 960px) { :root[data-theme] h1, :root[data-theme] .project-head h1, :root[data-theme] .hero h1, :root[data-theme] .page-head h1 { font-size: 32px; } }
 
 /* ---------- home ---------- */
@@ -586,7 +595,7 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 .flag .actions .btn { white-space: normal; text-align: left; max-width: 100%; }
 .tab { min-width: 0; }
 .tab .faint { white-space: nowrap; }
-@media (max-width: 1500px) { :root[data-theme] .tab { gap: 6px; padding-inline: 6px; } :root[data-theme] .tab .faint { font-size: 11px; } }
+@media (max-width: 1500px) { :root[data-theme] .tab { gap: 8px; padding-inline: 16px; } :root[data-theme] .tab .faint { font-size: 11px; } }
 
 /* Sidebar groups: Research board with Niche radar under it */
 .nav-row { display: flex; align-items: center; gap: 2px; }
