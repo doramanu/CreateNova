@@ -81,16 +81,16 @@ CI runs on every push and pull request:
 ```mermaid
 flowchart LR
   subgraph Browser
-    UI[Workspace UI<br/>vanilla ES modules] --> Canvas[Canvas thumbnail editor]
-    UI --> SharedB[shared/: transcript parser,<br/>promise checker]
+    UI["Workspace UI<br/>vanilla ES modules"] --> Canvas["Canvas thumbnail editor"]
+    UI --> SharedB["shared/: transcript parser,<br/>promise checker"]
   end
-  subgraph Server[Node + Express]
-    API[REST API] --> Store[(SQLite)]
-    API --> Jobs[Job runner<br/>retries · partial results]
-    Jobs --> Text[Text provider<br/>offline | OpenAI]
-    Jobs --> Img[Image provider<br/>offline | Pollinations]
-    API --> YT[YouTube service<br/>quota · cache] --> YTP[Video metadata<br/>demo | Data API]
-    API --> SharedS[shared/: same checker,<br/>re-run at export]
+  subgraph Server["Node + Express"]
+    API["REST API"] --> Store[("SQLite")]
+    API --> Jobs["Job runner<br/>retries, partial results"]
+    Jobs --> Text["Text provider<br/>offline or OpenAI"]
+    Jobs --> Img["Image provider<br/>offline or Pollinations"]
+    API --> YT["YouTube service<br/>quota, cache"] --> YTP["Video metadata<br/>demo or Data API"]
+    API --> SharedS["shared/: same checker,<br/>re-run at export"]
   end
   UI -- JSON --> API
 ```
