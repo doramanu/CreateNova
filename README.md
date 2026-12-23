@@ -16,6 +16,7 @@
 - **Export.** A phone-feed preview and a checklist (1280×720, PNG or JPEG, under 2 MB), then a ZIP with the images, `titles.txt` and a manifest that pins each file to the exact version exported.
 - **Upload kit.** Chapters checked against YouTube's rules, a description, tags, hashtags and a Studio checklist with copy buttons.
 - **Results and lessons.** Record Studio's test against the export it used, add a click-through read with confidence ranges, and save what you learned. Lessons then guide the next brief.
+- **First 48 hours.** A published video's views over its first two days, drawn against how your recent uploads started at the same age: ahead, about usual or behind. Connect YouTube Analytics (read-only, optional) and each project's views and watch time fill in daily, with your past uploads as the comparison from day one.
 - **Research board and niche radar.** Save reference videos with what to borrow from each. Watch channels in your niche, spot videos beating their channel's median, and group the questions viewers keep asking into ideas.
 - **Search competition.** Check a phrase against YouTube's top results for it: how old they are, their views a day, and whether small channels keep up with big ones. The verdict says if there's an opening. It never invents a search volume, which YouTube doesn't publish.
 - **Calendar and projects.** Plan publish dates and keep every project in a searchable table.
@@ -26,7 +27,7 @@
 | Aurora (dark) | Dreamscape (light) |
 | --- | --- |
 | ![Home: a drop zone for a transcript, recent projects and shortcuts, under an aurora with mountains below.](docs/screenshots/home-dark.png) | ![Home in the light theme, over a lavender sky with clouds and a glass ring.](docs/screenshots/home-light.png) |
-| ![Results: the Studio verdict, watch-time share per option, the three exported thumbnails with the winner marked, and the published video.](docs/screenshots/results-dark.png) | ![Brand kit: palette, text and outline colours, lettering and face photo, with live previews of all three thumbnails.](docs/screenshots/brand-light.png) |
+| ![Results: the Studio verdict and watch-time share per option beside the published video, whose first 30 hours read 1.5× the channel's usual, drawn against the usual curve.](docs/screenshots/results-dark.png) | ![Brand kit: palette, text and outline colours, lettering and face photo, with live previews of all three thumbnails.](docs/screenshots/brand-light.png) |
 | ![Export: a phone-feed preview of the thumbnails, the size and format checklist, and the files ready to download.](docs/screenshots/export-dark.png) | ![Package: three options, each with its thumbnail, an editable title and its check result, above the thumbnail editor.](docs/screenshots/package-light.png) |
 | ![Search competition: the phrase "budget microphone" reads as an opening, with two small channels marked as keeping up in the table of top results.](docs/screenshots/search-dark.png) | ![Search competition in the light theme: "pivot tables" reads as crowded, all seven results from channels over 100K subscribers.](docs/screenshots/search-light.png) |
 | ![Projects: every project in a table with its stage, last update and an actions menu, plus search and a stage filter.](docs/screenshots/projects-dark.png) | ![Calendar: a month grid with each project on its publish date, and the next two weeks listed beside it.](docs/screenshots/calendar-light.png) |
@@ -60,6 +61,7 @@ All settings are optional and go in `.env`; see [.env.example](.env.example).
 | `OPENAI_API_KEY` | Live text generation instead of the offline generator |
 | `IMAGE_PROVIDER=pollinations` | Generated background images |
 | `YOUTUBE_API_KEY` | Real public YouTube data on the research board, radar and search competition (otherwise fictional demo channels). A search phrase costs 102 units of the daily budget (`YOUTUBE_DAILY_UNITS`, 2,000 by default) and is cached for a day |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY` | The YouTube Analytics connection on Insights (read-only). Off without them; setup in [OPERATIONS.md](docs/OPERATIONS.md#connecting-youtube-analytics) |
 | `AUTH=on` | Accounts, for sharing one server; put HTTPS in front ([OPERATIONS.md](docs/OPERATIONS.md)) |
 
 ## Development
@@ -92,6 +94,7 @@ flowchart LR
     Jobs --> Text["Text provider<br/>offline or OpenAI"]
     Jobs --> Img["Image provider<br/>offline or Pollinations"]
     API --> YT["YouTube service<br/>quota, cache"] --> YTP["Video metadata<br/>demo or Data API"]
+    API --> GA["Analytics connection<br/>Google sign-in, read-only"]
     API --> SharedS["shared/: same checker,<br/>re-run at export"]
   end
   UI -- JSON --> API
@@ -103,7 +106,7 @@ flowchart LR
 - **Every edit is an immutable version.** Exports and test results point at exact versions, and saves use optimistic concurrency.
 - **Generation is per option.** One failure never discards the other options, and retrying touches only the one that failed.
 - **Nothing from a client or a model is trusted.** Model output and layer documents are schema-validated, and images are checked from their bytes.
-- **Third-party data is labelled.** Each reference says whether it came from the YouTube API, demo data or the creator, and when. CreateNova only reads public metadata and never writes to YouTube.
+- **Third-party data is labelled.** Each reference says whether it came from the YouTube API, demo data or the creator, and when. CreateNova reads public metadata, and with the creator's consent their own Analytics, and never writes to YouTube.
 
 ```
 server/     Express app, SQLite store, job runner, providers, export pipeline, YouTube service
@@ -129,4 +132,6 @@ docs/       Architecture, operations, roadmap
 - **Narrow checks.** The checker understands counts, prices, durations, first-person claims and a set of strong words, not general meaning. A title can mislead in ways it won't catch.
 - **Offline generator.** It fills templates from facts in the transcript. It's reliable for demos, but it isn't a writer.
 - **No search volumes.** The search competition read describes the results YouTube returns for a phrase. It can't say how many people search for it, because YouTube doesn't publish that.
+- **Impressions and CTR come from the CSV.** The YouTube Analytics API doesn't provide them, so even with the connection, those two numbers come from a Studio export.
+- **Public numbers are kept 30 days.** YouTube's policies allow no longer, so without the Analytics connection, early performance compares against the last month's uploads only.
 - **Single-user by default.** CreateNova is a local app that only answers on localhost; turn on accounts to share a server.
