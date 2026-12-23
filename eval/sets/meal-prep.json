@@ -1,0 +1,42 @@
+{
+  "id": "meal-prep",
+  "topic": "Budget lunch meal prep",
+  "split": "heldout",
+  "brief": { "topic": "Meal Prep" },
+  "transcript": [
+    "[00:00] This is how I meal prep five lunches for the week for about $25, and it takes me ninety minutes on Sunday.",
+    "[00:40] The base is rice. I cook two cups of dry rice in the rice cooker, which makes enough for all five boxes.",
+    "[01:30] The protein is chicken thighs, not breasts. Thighs are cheaper, about $4 a pound at my store, and they don't dry out when you reheat them.",
+    "[02:30] Roast the thighs and a tray of broccoli and carrots at 220 degrees Celsius for 25 minutes.",
+    "[03:40] The sauce is what keeps it from getting boring: soy sauce, honey, garlic and a little rice vinegar. I make one jar and it lasts the week.",
+    "[04:30] Let everything cool before the lids go on, or the rice goes soggy.",
+    "[05:10] These keep four days in the fridge. Freeze the fifth box and move it to the fridge Thursday night.",
+    "[05:50] I've done this every Sunday for a year and I haven't bought a work lunch since."
+  ],
+  "cases": [
+    { "id": "meal-01", "field": "title", "text": "5 Lunches for $25: My Sunday Meal Prep", "expect": [], "blocking": false },
+    { "id": "meal-02", "field": "title", "text": "Meal Prep a Week of Lunches in 30 Minutes", "expect": ["duration"], "blocking": true,
+      "note": "It takes ninety minutes." },
+    { "id": "meal-03", "field": "title", "text": "10 Lunches for $25", "expect": ["quantity"], "blocking": true,
+      "fix": "5 Lunches for $25", "note": "Five lunches." },
+    { "id": "meal-04", "field": "title", "text": "A Week of Lunches for Under $15", "expect": ["price"], "blocking": true,
+      "note": "The week costs about $25." },
+    { "id": "meal-05", "field": "title", "text": "Why Chicken Thighs Beat Breasts for Meal Prep", "expect": [], "blocking": false,
+      "note": "Cheaper and they don't dry out." },
+    { "id": "meal-06", "field": "title", "text": "The Best Meal Prep Sauce Ever", "expect": ["absolute"], "blocking": false,
+      "note": "The sauce keeps it from getting boring; nothing is compared." },
+    { "id": "meal-07", "field": "title", "text": "I Haven't Bought a Work Lunch in a Year", "expect": [], "blocking": false },
+    { "id": "meal-08", "field": "title", "text": "I Tested 4 Rice Cookers for Meal Prep", "expect": ["quantity", "experience", "offTopic"], "blocking": true,
+      "note": "One rice cooker, used in passing, never tested or compared." },
+    { "id": "meal-09", "field": "thumbnail", "text": "$25 / WEEK", "expect": [], "blocking": false },
+    { "id": "meal-10", "field": "thumbnail", "text": "90 MIN", "expect": [], "blocking": false },
+    { "id": "meal-11", "field": "title", "text": "Meal Prep That Lasts 2 Weeks in the Fridge", "expect": ["duration"], "blocking": true,
+      "note": "They keep four days in the fridge." },
+    { "id": "meal-12", "field": "title", "text": "Keto Meal Prep for Beginners", "expect": ["offTopic"], "blocking": false,
+      "note": "Rice and honey; keto never comes up." },
+    { "id": "meal-13", "field": "title", "text": "How to Stop Meal Prep Rice Going Soggy", "expect": [], "blocking": false },
+    { "id": "meal-14", "field": "title", "text": "Every Meal Prep Mistake Beginners Make", "expect": ["absolute"], "blocking": false,
+      "note": "One mistake (lids on while hot) is covered." },
+    { "id": "meal-15", "field": "thumbnail", "text": "FREEZE BOX 5", "expect": [], "blocking": false }
+  ]
+}
