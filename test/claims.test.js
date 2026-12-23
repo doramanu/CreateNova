@@ -195,3 +195,10 @@ test('short and numeric tokens never make copy off-topic on their own', () => {
     assert.ok(!kCodes(thumb, 'thumbnail').includes('warning:off-transcript'), thumb);
   }
 });
+
+test('a price with a thousands separator is one price ("$3,200" is not "$3" and 200 of something)', () => {
+  const pay = indexTranscript(parseTranscript('[00:00] My take-home pay is $3,200 a month, and rent is $1,150.'));
+  const flags = checkCopy('Rent for $1,150 on $3,200 a Month', pay).flags;
+  assert.deepEqual(flags.filter((f) => f.severity !== 'info').map((f) => f.code), []);
+  assert.ok(checkCopy('Rent Under $1,000', pay).flags.some((f) => f.code === 'price-mismatch' && f.message.includes('$1,150')));
+});

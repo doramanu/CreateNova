@@ -8,8 +8,11 @@ import { tokenize, stem, parseNumber, formatNumberLike, isContentToken, looksPlu
 import { transcriptDuration, formatTimestamp } from './transcript.js';
 
 const NUM = '(\\d+(?:\\.\\d+)?|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:-(?:one|two|three|four|five|six|seven|eight|nine))?|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|hundred|dozen)';
-const PRICE_IN_TITLE = /(under|below|less than|for|at|only|just)?\s*\$\s?(\d+(?:\.\d+)?)(k)?\b/gi;
-const PRICE_IN_TEXT = new RegExp(`\\$\\s?(\\d+(?:\\.\\d+)?)|\\b${NUM}\\s+(?:dollars?|bucks)\\b`, 'gi');
+// "$3,200" is one price, not "$3" followed by a count of 200.
+const MONEY = '\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?';
+const PRICE_IN_TITLE = new RegExp(`(under|below|less than|for|at|only|just)?\\s*\\$\\s?(${MONEY})(k)?\\b`, 'gi');
+const PRICE_IN_TEXT = new RegExp(`\\$\\s?(${MONEY})|\\b${NUM}\\s+(?:dollars?|bucks)\\b`, 'gi');
+const money = (s) => Number(s.replace(/,/g, ''));
 const TIME_UNITS = 'seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?';
 const RATE = '(?:\\s+(?:a|per|each|every)\\s+(day|night|week|month))?';
 // "in 10 minutes", "in just 2 hours a day"
@@ -161,7 +164,7 @@ function pricesIn(index) {
   const out = [];
   for (const d of index.docs) {
     for (const m of d.segment.text.matchAll(PRICE_IN_TEXT)) {
-      const value = m[1] != null ? Number(m[1]) : parseNumber(m[2]);
+      const value = m[1] != null ? money(m[1]) : parseNumber(m[2]);
       const rate = RATE_AFTER.test(d.segment.text.slice(m.index + m[0].length));
       if (value != null) out.push({ value, rate, segmentId: d.segment.id });
     }
@@ -195,7 +198,7 @@ function checkPrices(text, field, index, flags) {
   const transcriptPrices = pricesIn(index);
   for (const m of text.matchAll(PRICE_IN_TITLE)) {
     const qualifier = (m[1] || '').toLowerCase();
-    const amount = Number(m[2]) * (m[3] ? 1000 : 1);
+    const amount = money(m[2]) * (m[3] ? 1000 : 1);
     const isCeiling = ['under', 'below', 'less than'].includes(qualifier);
     // "$4 a pound" backs "$4 a Pound", never "a Week of Lunches for Under $15".
     const copyIsRate = RATE_AFTER.test(text.slice(m.index + m[0].length));
@@ -204,7 +207,7 @@ function checkPrices(text, field, index, flags) {
     if (supporting.length) continue;
     const evidence = [...new Set(transcriptPrices.map((p) => p.segmentId))];
     if (transcriptPrices.length) {
-      const listed = [...new Set(transcriptPrices.map((p) => `$${p.value}`))].slice(0, 4).join(', ');
+      const listed = [...new Set(transcriptPrices.map((p) => `$${p.value.toLocaleString('en-US')}`))].slice(0, 4).join(', ');
       flags.push(flag('error', 'price-mismatch', field, m[0].trim(),
         `"${m[0].trim()}" doesn't match the prices in the video (${listed}).`, { evidence }));
     } else {
