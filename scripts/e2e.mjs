@@ -599,6 +599,13 @@ try {
       await ev(`location.hash = '${hash}'`);
       await waitFor(`document.querySelector('.main h1') && !document.querySelector('.main .loading')`, `${theme} ${name}`);
       await sleep(500);
+      if (name === 'tools') {
+        // Show a competition read: an opening in dark, a crowded phrase in light.
+        await click('.demand-try button', theme === 'dark' ? 'budget microphone' : 'pivot tables');
+        await waitFor(`document.querySelector('.demand-verdict.${theme === 'dark' ? 'opening' : 'crowded'}')`, `${theme} competition read`);
+        await ev(`document.querySelector('.demand-card').scrollIntoView({ block: 'start' })`);
+        await sleep(300);
+      }
       await ev(`document.querySelectorAll('.toast').forEach((t) => t.remove())`); // leftover "Saved" toasts from earlier steps
       await shot(`${prefix}-${name}`);
     }

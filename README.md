@@ -17,6 +17,7 @@
 - **Upload kit.** Chapters checked against YouTube's rules, a description, tags, hashtags and a Studio checklist with copy buttons.
 - **Results and lessons.** Record Studio's test against the export it used, add a click-through read with confidence ranges, and save what you learned. Lessons then guide the next brief.
 - **Research board and niche radar.** Save reference videos with what to borrow from each. Watch channels in your niche, spot videos beating their channel's median, and group the questions viewers keep asking into ideas.
+- **Search competition.** Check a phrase against YouTube's top results for it: how old they are, their views a day, and whether small channels keep up with big ones. The verdict says if there's an opening. It never invents a search volume, which YouTube doesn't publish.
 - **Calendar and projects.** Plan publish dates and keep every project in a searchable table.
 - **Two themes.** *Aurora* (dark, the default) and *Dreamscape* (light), switched from the sidebar.
 
@@ -27,6 +28,7 @@
 | ![Home: a drop zone for a transcript, recent projects and shortcuts, under an aurora with mountains below.](docs/screenshots/home-dark.png) | ![Home in the light theme, over a lavender sky with clouds and a glass ring.](docs/screenshots/home-light.png) |
 | ![Results: the Studio verdict, watch-time share per option, the three exported thumbnails with the winner marked, and the published video.](docs/screenshots/results-dark.png) | ![Brand kit: palette, text and outline colours, lettering and face photo, with live previews of all three thumbnails.](docs/screenshots/brand-light.png) |
 | ![Export: a phone-feed preview of the thumbnails, the size and format checklist, and the files ready to download.](docs/screenshots/export-dark.png) | ![Package: three options, each with its thumbnail, an editable title and its check result, above the thumbnail editor.](docs/screenshots/package-light.png) |
+| ![Search competition: the phrase "budget microphone" reads as an opening, with two small channels marked as keeping up in the table of top results.](docs/screenshots/search-dark.png) | ![Search competition in the light theme: "pivot tables" reads as crowded, all seven results from channels over 100K subscribers.](docs/screenshots/search-light.png) |
 | ![Projects: every project in a table with its stage, last update and an actions menu, plus search and a stage filter.](docs/screenshots/projects-dark.png) | ![Calendar: a month grid with each project on its publish date, and the next two weeks listed beside it.](docs/screenshots/calendar-light.png) |
 
 The screenshots show the built-in demo project. Its presenter is a generated person, not a real creator. They are taken by the browser test on every CI run.
@@ -57,7 +59,7 @@ All settings are optional and go in `.env`; see [.env.example](.env.example).
 | --- | --- |
 | `OPENAI_API_KEY` | Live text generation instead of the offline generator |
 | `IMAGE_PROVIDER=pollinations` | Generated background images |
-| `YOUTUBE_API_KEY` | Real public video metadata on the research board and radar (otherwise three fictional demo channels) |
+| `YOUTUBE_API_KEY` | Real public YouTube data on the research board, radar and search competition (otherwise fictional demo channels). A search phrase costs 102 units of the daily budget (`YOUTUBE_DAILY_UNITS`, 2,000 by default) and is cached for a day |
 | `AUTH=on` | Accounts, for sharing one server; put HTTPS in front ([OPERATIONS.md](docs/OPERATIONS.md)) |
 
 ## Development
@@ -126,4 +128,5 @@ docs/       Architecture, operations, roadmap
 
 - **Narrow checks.** The checker understands counts, prices, durations, first-person claims and a set of strong words, not general meaning. A title can mislead in ways it won't catch.
 - **Offline generator.** It fills templates from facts in the transcript. It's reliable for demos, but it isn't a writer.
+- **No search volumes.** The search competition read describes the results YouTube returns for a phrase. It can't say how many people search for it, because YouTube doesn't publish that.
 - **Single-user by default.** CreateNova is a local app that only answers on localhost; turn on accounts to share a server.

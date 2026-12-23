@@ -68,8 +68,8 @@ Text and image providers share one small interface (`generate()` and `background
 
 `server/youtube.js` wraps a metadata provider (`server/providers/youtube.js`: the Data API v3, or fixtures) in a service that owns quota, caching and provenance:
 
-- **Quota.** Each call's cost is known up front (`videos.list` costs 1 unit; a channel's uploads cost 3: channel, playlist, videos; a video's top comments cost 1). The service adds the cost to today's `api_usage` row before calling and refuses with 429 once `YOUTUBE_DAILY_UNITS` would be exceeded. "Today" is the Pacific-time day, because that is when YouTube resets quota. If YouTube itself reports `quotaExceeded`, the day is marked as spent. Fixture mode skips the budget.
-- **Cache.** Responses are cached in SQLite (6 h for a video or its comments, 1 h for a channel listing). A refresh bypasses the cache and is charged.
+- **Quota.** Each call's cost is known up front (`videos.list` costs 1 unit; a channel's uploads cost 3: channel, playlist, videos; a video's top comments cost 1; a search phrase costs 102: `search.list` at 100, then its videos and channels). The service adds the cost to today's `api_usage` row before calling and refuses with 429 once `YOUTUBE_DAILY_UNITS` would be exceeded. "Today" is the Pacific-time day, because that is when YouTube resets quota. If YouTube itself reports `quotaExceeded`, the day is marked as spent. Fixture mode skips the budget.
+- **Cache.** Responses are cached in SQLite (6 h for a video or its comments, 1 h for a channel listing, 24 h for a search phrase, keyed without case or extra spaces). A refresh bypasses the cache and is charged.
 - **Provenance.** Every reference stores `source` and `fetched_at`, and the UI shows both. View counts are always shown "as of" their fetch time. Hand-entered references are `manual` and can't be refreshed.
 - **Errors** map to HTTP codes the UI can explain: quota (429), a bad key (502), YouTube down (503, retryable).
 
@@ -87,6 +87,22 @@ Text and image providers share one small interface (`generate()` and `background
 - **The digest** reads each watched channel once (cached), and if the day's quota runs out midway, the remaining
   channels say so instead of failing the page.
 - **Privacy.** The provider maps a comment to `{ text, likeCount }` before anything else sees it.
+
+## Search competition
+
+`server/routes/demand.js` (`GET /api/search-demand?q=`) runs one search through the same service and hands the
+results to `shared/demand.js`. It describes the results YouTube returns and never estimates a search volume, which
+the Data API doesn't give:
+
+- **Per result:** age in days, views a day (views ÷ age), and channel size from the channel's public subscriber
+  count (small < 10K, large ≥ 100K). A hidden count stays `unknown` and is said in the reasons.
+- **Keeping up.** A small channel's result keeps up when its views a day reach half the median of the mid and
+  large channels' results.
+- **Verdict:** fewer than five results with numbers is `thin`; two or more that keep up is `opening`; none, with
+  60% or more of known channels large, is `crowded`; otherwise `mixed`. Each comes with plain reasons (median
+  age, how many are from the last year, median views a day).
+- **Live search** keeps YouTube's relevance order and reads 20 results. The demo provider matches title words
+  (stems and prefixes, stopwords dropped) over the fictional channels.
 
 Title patterns (`shared/patterns.js`) are simple detectors over the title text: a number, a question, first person, how-to, negative, comparison, price, timeframe, brackets, caps. They describe how a title is built. Nothing claims they explain performance.
 
