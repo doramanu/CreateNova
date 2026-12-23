@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { h, mount, toast, timeAgo } from './dom.js';
+import { h, mount, toast, timeAgo, icon } from './dom.js';
 import * as home from './views/home.js';
 import * as brief from './views/brief.js';
 import * as brand from './views/brand.js';
@@ -76,6 +76,14 @@ export const ctx = {
     ctx.bundle.variants = ctx.bundle.variants.map((v) => (v.id === variant.id ? variant : v));
   },
 
+  /** Shows "Saved 10:42" in the project header (views call it after a successful save). */
+  markSaved(at = new Date()) {
+    const el = document.getElementById('head-save');
+    if (!el) return;
+    el.querySelector('span').textContent = `Saved ${new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    el.hidden = false;
+  },
+
   projectHeader(active) {
     const { project, variants, exports } = ctx.bundle;
     const ready = variants.filter((v) => v.version > 0).length;
@@ -89,7 +97,8 @@ export const ctx = {
           h('h1', null, project.title),
           h('div', { class: 'meta' }, `${STAGE_LABEL[project.stage] || project.stage} · updated ${timeAgo(project.updatedAt)}`,
             project.isDemo ? ' · demo project' : '')),
-        h('div', { class: 'spacer' })),
+        h('div', { class: 'spacer' }),
+        h('div', { class: 'save-pill', id: 'head-save', role: 'status', hidden: true }, icon('check-circle'), h('span'))),
       h('nav', { class: 'tabs', 'aria-label': 'Project stages' },
         tab('brief', 1, 'Brief'),
         tab('brand', 2, 'Brand', project.brand?.palette || project.brand?.face ? 'set' : null),
