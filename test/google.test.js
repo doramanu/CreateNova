@@ -94,7 +94,11 @@ test('secret box: sealed values open only with the same key, and keys are 32 byt
   assert.notEqual(seal(key, REFRESH), box, 'a fresh IV every time');
   assert.equal(open(key, box), REFRESH);
   assert.throws(() => open(crypto.randomBytes(32), box));
-  assert.throws(() => open(key, box.replace(/.$/, (ch) => (ch === 'A' ? 'B' : 'A'))));
+  // Flip one byte of the ciphertext itself (not a base64 character, whose low bits may be padding).
+  const parts = box.split('.');
+  const ct = Buffer.from(parts[3], 'base64url');
+  ct[0] ^= 1;
+  assert.throws(() => open(key, [...parts.slice(0, 3), ct.toString('base64url')].join('.')), 'a changed ciphertext fails authentication');
   assert.equal(parseKey('too short'), null);
   assert.equal(parseKey(crypto.randomBytes(32).toString('hex')).length, 32);
 });
