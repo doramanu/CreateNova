@@ -1,1 +1,94 @@
 /* Page styles: research. Loaded after styles.css. */
+
+/* ---------- shared with the Niche radar: header actions, data pill, 16:9 thumbnails ---------- */
+.page-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding-top: 8px; }
+.data-pill { display: inline-flex; align-items: center; padding: 7px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 14px; white-space: nowrap; }
+.btn.on { border-color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent-ink); }
+
+.vthumb { position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: 10px; overflow: hidden; display: grid; place-items: center; background: #0b1634; }
+.vthumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.vthumb-ico { width: 34%; max-width: 46px; height: auto; aspect-ratio: 1; color: rgba(196, 228, 255, .6); stroke-width: 1.3; }
+.vthumb-badge { position: absolute; right: 7px; bottom: 7px; padding: 1px 6px; border-radius: 5px; background: rgba(3, 7, 22, .88); color: #fff; font: 600 11.5px/1.5 var(--mono); }
+/* Deep navy, teal and indigo washes for videos and channels without artwork. No text is laid over them but the badge. */
+.vthumb.art-0, .watch-art.art-0 { background: radial-gradient(circle at 78% 18%, rgba(45, 212, 191, .3), transparent 46%), radial-gradient(circle at 10% 115%, rgba(37, 99, 235, .4), transparent 58%), linear-gradient(135deg, #091731, #0c2640); }
+.vthumb.art-1, .watch-art.art-1 { background: radial-gradient(circle at 22% 20%, rgba(56, 189, 248, .28), transparent 48%), radial-gradient(circle at 90% 110%, rgba(67, 56, 202, .45), transparent 60%), linear-gradient(160deg, #0a1434, #111d4a); }
+.vthumb.art-2, .watch-art.art-2 { background: radial-gradient(circle at 70% 85%, rgba(20, 184, 166, .32), transparent 50%), radial-gradient(circle at 15% 10%, rgba(30, 64, 175, .4), transparent 55%), linear-gradient(200deg, #071a2c, #0b2b42); }
+.vthumb.art-3, .watch-art.art-3 { background: radial-gradient(circle at 50% 0%, rgba(34, 211, 238, .24), transparent 52%), radial-gradient(circle at 85% 95%, rgba(13, 148, 136, .32), transparent 50%), linear-gradient(135deg, #0c1638, #0d2f45); }
+:root[data-theme="dark"] .vthumb { box-shadow: inset 0 0 0 1px rgba(150, 168, 255, .16); }
+
+/* ---------- research board ---------- */
+.research { container: research / inline-size; }
+.add-panel { display: grid; gap: 14px; }
+.add-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+
+.res-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 210px) minmax(150px, 210px); gap: 12px; }
+.res-filters:empty { display: none; }
+.res-search { position: relative; display: block; }
+.res-search .ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.research .res-search .input, :root[data-theme="dark"] .research .res-search .input { padding-left: 40px; }
+.res-filters select.input { cursor: pointer; }
+
+.res-cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; align-items: start; }
+.res-main > .row { align-items: baseline; gap: 10px; margin-bottom: 4px; }
+.ref-list { display: grid; gap: 14px; }
+.ref-empty { padding: 18px 4px; }
+
+.ref-card { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 18px; padding: 14px; overflow: visible; align-items: start; transition: border-color .15s, box-shadow .15s; }
+.ref-card .ref-body { padding: 2px 0 0; }
+.ref-card .ref-thumb { border-radius: 10px; }
+.ref-card .ref-title { font-size: 16.5px; font-weight: 650; line-height: 1.3; }
+.project-chip { gap: 6px; border: 1px solid var(--line-strong); background: var(--sunken); color: var(--ink); font-weight: 550; text-decoration: none; }
+.project-chip .ico { width: 14px; height: 14px; }
+a.project-chip:hover { border-color: var(--accent-ink); }
+.borrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; align-items: start; }
+.borrow-label { font-weight: 650; padding-top: 5px; white-space: nowrap; }
+textarea.borrow-note { min-height: 0; padding: 4px 8px; border-color: transparent; background: transparent; resize: vertical; line-height: 1.45; }
+textarea.borrow-note:hover { border-color: var(--line-strong); }
+.ref-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ref-extras .input.small { width: 200px; flex: none; }
+.ref-actions { gap: 6px; padding-top: 2px; }
+.ref-inspect-title { font-weight: 650; font-size: 15px; }
+
+.res-side .row { align-items: baseline; }
+.view-link { display: inline-flex; align-items: center; gap: 2px; text-decoration: none; font-weight: 550; white-space: nowrap; }
+.view-link:hover { text-decoration: underline; }
+.view-link .ico { width: 14px; height: 14px; }
+.res-lessons { list-style: none; margin: 0; padding: 0; }
+.res-lessons li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.res-lessons li:last-child { border-bottom: 1px solid var(--line); }
+.lesson-tick { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--sunken); border: 1px solid var(--line-strong); color: var(--ink); }
+.lesson-tick .ico { width: 15px; height: 15px; stroke-width: 2.2; }
+.res-lessons .lesson-text { font-weight: 600; font-size: 14.5px; line-height: 1.35; }
+.btn.add-lesson { width: 100%; margin-top: 14px; border-color: var(--accent-ink); }
+.pattern-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pattern-list li { display: grid; grid-template-columns: minmax(0, 1fr) 70px 40px; gap: 10px; align-items: center; font-size: 14px; }
+.pattern-list li > .small { text-align: right; font-variant-numeric: tabular-nums; }
+.pattern-bar { height: 6px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
+.pattern-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #22d3ee, var(--accent)); }
+
+.ref-card.just-added { border-color: var(--focus); }
+:root[data-theme="dark"] .research .ref-card:hover { border-color: var(--line-strong); }
+:root[data-theme="dark"] .research .ref-card.just-added { border-color: rgba(94, 230, 247, .55); box-shadow: 0 0 0 1px rgba(94, 230, 247, .3), 0 18px 40px -26px rgba(94, 230, 247, .7); }
+:root[data-theme="dark"] .research .ref-card[aria-current="true"] { border-color: #8a6dff; box-shadow: 0 0 0 1px #8a6dff, 0 18px 40px -24px rgba(124, 92, 255, .9); }
+:root[data-theme="dark"] .research .ref-title { font-size: 18px; }
+:root[data-theme="dark"] .research .res-main h2 { font-size: 24px; }
+:root[data-theme="dark"] .research .project-chip { background: rgba(10, 17, 46, .7); }
+:root[data-theme="dark"] .research .lesson-tick { background: rgba(10, 17, 46, .7); }
+:root[data-theme="dark"] .research .btn.add-lesson { background: rgba(10, 17, 46, .55); border-color: rgba(155, 132, 255, .75); }
+:root[data-theme="dark"] .research .btn.add-lesson:hover { background: var(--hover); }
+:root[data-theme="dark"] .research .res-filters .input { background: rgba(10, 17, 46, .6); }
+:root[data-theme="dark"] .research textarea.borrow-note { background: transparent; border-color: transparent; padding: 4px 8px; }
+:root[data-theme="dark"] .research textarea.borrow-note:hover { border-color: var(--line-strong); }
+:root[data-theme="dark"] .research textarea.borrow-note:focus { border-color: var(--focus); background: var(--field); }
+:root[data-theme="dark"] .btn.on { background: rgba(10, 17, 46, .6); border-color: #8a6dff; box-shadow: inset 0 0 0 1px #8a6dff; }
+
+/* With the inspector open the page is narrower: the side column moves under the references. */
+@container research (max-width: 860px) {
+  .res-cols { grid-template-columns: minmax(0, 1fr); }
+  .res-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; align-items: start; }
+  .res-side > * + * { margin-top: 0; }
+}
+@container research (max-width: 640px) {
+  .ref-card { grid-template-columns: minmax(0, 1fr); }
+  .res-filters, .add-grid { grid-template-columns: minmax(0, 1fr); }
+}
