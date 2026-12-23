@@ -115,7 +115,7 @@ function earlyCard(projectId) {
     const chart = read.curve.length > 1 ? earlyChart(read) : null;
     const how = demo
       ? 'Demo data: a fictional channel with its uploads\' first-week views.'
-      : `Read from the public view count, ${res.samples} time${res.samples === 1 ? '' : 's'}${res.lastSampleAt ? `, last ${timeAgo(res.lastSampleAt)}` : ''}. CreateNova reads it about hourly for ${TRACK_HOURS / 24} days after publishing while it is running (1 quota unit each).`;
+      : `Read from the public view count, ${res.samples} time${res.samples === 1 ? '' : 's'}${res.lastSampleAt ? `, last ${timeAgo(res.lastSampleAt)}` : ''}. CreateNova reads it about hourly for ${TRACK_HOURS / 24} days after publishing while it is running (1 quota unit each). YouTube's policies allow public counts to be kept for 30 days, so your usual covers the last month's uploads.`;
     mount(el,
       head(h('span', { class: 'data-pill' }, SOURCE_LABEL[res.source] || res.source)),
       h('div', { class: `early-verdict ${read.verdict}` },
@@ -130,7 +130,7 @@ function earlyCard(projectId) {
         ? h('p', { class: 'faint small' }, 'Your usual builds up as CreateNova follows your uploads from their first hours: link each one on its Results page soon after publishing.')
         : null,
       res.sampleError ? h('p', { class: 'status err small' }, `The latest read failed: ${res.sampleError}`) : null,
-      h('p', { class: 'faint small' }, how));
+      h('p', { class: 'faint small' }, how, ' The comparison and views an hour are calculated by CreateNova from view counts; they are not YouTube figures.'));
   }
 
   el.load = async () => {

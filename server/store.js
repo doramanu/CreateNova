@@ -685,6 +685,19 @@ export class Store {
       ON CONFLICT (owner_id, video_id, at) DO UPDATE SET views = excluded.views, source = excluded.source`).run(owner(ownerId), videoId, at, Math.round(views), source);
   }
 
+  /**
+   * YouTube's developer policies allow public statistics to be kept for 30 days at most, so view counts read with
+   * the API key (source youtube-api) older than the cutoff are deleted, with videos left without any samples.
+   * The demo's fictional history and data from the creator's own connected account follow their own rules.
+   */
+  deleteOldPublicSamples(cutoffIso) {
+    const n = this.db.prepare("DELETE FROM view_samples WHERE source = 'youtube-api' AND at < ?").run(cutoffIso).changes;
+    this.db.prepare(`DELETE FROM tracked_videos WHERE published_at < ? AND NOT EXISTS
+      (SELECT 1 FROM view_samples s WHERE s.owner_id = tracked_videos.owner_id AND s.video_id = tracked_videos.video_id)
+      AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.owner_id = tracked_videos.owner_id AND p.published_video_id = tracked_videos.video_id)`).run(cutoffIso);
+    return n;
+  }
+
   viewSamples(ownerId, videoId) {
     return this.db.prepare('SELECT at, views, source FROM view_samples WHERE owner_id = ? AND video_id = ? ORDER BY at').all(owner(ownerId), videoId)
       .map((r) => ({ at: r.at, views: r.views, source: r.source }));

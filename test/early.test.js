@@ -159,3 +159,25 @@ test('API: the demo video reads ahead of the demo channel\'s usual; samples go w
     await srv.close();
   }
 });
+
+test('public view counts are deleted after 30 days, as YouTube\'s policies require; the demo\'s history is not API data', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cn-early-'));
+  try {
+    const clock = { now: new Date(at(24 * 40)) };
+    const t = tracker(dir, { clock });
+    t.store.trackVideo(LOCAL_USER_ID, { videoId: 'oldpublicaa', channelId: 'UCme', title: 'old', publishedAt: PUB });
+    t.store.addViewSample(LOCAL_USER_ID, 'oldpublicaa', { at: at(5), views: 10, source: 'youtube-api' });
+    t.store.addViewSample(LOCAL_USER_ID, 'oldpublicaa', { at: at(24 * 35), views: 99, source: 'youtube-api' });
+    t.store.trackVideo(LOCAL_USER_ID, { videoId: 'demoaaaaaaa', channelId: 'UCme', title: 'demo', publishedAt: PUB });
+    t.store.addViewSample(LOCAL_USER_ID, 'demoaaaaaaa', { at: at(5), views: 10, source: 'fixture' });
+    assert.equal(t.early.prune(), 1);
+    assert.deepEqual(t.store.viewSamples(LOCAL_USER_ID, 'oldpublicaa').map((s) => s.views), [99]);
+    clock.now = new Date(at(24 * 70));
+    t.early.prune();
+    assert.equal(t.store.trackedVideo(LOCAL_USER_ID, 'oldpublicaa'), null, 'a video left with no samples is forgotten too');
+    assert.equal(t.store.viewSamples(LOCAL_USER_ID, 'demoaaaaaaa').length, 1);
+    t.db.close();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

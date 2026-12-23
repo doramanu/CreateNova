@@ -2,10 +2,14 @@
 // the view count itself: when the Results page asks, and hourly in the background while the server runs, for
 // three days after publishing (1 quota unit a read). The creator's earlier uploads that were followed the same
 // way become "your usual". Demo mode backfills the demo channel's history instead, since it never calls YouTube.
+// YouTube's developer policies (III.E.4.b) allow public statistics to be stored for 30 days at most, so public
+// samples older than that are deleted on every sweep: without the Analytics connection, "your usual" covers the
+// last month's uploads.
 
 import { earlyRead, TRACK_HOURS } from '../shared/early.js';
 
 const HOUR_MS = 60 * 60 * 1000;
+export const PUBLIC_RETENTION_DAYS = 30;
 export const SAMPLE_GAP_MS = 50 * 60 * 1000; // at most one read an hour per video (a little under, so an hourly timer never skips one)
 
 export class EarlyTracker {
@@ -51,6 +55,7 @@ export class EarlyTracker {
     if (!project.publishedVideoId) return null;
     const tracked = await this.#follow(ownerId, project.publishedVideoId);
     if (!tracked) return { video: null, read: null, source: this.youtube.name };
+    this.prune();
     await this.#demoHistory(ownerId, tracked);
     let sampleError = null;
     try { await this.sample(ownerId, tracked); } catch (err) { sampleError = err.message; }
@@ -71,6 +76,7 @@ export class EarlyTracker {
 
   /** Reads every linked video still in its first three days. Stops at the first quota refusal. */
   async sweep() {
+    this.prune();
     const since = new Date(this.now() - TRACK_HOURS * HOUR_MS).toISOString();
     let read = 0;
     for (const v of this.store.videosToSample(since)) {
@@ -83,6 +89,14 @@ export class EarlyTracker {
     }
     if (read) this.log?.info('early samples read', { videos: read });
     return read;
+  }
+
+  /** Deletes public view counts past the 30 days YouTube's policies allow. */
+  prune() {
+    const cutoff = new Date(this.now() - PUBLIC_RETENTION_DAYS * 24 * HOUR_MS).toISOString();
+    const n = this.store.deleteOldPublicSamples(cutoff);
+    if (n) this.log?.info('old public view counts deleted', { samples: n });
+    return n;
   }
 
   /** Samples in the background while the server runs. The timer doesn't keep the process alive. */

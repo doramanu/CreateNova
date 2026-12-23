@@ -138,7 +138,8 @@ export async function render(ctx) {
           h('tbody', null, read.results.map(row))))
         : h('p', { class: 'muted small' }, 'YouTube returned no videos for this phrase.'),
       h('p', { class: 'faint small' }, `Top ${read.results.length} results for "${res.query}" · ${SOURCE_LABEL[res.source] || res.source} · ${res.cached ? `looked up ${timeAgo(res.fetchedAt)}, from today's cache` : 'just looked up'}. `,
-        `Channels under ${compactCount(SMALL_CHANNEL)} subscribers count as small; one "keeps up" when it gets at least half the views a day of the bigger channels' results.`));
+        `Channels under ${compactCount(SMALL_CHANNEL)} subscribers count as small; one "keeps up" when it gets at least half the views a day of the bigger channels' results. `,
+        'The verdict, views a day and ages are calculated by CreateNova from YouTube\'s numbers; they are not YouTube figures.'));
   }
 
   async function checkPhrase(phrase) {
