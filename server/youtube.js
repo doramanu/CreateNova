@@ -3,7 +3,7 @@
 // result (which source, fetched when). Fixture mode skips the budget because it never calls YouTube.
 
 import { HttpError } from './lib/errors.js';
-import { COST } from './providers/youtube.js';
+import { COST, MAX_UPLOADS } from './providers/youtube.js';
 
 const VIDEO_TTL_MS = 6 * 60 * 60 * 1000;
 const CHANNEL_TTL_MS = 60 * 60 * 1000;
@@ -78,10 +78,17 @@ export class YouTubeService {
     return body ? { video: body, source: this.provider.name, fetchedAt, cached } : null;
   }
 
-  /** A channel's latest uploads, for browsing before saving references. */
-  async channelUploads(ref) {
-    const key = ref.handle ? `channel:${ref.handle}` : `channel:${ref.channelId}`;
-    const { body, fetchedAt, cached } = await this.#cached(key, CHANNEL_TTL_MS, COST.channelUploads, () => this.provider.channelUploads(ref));
+  /** A channel's latest uploads, for browsing before saving references (10) or for the niche radar (50). */
+  async channelUploads(ref, { max = 10 } = {}) {
+    const n = Math.min(MAX_UPLOADS, max);
+    const key = `${ref.handle ? `channel:${ref.handle}` : `channel:${ref.channelId}`}${n === 10 ? '' : `:${n}`}`;
+    const { body, fetchedAt, cached } = await this.#cached(key, CHANNEL_TTL_MS, COST.channelUploads, () => this.provider.channelUploads(ref, n));
     return body ? { ...body, source: this.provider.name, fetchedAt, cached } : null;
+  }
+
+  /** Public top-level comments on one video (text and likes only), for grouping viewers' questions. */
+  async comments(videoId) {
+    const { body, fetchedAt, cached } = await this.#cached(`comments:${videoId}`, VIDEO_TTL_MS, COST.comments, () => this.provider.comments(videoId));
+    return { comments: body || [], source: this.provider.name, fetchedAt, cached };
   }
 }
