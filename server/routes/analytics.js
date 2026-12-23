@@ -1,7 +1,7 @@
 // Published performance without connecting an account: the creator names the video a project became, then
 // imports the CSV that YouTube Studio exports, or types the numbers in. Snapshots are dated and labelled with
-// where they came from. (Connecting YouTube Analytics through OAuth is designed in docs/ANALYTICS_OAUTH.md and
-// waits for accounts.)
+// where they came from. The optional YouTube Analytics connection (server/analyticsConnection.js) adds its own
+// snapshots beside these; impressions and CTR still come only from the CSV.
 
 import express from 'express';
 import { badRequest, notFound, conflict } from '../lib/errors.js';

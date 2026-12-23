@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/doramanu/CreateNova/actions/workflows/ci.yml/badge.svg)](https://github.com/doramanu/CreateNova/actions/workflows/ci.yml)
 
-**A packaging studio for educational YouTube creators.** Paste a transcript and get three differently framed title and thumbnail options. CreateNova checks every promise in them against what the video actually says, offers fixes, and exports files ready for YouTube Studio. After Studio's test, record which option won and carry the lesson into the next video.
+**A packaging studio for educational YouTube creators.** Paste a transcript and get three differently framed title and thumbnail options. CreateNova checks every promise in them against what the video actually says, offers fixes, and exports files ready for YouTube Studio. After Studio's test, record which option won and carry the lesson into the next video. Around that: research and search competition before you film, and how the video's first days compare with your usual after you publish.
 
 > If a title says *"I Tested 10 Budget Microphones"* and the video covers three, CreateNova flags it, shows the lines that say three, and offers *"I Tested 3 Budget Microphones"* as a one-click fix.
 
@@ -109,8 +109,8 @@ flowchart LR
 - **Third-party data is labelled.** Each reference says whether it came from the YouTube API, demo data or the creator, and when. CreateNova reads public metadata, and with the creator's consent their own Analytics, and never writes to YouTube.
 
 ```
-server/     Express app, SQLite store, job runner, providers, export pipeline, YouTube service
-shared/     Code shared by browser and server: transcript parsing, promise checks, layer model
+server/     Express app, SQLite store, job runner, providers, export pipeline, YouTube service, Analytics connection
+shared/     Code shared by browser and server: transcript parsing, promise checks, layer model, competition and early reads
 web/        The workspace UI (no build step) and the canvas thumbnail editor
 fixtures/   Demo transcript, seeded options, fictional YouTube channels, demo art
 test/       node:test suites
@@ -123,7 +123,8 @@ docs/       Architecture, operations, roadmap
 
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md): design decisions in depth.
 - [WALKTHROUGH.md](docs/WALKTHROUGH.md): a short guided demo.
-- [OPERATIONS.md](docs/OPERATIONS.md): deployment, accounts, backups and performance.
+- [OPERATIONS.md](docs/OPERATIONS.md): deployment, accounts, the YouTube Analytics connection, backups and performance.
+- [ANALYTICS_OAUTH.md](docs/ANALYTICS_OAUTH.md): how the Analytics connection signs in, syncs and deletes.
 - [ROADMAP.md](docs/ROADMAP.md): what's built and what's next.
 - [CASE_STUDY.md](docs/CASE_STUDY.md): what broke while building it.
 
