@@ -465,6 +465,18 @@ try {
   await waitFor(`document.querySelector('.score b')`, 'score');
   ok('quick tools work');
 
+  // Search competition: a demo phrase reads as an opening, small channels that keep up are marked, and it saves as an idea.
+  await click('.demand-try button', 'budget microphone');
+  await waitFor(`document.querySelector('.demand-verdict.opening') && document.querySelectorAll('.demand-table tr.keeps-up').length === 2`, 'competition read');
+  if (/search volume:? \d/i.test(await ev(`document.querySelector('.demand-card').textContent`))) throw new Error('the competition read shows a search volume');
+  await click('.demand-verdict button', 'Save as idea');
+  await waitFor(`document.querySelector('dialog[open] textarea')?.value === 'budget microphone'`, 'search idea dialog');
+  await ev(`(() => { const t = document.querySelector('dialog[open] textarea'); t.value = 'The budget mic I would buy again'; t.dispatchEvent(new Event('input')); })()`);
+  await click('dialog[open] button.primary', 'Save idea');
+  await waitFor(`(async () => (await (await fetch('/api/ideas')).json()).some(i => i.source === 'search' && i.sourceRef?.verdict === 'opening'))()`, 'search idea saved');
+  await shot('06b-search-competition');
+  ok('search competition: demo phrase read as an opening with 2 small channels keeping up, saved as an idea');
+
   // Research board -> brief -> package lineage -> calendar.
   await ev(`location.hash = '#/research'`);
   await waitFor(`document.querySelector('.main h1')?.textContent === 'Research board' && document.querySelector('.main .notice')?.textContent.includes('Demo data')`, 'research board');
@@ -587,6 +599,13 @@ try {
       await ev(`location.hash = '${hash}'`);
       await waitFor(`document.querySelector('.main h1') && !document.querySelector('.main .loading')`, `${theme} ${name}`);
       await sleep(500);
+      if (name === 'tools') {
+        // Show a competition read: an opening in dark, a crowded phrase in light.
+        await click('.demand-try button', theme === 'dark' ? 'budget microphone' : 'pivot tables');
+        await waitFor(`document.querySelector('.demand-verdict.${theme === 'dark' ? 'opening' : 'crowded'}')`, `${theme} competition read`);
+        await ev(`document.querySelector('.demand-card').scrollIntoView({ block: 'start' })`);
+        await sleep(300);
+      }
       await ev(`document.querySelectorAll('.toast').forEach((t) => t.remove())`); // leftover "Saved" toasts from earlier steps
       await shot(`${prefix}-${name}`);
     }

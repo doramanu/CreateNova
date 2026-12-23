@@ -5,6 +5,7 @@
       "channelId": "UCcnDemoQuietRoomAudio01",
       "handle": "@demo.quietroom",
       "title": "Quiet Room Audio (demo)",
+      "subscriberCount": 48000,
       "videos": [
         {
           "videoId": "cnDemoAud05",
@@ -92,6 +93,7 @@
       "channelId": "UCcnDemoCrumbAndCrust001",
       "handle": "@demo.crumbandcrust",
       "title": "Crumb & Crust (demo)",
+      "subscriberCount": 9800,
       "videos": [
         {
           "videoId": "cnDemoBak05",
@@ -179,6 +181,7 @@
       "channelId": "UCcnDemoCellByCell000001",
       "handle": "@demo.cellbycell",
       "title": "Cell by Cell (demo)",
+      "subscriberCount": 340000,
       "videos": [
         {
           "videoId": "cnDemoXls05",
@@ -349,6 +352,207 @@
       {
         "text": "Which flour was it for the 100th one?",
         "likeCount": 12
+      }
+    ]
+  },
+  "searchOnly": {
+    "note": "More fictional channels, only for the demo search-competition read (Phase 12). Not watchable, no comments, no art.",
+    "channels": [
+      {
+        "channelId": "UCcnDemoDeskMicNotes0001",
+        "title": "Desk Mic Notes (demo)",
+        "subscriberCount": 3100,
+        "videos": [
+          {
+            "videoId": "cnSrchA0001",
+            "title": "Best Budget Mic Under $50 (I Was Wrong)",
+            "publishedAt": "2025-08-20T15:00:00Z",
+            "durationSeconds": 612,
+            "viewCount": 61000
+          }
+        ]
+      },
+      {
+        "channelId": "UCcnDemoPodcastCorner001",
+        "title": "Podcast Corner (demo)",
+        "subscriberCount": 6400,
+        "videos": [
+          {
+            "videoId": "cnSrchA0002",
+            "title": "Budget Microphone Setup for Beginners",
+            "publishedAt": "2025-07-20T15:00:00Z",
+            "durationSeconds": 734,
+            "viewCount": 95000
+          }
+        ]
+      },
+      {
+        "channelId": "UCcnDemoStudioGearWkly01",
+        "title": "Studio Gear Weekly (demo)",
+        "subscriberCount": 820000,
+        "videos": [
+          {
+            "videoId": "cnSrchA0003",
+            "title": "Top 10 Budget Microphones of the Year",
+            "publishedAt": "2025-01-15T15:00:00Z",
+            "durationSeconds": 1260,
+            "viewCount": 610000
+          },
+          {
+            "videoId": "cnSrchA0004",
+            "title": "Budget Mic Shootout: 12 Mics Compared",
+            "publishedAt": "2024-06-10T15:00:00Z",
+            "durationSeconds": 1980,
+            "viewCount": 1200000
+          }
+        ]
+      },
+      {
+        "channelId": "UCcnDemoTheAudioBench001",
+        "title": "The Audio Bench (demo)",
+        "subscriberCount": 145000,
+        "videos": [
+          {
+            "videoId": "cnSrchA0005",
+            "title": "Budget Mic vs $1000 Mic: Can You Hear It?",
+            "publishedAt": "2024-11-03T15:00:00Z",
+            "durationSeconds": 845,
+            "viewCount": 290000
+          }
+        ]
+      },
+      {
+        "channelId": "UCcnDemoVoiceLab00000001",
+        "title": "Voice Lab (demo)",
+        "subscriberCount": 27000,
+        "videos": [
+          {
+            "videoId": "cnSrchA0006",
+            "title": "Why Budget Mics Sound Thin",
+            "publishedAt": "2023-09-12T15:00:00Z",
+            "durationSeconds": 522,
+            "viewCount": 64000
+          }
+        ]
+      },
+      {
+        "channelId": "UCcnDemoBakeDaily0000001",
+        "title": "Bake Daily (demo)",
+        "subscriberCount": 1100000,
+        "videos": [
+          {
+            "videoId": "cnSrchB0007",
+            "title": "My Sourdough Schedule (Full Day)",
+            "publishedAt": "2024-02-01T15:00:00Z",
+            "durationSeconds": 1104,
+            "viewCount": 900000
+          },
+          {
+            "videoId": "cnSrchB0008",
+            "title": "The Sourdough Schedule I Actually Use",
+            "publishedAt": "2023-01-10T15:00:00Z",
+            "durationSeconds": 968,
+            "viewCount": 2100000
+          }
+        ]
+      },
+      {
+        "channelId": "UCcnDemoLoafLab000000001",
+        "title": "Loaf Lab (demo)",
+        "subscriberCount": 62000,
+        "videos": [
+          {
+            "videoId": "cnSrchB0009",
+            "title": "Sourdough Schedule for Beginners",
+            "publishedAt": "2025-03-03T15:00:00Z",
+            "durationSeconds": 655,
+            "viewCount": 85000
+          },
+          {
+            "videoId": "cnSrchB0010",
+            "title": "Weekend Sourdough Schedule",
+            "publishedAt": "2024-10-01T15:00:00Z",
+            "durationSeconds": 702,
+            "viewCount": 140000
+          }
+        ]
+      },
+      {
+        "channelId": "UCcnDemoWeekendBread0001",
+        "title": "Weekend Bread (demo)",
+        "subscriberCount": 4200,
+        "videos": [
+          {
+            "videoId": "cnSrchB0011",
+            "title": "Sourdough on a Work Schedule",
+            "publishedAt": "2025-06-15T15:00:00Z",
+            "durationSeconds": 488,
+            "viewCount": 9000
+          }
+        ]
+      },
+      {
+        "channelId": "UCcnDemoSpreadsheetAcad1",
+        "title": "Spreadsheet Academy (demo)",
+        "subscriberCount": 2400000,
+        "videos": [
+          {
+            "videoId": "cnSrchC0012",
+            "title": "Pivot Tables in 10 Minutes",
+            "publishedAt": "2022-03-01T15:00:00Z",
+            "durationSeconds": 640,
+            "viewCount": 4100000
+          },
+          {
+            "videoId": "cnSrchC0013",
+            "title": "Advanced Pivot Tables Tutorial",
+            "publishedAt": "2023-05-10T15:00:00Z",
+            "durationSeconds": 1520,
+            "viewCount": 1300000
+          },
+          {
+            "videoId": "cnSrchC0014",
+            "title": "Pivot Table Tricks Nobody Shows You",
+            "publishedAt": "2024-09-01T15:00:00Z",
+            "durationSeconds": 733,
+            "viewCount": 520000
+          }
+        ]
+      },
+      {
+        "channelId": "UCcnDemoOfficeProTips001",
+        "title": "Office Pro Tips (demo)",
+        "subscriberCount": 980000,
+        "videos": [
+          {
+            "videoId": "cnSrchC0015",
+            "title": "Excel Pivot Tables for Beginners",
+            "publishedAt": "2021-11-02T15:00:00Z",
+            "durationSeconds": 1210,
+            "viewCount": 6200000
+          },
+          {
+            "videoId": "cnSrchC0016",
+            "title": "Pivot Charts Explained",
+            "publishedAt": "2023-02-14T15:00:00Z",
+            "durationSeconds": 560,
+            "viewCount": 700000
+          }
+        ]
+      },
+      {
+        "channelId": "UCcnDemoDataWithDana0001",
+        "title": "Data With Dana (demo)",
+        "subscriberCount": 310000,
+        "videos": [
+          {
+            "videoId": "cnSrchC0017",
+            "title": "Pivot Tables: Everything You Need",
+            "publishedAt": "2022-08-08T15:00:00Z",
+            "durationSeconds": 1830,
+            "viewCount": 1900000
+          }
+        ]
       }
     ]
   }

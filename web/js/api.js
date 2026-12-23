@@ -96,6 +96,7 @@ export const api = {
   markRadarSeen: () => request('POST', '/radar/seen'),
   videoQuestions: (video) => request('GET', `/radar/questions?video=${encodeURIComponent(video)}`),
   myQuestions: () => request('GET', '/radar/my-questions'),
+  searchDemand: (q) => request('GET', `/search-demand?q=${encodeURIComponent(q)}`),
   ideas: () => request('GET', '/ideas'),
   addIdea: (body) => request('POST', '/ideas', body),
   updateIdea: (id, body) => request('PATCH', `/ideas/${id}`, body),

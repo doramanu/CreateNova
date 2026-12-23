@@ -277,7 +277,26 @@ const MIGRATIONS = [
      created_at TEXT NOT NULL,
      updated_at TEXT NOT NULL
    );
-   CREATE INDEX ideas_owner ON ideas (owner_id, created_at);`
+   CREATE INDEX ideas_owner ON ideas (owner_id, created_at);`,
+
+  // 12: search phrases saved from the competition read become ideas too. SQLite can't change a CHECK in place, so
+  // the table is rebuilt (nothing references ideas, but the rebuild still runs with the usual foreign-key check).
+  { foreignKeysOff: true, sql: `
+   CREATE TABLE ideas_new (
+     id TEXT PRIMARY KEY,
+     owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     text TEXT NOT NULL,
+     source TEXT NOT NULL CHECK (source IN ('outlier', 'question', 'lesson', 'search', 'manual')),
+     source_ref TEXT,
+     status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'used', 'dismissed')),
+     project_id TEXT REFERENCES projects(id) ON DELETE SET NULL,
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+   INSERT INTO ideas_new SELECT id, owner_id, text, source, source_ref, status, project_id, created_at, updated_at FROM ideas;
+   DROP TABLE ideas;
+   ALTER TABLE ideas_new RENAME TO ideas;
+   CREATE INDEX ideas_owner ON ideas (owner_id, created_at);` }
 ];
 
 // `upTo` stops at an older schema version; only the migration tests use it.

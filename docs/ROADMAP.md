@@ -337,12 +337,27 @@ keeps the existing rules:
 - **The demo channels** now have ten uploads each and some comments, and their dates move with the clock so the
   digest always has something new.
 
-### Phase 12: Search demand, without made-up volumes
+### Phase 12: Search competition, without made-up volumes (done)
 
-- **Competition read for a phrase.** For the top search results: how old they are, views per day, and channel
-  size. A phrase where small channels get views is an opening.
-- **Cost.** It is shown as a read of the results, never as a search volume. `search.list` costs 100 quota units,
-  so results are cached for a day and counted against the daily budget.
+- **A competition read for a phrase** on Quick tools. It covers the top 20 search results (`search.list`, then
+  their videos and channels). For each: age, views a day, and channel size (small under 10K subscribers, large
+  from 100K). Hidden subscriber counts are shown as hidden, never guessed.
+- **The verdict** is rule-based and explained in plain reasons.
+  - A small channel "keeps up" when it gets at least half the median views a day of the bigger channels' results.
+  - Two or more that keep up make an **opening**.
+  - None, with large channels holding 60% or more, is **crowded**.
+  - Anything else is **mixed**.
+  - Fewer than five results with numbers is **too few to read**.
+- **Never a search volume.** The Data API doesn't give one, so the card says so instead of estimating.
+- **Cost.** A new phrase costs 102 quota units (100 for the search, 1 each for videos and channels). It is
+  counted against the daily budget before the call and cached for a day per phrase, ignoring case and spacing.
+  The card shows what a check will cost and what is left today.
+- **Into the workflow.** A keyword idea checks its phrase on click, and a read saves as an idea (migration 12
+  adds the `search` source) that the Niche radar labels "From a search read".
+- **Demo mode** searches eleven more fictional channels offline, with sample phrases that read as an opening,
+  mixed and crowded.
+- **Tested:** unit tests of the verdict rules, the live provider against a stubbed API (call order, YouTube's
+  order kept, hidden counts), the budget and cache, the route, the migration and a browser step.
 
 ### Phase 13: Your channel (needs the creator's Google sign-in)
 

@@ -21,6 +21,7 @@ import { decodePng } from './lib/png.js';
 import { ANGLES } from '../shared/angles.js';
 import { researchRouter } from './routes/research.js';
 import { radarRouter } from './routes/radar.js';
+import { demandRouter } from './routes/demand.js';
 import { resultsRouter } from './routes/results.js';
 import { learningRouter } from './routes/learning.js';
 import { analyticsRouter } from './routes/analytics.js';
@@ -428,6 +429,7 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
 
   api.use(researchRouter({ store, youtube, log, own }));
   api.use(radarRouter({ store, youtube, log, own }));
+  api.use(demandRouter({ youtube, log }));
   api.use(resultsRouter({ store, log, own }));
   api.use(learningRouter({ store, own }));
   api.use(analyticsRouter({ store, log, own }));
