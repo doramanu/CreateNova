@@ -255,11 +255,13 @@ try {
   ok('evidence link highlights the passage; both one-click fixes applied and saved');
 
   // Editor drag + undo, verified against the server.
-  const xOf = async () => (await projectJson()).variants[2].layers.layers.find((l) => l.type === 'text').x;
-  const before = await xOf();
+  const textOf = async () => (await projectJson()).variants[2].layers.layers.find((l) => l.type === 'text');
+  const xOf = async () => (await textOf()).x;
+  const grab = await textOf(); // grab the headline where it is: 60 px in, half a line down
+  const before = grab.x;
   const rect = await ev(`(() => { const r = document.querySelector('.editor canvas').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`);
-  const sx = rect.x + rect.w * 0.2;
-  const sy = rect.y + rect.h * 0.66;
+  const sx = rect.x + rect.w * ((grab.x + 60) / 1280);
+  const sy = rect.y + rect.h * ((grab.y + grab.fontSize / 2) / 720);
   await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: sx, y: sy, button: 'left', clickCount: 1 });
   for (let i = 1; i <= 8; i++) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: sx + i * 12, y: sy - i * 10, button: 'left' });
   await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: sx + 96, y: sy - 80, button: 'left', clickCount: 1 });
@@ -287,20 +289,20 @@ try {
   // ---- Phase 2: brand kit, uploads, image layers ----
   const facePng = path.join(tmp, 'face.png');
   const photoPng = path.join(tmp, 'studio-photo.png');
-  fs.copyFileSync(path.join(root, 'fixtures/demo-face.png'), facePng); // the illustrated presenter, uploaded again as "their" photo
+  fs.copyFileSync(path.join(root, 'fixtures/demo-face.png'), facePng); // the demo presenter, uploaded again as "their" photo
   fs.writeFileSync(photoPng, makePng(1280, 720, [40, 90, 120]));
 
   await ev(`location.hash = location.hash.replace('/package', '/brand')`);
   await waitFor(`document.querySelectorAll('.preview canvas').length === 3`, 'brand view');
   await setFiles('#library-upload', [facePng, photoPng]);
-  // The demo project starts with the illustrated presenter as its face; the two uploads join it.
+  // The demo project starts with the demo presenter as its face; the two uploads join it.
   await waitFor(`document.querySelectorAll('.asset-grid .asset-tile').length === 3`, 'two uploads in library');
   await click('.seg button', 'My brand colours');
   await click('.font-option', 'Condensed');
   const faceBefore = (await projectJson()).project.brand.face?.assetId;
   await click('.main button', 'Replace photo');
   await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 3`, 'picker');
-  await ev(`[...document.querySelectorAll('dialog[open] .asset-thumb')].find(b => b.querySelector('img').naturalHeight > b.querySelector('img').naturalWidth).click()`);
+  await ev(`[...document.querySelectorAll('dialog[open] .asset-thumb')].find(b => b.querySelector('img').naturalWidth < b.querySelector('img').naturalHeight * 1.3).click()`);
   await waitFor(`document.querySelector('.face-thumb')`, 'face chosen');
   await waitFor(`document.querySelector('.main .status').textContent === 'Saved'`, 'brand saved');
   const savedBrand = (await projectJson()).project.brand;
@@ -324,7 +326,7 @@ try {
   const layersBefore = await ev(`document.querySelectorAll('.layer-list button').length`);
   await click('.editor-tools button', 'Add image');
   await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 3`, 'image picker');
-  await ev(`[...document.querySelectorAll('dialog[open] .asset-thumb')].find(b => b.querySelector('img').naturalHeight > b.querySelector('img').naturalWidth).click()`);
+  await ev(`[...document.querySelectorAll('dialog[open] .asset-thumb')].find(b => b.querySelector('img').naturalWidth < b.querySelector('img').naturalHeight * 1.3).click()`);
   await waitFor(`document.querySelectorAll('.layer-list button').length === ${layersBefore + 1}`, 'image layer added');
   await click('.editor-body button', 'Back');
   await click('.editor-tools button', 'Background');
