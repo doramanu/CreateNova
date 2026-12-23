@@ -162,7 +162,7 @@ export function authRouter({ store, config, log, dataDir }) {
     const first = store.countAccounts() === 0;
     const user = store.createUser({ email, name: String(name ?? '').trim().slice(0, 80), passwordHash: await hashPassword(password) });
     const claimed = first ? store.claimLocalData(user.id) : 0;
-    if (!claimed && config.seedDemo) createDemoProject(store, user.id);
+    if (!claimed && config.seedDemo) createDemoProject(store, user.id, { assetsDir: path.join(dataDir, 'assets') });
     log.info('account created', { first, claimed });
     startSession(res, user);
     res.status(201).json({ user: publicUser(user), claimed });

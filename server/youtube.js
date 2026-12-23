@@ -71,6 +71,9 @@ export class YouTubeService {
     return { body, fetchedAt, cached: false };
   }
 
+  /** A picture for a watched channel, when the provider has one (the demo channels do). */
+  channelArt(channelId) { return this.provider.channelArt?.(channelId) || null; }
+
   /** One video's public metadata, or null if YouTube has no public video with that id. */
   async video(videoId, { fresh = false } = {}) {
     const { body, fetchedAt, cached } = await this.#cached(`video:${videoId}`, VIDEO_TTL_MS, COST.videos,

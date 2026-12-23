@@ -287,22 +287,24 @@ try {
   // ---- Phase 2: brand kit, uploads, image layers ----
   const facePng = path.join(tmp, 'face.png');
   const photoPng = path.join(tmp, 'studio-photo.png');
-  fs.writeFileSync(facePng, makePng(420, 560, [230, 170, 120]));
+  fs.copyFileSync(path.join(root, 'fixtures/demo-face.png'), facePng); // the illustrated presenter, uploaded again as "their" photo
   fs.writeFileSync(photoPng, makePng(1280, 720, [40, 90, 120]));
 
   await ev(`location.hash = location.hash.replace('/package', '/brand')`);
   await waitFor(`document.querySelectorAll('.preview canvas').length === 3`, 'brand view');
   await setFiles('#library-upload', [facePng, photoPng]);
-  await waitFor(`document.querySelectorAll('.asset-grid .asset-tile').length === 2`, 'two uploads in library');
+  // The demo project starts with the illustrated presenter as its face; the two uploads join it.
+  await waitFor(`document.querySelectorAll('.asset-grid .asset-tile').length === 3`, 'two uploads in library');
   await click('.seg button', 'My brand colours');
   await click('.font-option', 'Condensed');
-  await click('.main button', 'Choose a photo');
-  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 2`, 'picker');
+  const faceBefore = (await projectJson()).project.brand.face?.assetId;
+  await click('.main button', 'Replace photo');
+  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 3`, 'picker');
   await ev(`[...document.querySelectorAll('dialog[open] .asset-thumb')].find(b => b.querySelector('img').naturalHeight > b.querySelector('img').naturalWidth).click()`);
   await waitFor(`document.querySelector('.face-thumb')`, 'face chosen');
   await waitFor(`document.querySelector('.main .status').textContent === 'Saved'`, 'brand saved');
   const savedBrand = (await projectJson()).project.brand;
-  if (savedBrand.font !== 'condensed' || !savedBrand.palette || !savedBrand.face) throw new Error(`brand not saved: ${JSON.stringify(savedBrand)}`);
+  if (savedBrand.font !== 'condensed' || !savedBrand.palette || !savedBrand.face || savedBrand.face.assetId === faceBefore) throw new Error(`brand not saved: ${JSON.stringify(savedBrand)}`);
   await shot('03-brand');
   ok('brand kit: two uploads, brand colours, condensed font and face photo saved');
 
@@ -321,14 +323,14 @@ try {
   await waitFor(`document.querySelectorAll('.layer-list li').length >= 3`, 'layer list');
   const layersBefore = await ev(`document.querySelectorAll('.layer-list button').length`);
   await click('.editor-tools button', 'Add image');
-  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 2`, 'image picker');
+  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 3`, 'image picker');
   await ev(`[...document.querySelectorAll('dialog[open] .asset-thumb')].find(b => b.querySelector('img').naturalHeight > b.querySelector('img').naturalWidth).click()`);
   await waitFor(`document.querySelectorAll('.layer-list button').length === ${layersBefore + 1}`, 'image layer added');
   await click('.editor-body button', 'Back');
   await click('.editor-tools button', 'Background');
   await waitFor(`document.querySelector('dialog[open]')`, 'background dialog');
   await click('dialog[open] button', 'Choose a photo');
-  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 2`, 'background picker');
+  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 3`, 'background picker');
   await ev(`[...document.querySelectorAll('dialog[open] .asset-thumb')].find(b => b.querySelector('img').naturalWidth > b.querySelector('img').naturalHeight).click()`);
   await waitFor(`document.querySelector('.layer-list').textContent.includes('Background: photo')`, 'photo background');
   await sleep(900);

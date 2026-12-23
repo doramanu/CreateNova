@@ -107,8 +107,10 @@ export async function render(ctx) {
       watchStatus,
       list.length
         ? h('ul', { class: 'watch-list' }, list.map((c) => h('li', { class: 'watch-tile', title: c.handle || null },
-          h('div', { class: `watch-art ${artClass(c.channelId)}`, 'aria-hidden': 'true' },
-            h('span', null, (c.title || '?').trim()[0]?.toUpperCase())),
+          c.artUrl
+            ? h('div', { class: 'watch-art has-art', 'aria-hidden': 'true' }, h('img', { src: c.artUrl, alt: '' }))
+            : h('div', { class: `watch-art ${artClass(c.channelId)}`, 'aria-hidden': 'true' },
+              h('span', null, (c.title || '?').trim()[0]?.toUpperCase())),
           h('div', { class: 'watch-body' },
             h('div', { class: 'watch-name' }, c.title),
             h('div', { class: `small ${errors.has(c.channelId) ? 'status err' : 'muted'}` }, errors.get(c.channelId) || uploadsLine(c))),

@@ -175,7 +175,7 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
   });
 
   api.post('/demo', (req, res) => {
-    const project = createDemoProject(store, req.user.id);
+    const project = createDemoProject(store, req.user.id, { assetsDir });
     res.status(201).json(store.projectBundle(project.id));
   });
 

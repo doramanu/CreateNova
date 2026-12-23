@@ -71,3 +71,6 @@
   .radar .radar-list > li, .radar .radar-list > li:has(.radar-score), .radar .radar-list.compact > li, .radar .question-list > li { grid-template-columns: minmax(0, 1fr); }
   .radar .watch-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.watch-art.has-art { overflow: hidden; }
+.watch-art.has-art::before { display: none; }
+.watch-art.has-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
