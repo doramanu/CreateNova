@@ -1,12 +1,12 @@
 // Upload kit: what goes into YouTube's upload form besides the title and thumbnail. Drafted from the transcript,
 // edited here, saved with the project, and checked by the same promise checker as titles.
 import { api } from '../api.js';
-import { h, mount, toast, debounce, choose } from '../dom.js';
+import { h, mount, toast, debounce, choose, icon } from '../dom.js';
 import { formatTimestamp, parseTimestamp } from '/shared/transcript.js';
 import { indexTranscript, checkCopy } from '/shared/claims.js';
 import { reviewPackage } from '/shared/review.js';
 import {
-  LIMITS, ABOVE_THE_FOLD, CHECKLIST, suggestChapters, validateChapters, chaptersText, suggestTags, hashtags,
+  LIMITS, ABOVE_THE_FOLD, CHECKLIST, suggestChapters, validateChapters, suggestTags, hashtags,
   draftIntro, composeDescription, descriptionProse, timeToPoint
 } from '/shared/upload.js';
 
@@ -31,7 +31,7 @@ export async function render(ctx) {
   const duration = drafted.duration ?? (segments.length ? segments[segments.length - 1].start : null);
   let chapterRows = kit.chapters.map((c) => ({ time: formatTimestamp(c.start), title: c.title }));
 
-  const status = h('p', { class: 'status', 'aria-live': 'polite', 'data-kit-status': '' }, saved ? `Saved ${new Date(saved.updatedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` : 'Drafted from your transcript. Edits save automatically.');
+  const status = h('p', { class: 'status up-status', 'aria-live': 'polite', 'data-kit-status': '' }, saved ? `Saved ${new Date(saved.updatedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` : 'Drafted from your transcript. Edits save automatically.');
   const titleOf = () => ready.find((v) => v.slot === kit.titleSlot)?.title || project.title;
 
   // ---------- saving ----------
@@ -40,19 +40,20 @@ export async function render(ctx) {
   const save = debounce(() => {
     if (!dirty) return saving;
     const parsed = parsedChapters();
-    if (!parsed) { status.textContent = 'Not saved: a chapter time needs to look like 1:23.'; status.className = 'status err'; return saving; }
+    if (!parsed) { status.textContent = 'Not saved: a chapter time needs to look like 1:23.'; status.className = 'status up-status err'; return saving; }
     kit.chapters = parsed;
     dirty = false;
     status.textContent = 'Saving…';
-    status.className = 'status';
+    status.className = 'status up-status';
     saving = saving.then(async () => {
       try {
         ctx.bundle.project.uploadKit = await api.saveUploadKit(project.id, kit);
         status.textContent = `Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        ctx.markSaved();
       } catch (err) {
         dirty = true;
         status.textContent = `Not saved: ${err.message}`;
-        status.className = 'status err';
+        status.className = 'status up-status err';
       }
     });
     return saving;
@@ -62,7 +63,7 @@ export async function render(ctx) {
     const parsed = parsedChapters();
     if (parsed) kit.chapters = parsed;
     status.textContent = 'Unsaved changes';
-    status.className = 'status';
+    status.className = 'status up-status';
     save();
     renderAll();
   };
@@ -79,29 +80,39 @@ export async function render(ctx) {
 
   // ---------- sections ----------
   const sections = {
-    title: h('section', { class: 'card card-pad stack', 'aria-labelledby': 'up-title' }),
+    title: h('div', { class: 'up-publish' }),
     point: h('div', { 'aria-live': 'polite' }),
-    description: h('section', { class: 'card card-pad stack', 'aria-labelledby': 'up-desc' }),
-    chapters: h('section', { class: 'card card-pad stack', 'aria-labelledby': 'up-chapters' }),
-    tags: h('section', { class: 'card card-pad stack', 'aria-labelledby': 'up-tags' }),
-    studio: h('section', { class: 'card card-pad stack', 'aria-labelledby': 'up-studio' }),
-    copy: h('section', { class: 'card card-pad stack', 'aria-labelledby': 'up-copy' })
+    description: h('section', { class: 'stack', 'aria-labelledby': 'up-desc' }),
+    chapters: h('section', { class: 'stack up-chapters', 'aria-labelledby': 'up-chapters' }),
+    tags: h('section', { class: 'card card-pad stack up-tags', 'aria-labelledby': 'up-tags' }),
+    studio: h('section', { class: 'card card-pad stack up-studio', 'aria-labelledby': 'up-studio' }),
+    copy: h('section', { class: 'stack-sm up-copy', 'aria-labelledby': 'up-copy' })
   };
 
+  // The publishing option is built once: re-rendering the select on every edit would drop keyboard focus.
+  const titleChip = h('span');
+  function renderTitleStatus() {
+    const v = ready.find((x) => x.slot === kit.titleSlot);
+    const errors = v ? review[v.id]?.counts.error || 0 : 0;
+    mount(titleChip, v ? (errors ? h('span', { class: 'chip err' }, icon('alert'), `${errors} unsupported`) : h('span', { class: 'chip ok' }, icon('check'), 'Backed by the video')) : null);
+  }
   function renderTitle() {
     if (!ready.length) {
-      mount(sections.title, h('h2', { id: 'up-title' }, 'Title'), h('p', { class: 'muted' }, 'Generate options in Package first; the title you publish comes from there.'));
+      mount(sections.title, h('span', { class: 'up-publish-label' }, 'Publishing option'),
+        h('p', { class: 'muted' }, 'Generate options in Package first; the title you publish comes from there.'));
       return;
     }
+    const select = h('select', { class: 'input up-select', id: 'up-title-select',
+      onchange: (e) => { kit.titleSlot = Number(e.target.value); renderTitleStatus(); changed(); } },
+    ready.map((v) => {
+      const errors = review[v.id]?.counts.error || 0;
+      return h('option', { value: v.slot, selected: v.slot === kit.titleSlot }, `${v.slot + 1} · ${v.angleLabel} — ${v.title}${errors ? ` (${errors} unsupported)` : ''}`);
+    }));
     mount(sections.title,
-      h('h2', { id: 'up-title' }, 'Title you’re publishing'),
-      h('div', { class: 'stack-sm', role: 'radiogroup', 'aria-labelledby': 'up-title' }, ready.map((v) => {
-        const errors = review[v.id]?.counts.error || 0;
-        return h('label', { class: 'check-line upload-title' },
-          h('input', { type: 'radio', name: 'title-slot', value: v.slot, checked: v.slot === kit.titleSlot, onchange: () => { kit.titleSlot = v.slot; changed(); } }),
-          h('span', null, h('strong', null, `Option ${v.slot + 1} · ${v.angleLabel}: `), v.title),
-          errors ? h('span', { class: 'chip err' }, `${errors} unsupported`) : h('span', { class: 'chip ok' }, 'Backed by the video'));
-      })));
+      h('label', { class: 'up-publish-label', for: 'up-title-select' }, 'Publishing option'),
+      h('div', { class: 'up-select-wrap' }, select, icon('chevron-down', 'ico up-select-caret')),
+      titleChip);
+    renderTitleStatus();
   }
 
   function renderPoint() {
@@ -116,8 +127,10 @@ export async function render(ctx) {
       const share = duration ? ` (${Math.round((p.deliveredAt / duration) * 100)}% in)` : '';
       text = `The video gets to what the title promises at ${formatTimestamp(p.deliveredAt)}${share}${p.chapter ? `, in “${p.chapter}”` : ''}. Viewers who clicked for it may leave during the build-up: a shorter intro or a preview of it up front can help.`;
     } else text = `The title’s promise starts at ${formatTimestamp(p.deliveredAt)}${p.chapter ? `, in “${p.chapter}”` : ''}. Viewers who click for it get to it quickly.`;
-    mount(sections.point, h('div', { class: `notice ${tone === 'ok' ? 'ok' : tone === 'warn' ? 'warn' : ''} time-to-point`, 'data-point': tone }, h('strong', null, 'Time to the point. '), text,
-      h('span', { class: 'faint small' }, ' Measured from the transcript: when most of the title’s key words are said after the intro.')));
+    mount(sections.point, h('div', { class: `notice ${tone === 'ok' ? 'ok' : tone === 'warn' ? 'warn' : ''} time-to-point`, 'data-point': tone },
+      h('span', { class: 'up-dot', 'aria-hidden': 'true' }),
+      h('div', null, h('strong', null, 'Time to the point. '), text,
+        h('span', { class: 'up-measured' }, ' Measured from the transcript: when most of the title’s key words are said after the intro.'))));
   }
 
   function flagList(flags) {
@@ -126,46 +139,64 @@ export async function render(ctx) {
       h('div', { class: 'where' }, `${f.field} · ${f.severity === 'error' ? 'unsupported' : 'check this'}`), h('p', null, f.message)))) : null;
   }
 
+  // The description exactly as it will be pasted, with the line where YouTube cuts it in search.
+  const preview = h('pre', { class: 'description-preview', 'aria-label': 'The description as it will be pasted', 'data-description': '' });
+  const previewNote = h('div');
+  function composed() {
+    const parsed = parsedChapters();
+    const chaptersOk = parsed && !validateChapters(parsed, duration).length;
+    return { full: composeDescription({ intro: kit.description, chapters: chaptersOk ? parsed : [], tags: kit.tags }), chaptersOk };
+  }
+  function renderPreview() {
+    const { full, chaptersOk } = composed();
+    // Spaces at the cut stay above the line, so the text below it doesn't start indented.
+    const cut = ABOVE_THE_FOLD + (full.slice(ABOVE_THE_FOLD).match(/^[ \t]*/)[0].length);
+    mount(preview, h('span', { class: 'up-fold-above' }, full.slice(0, cut)),
+      full.length > cut ? [h('span', { class: 'up-fold', 'aria-hidden': 'true' }, h('span', null, `first ${ABOVE_THE_FOLD} characters, shown in search`)), full.slice(cut)] : null);
+    mount(previewNote, chaptersOk ? null : h('p', { class: 'small muted' }, 'The chapters aren’t included until they meet YouTube’s rules.'));
+  }
+
   function renderDescription() {
-    const area = h('textarea', { class: 'input', id: 'up-desc-text', rows: 8, maxlength: LIMITS.description, value: kit.description,
+    const area = h('textarea', { class: 'input', id: 'up-desc-text', rows: 5, maxlength: LIMITS.description, value: kit.description,
       oninput: (e) => { kit.description = e.target.value; dirty = true; status.textContent = 'Unsaved changes'; save(); renderLive(); } });
     const live = h('div', { class: 'stack-sm' });
+    const count = h('p');
     function renderLive() {
       const full = composeDescription({ intro: kit.description, chapters: kit.chapters, tags: kit.tags });
       // A sentence the video says word for word is backed by definition; "key words missing" is noise in prose.
       const flags = descriptionProse(kit.description).flatMap((line) => line.split(/(?<=[.!?])\s+/))
         .filter((sentence) => !said.includes(normal(sentence)))
         .flatMap((sentence) => checkCopy(sentence, index, 'description').flags.filter((f) => f.code !== 'off-transcript'));
-      mount(live,
-        h('p', { class: `small ${full.length > LIMITS.description ? 'status err' : 'muted'}` }, `${full.length.toLocaleString()} / ${LIMITS.description.toLocaleString()} characters with chapters and hashtags`),
-        h('div', { class: 'fold-preview' }, h('span', { class: 'faint small' }, `First ${ABOVE_THE_FOLD} characters, shown in search: `),
-          h('span', null, full.slice(0, ABOVE_THE_FOLD)), full.length > ABOVE_THE_FOLD ? h('span', { class: 'faint' }, '…') : null),
-        flagList(flags) || h('p', { class: 'summary-ok small' }, 'Nothing here promises more than the video says.'));
-      renderCopy();
+      count.className = `small up-count ${full.length > LIMITS.description ? 'status err' : 'muted'}`;
+      count.textContent = `${full.length.toLocaleString()} / ${LIMITS.description.toLocaleString()} characters with chapters and hashtags`;
+      mount(live, flagList(flags) || h('p', { class: 'summary-ok small row' }, icon('check-circle'), 'Nothing here promises more than the video says.'));
+      renderPreview();
     }
     mount(sections.description,
       h('div', { class: 'row' }, h('h2', { id: 'up-desc' }, 'Description'), h('span', { class: 'spacer' }),
-        h('button', { class: 'linklike small', type: 'button', onclick: async () => {
+        h('button', { class: 'linklike small up-redraft', type: 'button', onclick: async () => {
           if (kit.description.trim() && await choose({ title: 'Redraft the description?', body: h('p', null, 'This replaces your text with a draft from the brief and transcript.'),
             actions: [{ key: 'cancel', label: 'Keep mine' }, { key: 'redraft', label: 'Redraft', primary: true }] }) !== 'redraft') return;
           kit.description = draftIntro({ segments, goal: project.goal || '' });
           changed();
           renderDescription();
-        } }, 'Redraft from transcript')),
+        } }, icon('list'), 'Redraft from transcript')),
       h('label', { class: 'small muted', for: 'up-desc-text' }, 'Your words. Chapters and hashtags are added below them when you copy.'),
-      area, live);
+      h('div', { class: 'up-editor' }, area,
+        h('div', { class: 'up-composed' }, h('div', { class: 'up-composed-head' }, h('span', null, 'As it will be pasted'), count), preview)),
+      previewNote, live);
     renderLive();
   }
 
   function renderChapters() {
     const head = h('div', { class: 'row' }, h('h2', { id: 'up-chapters' }, 'Chapters'), h('span', { class: 'spacer' }),
-      drafted.chapters.length ? h('button', { class: 'linklike small', type: 'button', onclick: async () => {
+      drafted.chapters.length ? h('button', { class: 'linklike small up-redraft', type: 'button', onclick: async () => {
         if (await choose({ title: 'Redraft the chapters?', body: h('p', null, 'This replaces your chapters with a fresh draft from the transcript.'),
           actions: [{ key: 'cancel', label: 'Keep mine' }, { key: 'redraft', label: 'Redraft', primary: true }] }) !== 'redraft') return;
         chapterRows = drafted.chapters.map((c) => ({ time: formatTimestamp(c.start), title: c.title }));
         kit.chapters = drafted.chapters;
         changed();
-      } }, 'Redraft from transcript') : null);
+      } }, icon('list'), 'Redraft from transcript') : null);
     if (!drafted.chapters.length && !chapterRows.length) {
       mount(sections.chapters, head, h('p', { class: 'muted' }, drafted.reason === 'needs-timestamps'
         ? 'Chapters need a timestamped transcript: lines like [01:23], or an .srt or .vtt file.'
@@ -175,23 +206,27 @@ export async function render(ctx) {
     const parsed = parsedChapters();
     const problems = parsed ? validateChapters(parsed, duration) : ['A chapter time needs to look like 1:23.'];
     const flags = (parsed || []).flatMap((c) => checkCopy(c.title, index, 'chapter').flags.filter((f) => f.code !== 'off-transcript'));
-    const rows = chapterRows.map((row, k) => h('div', { class: 'chapter-row' },
+    const rows = chapterRows.map((row, k) => h('li', { class: 'chapter-row' },
       h('input', { type: 'text', class: 'input ch-time', value: row.time, 'aria-label': `Chapter ${k + 1} start`, inputmode: 'numeric', 'aria-invalid': String(parseTimestamp(row.time) == null),
         onchange: (e) => { row.time = e.target.value; changed(); } }),
-      h('input', { type: 'text', class: 'input ch-title', value: row.title, maxlength: LIMITS.chapterTitle, 'aria-label': `Chapter ${k + 1} title`,
+      h('input', { type: 'text', class: 'input ch-title', id: `up-ch-title-${k}`, value: row.title, maxlength: LIMITS.chapterTitle, 'aria-label': `Chapter ${k + 1} title`,
         onchange: (e) => { row.title = e.target.value; changed(); } }),
-      h('button', { class: 'btn small', type: 'button', 'aria-label': `Remove chapter ${k + 1}`, onclick: () => { chapterRows.splice(k, 1); changed(); } }, 'Remove')));
+      h('label', { class: 'ch-edit', for: `up-ch-title-${k}`, title: 'Edit the title' }, icon('edit')),
+      h('button', { class: 'btn ghost small ch-remove', type: 'button', 'aria-label': `Remove chapter ${k + 1}`, title: 'Remove', onclick: () => { chapterRows.splice(k, 1); changed(); } }, icon('x'))));
     mount(sections.chapters, head,
       h('p', { class: 'small muted' }, 'Drafted where the transcript changes subject. Titles are a starting point: say what each part covers.'),
-      h('div', { class: 'stack-sm' }, rows),
-      h('button', { class: 'btn small', type: 'button', onclick: () => {
-        const last = parsed?.[parsed.length - 1]?.start ?? 0;
-        chapterRows.push({ time: formatTimestamp(Math.min(last + 30, Math.max(0, (duration ?? last + 30) - 10))), title: '' });
-        changed();
-      } }, 'Add chapter'),
-      problems.length
-        ? h('ul', { class: 'status err small', 'data-chapter-problems': '' }, problems.map((p) => h('li', null, p)))
-        : h('p', { class: 'summary-ok small', 'data-chapters-ok': '' }, 'Meets YouTube’s chapter rules: starts at 0:00, at least three, each ten seconds or longer.'),
+      h('ul', { class: 'chapter-table' }, rows),
+      h('div', { class: 'row wrap up-chapter-foot' },
+        problems.length
+          ? h('ul', { class: 'status err small', 'data-chapter-problems': '' }, problems.map((p) => h('li', null, p)))
+          : h('p', { class: 'summary-ok up-rules-ok', 'data-chapters-ok': '' }, icon('check-circle'),
+            h('span', null, 'Meets YouTube’s chapter rules', h('span', { class: 'up-rules-detail' }, ': starts at 0:00, at least three, each ten seconds or longer.'))),
+        h('span', { class: 'spacer' }),
+        h('button', { class: 'btn small', type: 'button', onclick: () => {
+          const last = parsed?.[parsed.length - 1]?.start ?? 0;
+          chapterRows.push({ time: formatTimestamp(Math.min(last + 30, Math.max(0, (duration ?? last + 30) - 10))), title: '' });
+          changed();
+        } }, icon('plus'), 'Add chapter')),
       flagList(flags));
   }
 
@@ -205,21 +240,31 @@ export async function render(ctx) {
         if (tag && !kit.tags.includes(tag)) { kit.tags.push(tag); changed(); }
         document.getElementById('up-tag-add')?.focus();
       } });
+    const tagsHashed = hashtags(kit.tags);
+    const over = total > LIMITS.tagsTotal;
     mount(sections.tags,
       h('div', { class: 'row' }, h('h2', { id: 'up-tags' }, 'Tags'), h('span', { class: 'spacer' }),
-        h('button', { class: 'linklike small', type: 'button', onclick: () => { kit.tags = suggestTags(segments, { topic: project.topic || '', title: titleOf() }); changed(); } }, 'Redraft from transcript')),
+        h('span', { class: `small up-tag-count ${over ? 'status err' : 'muted'}` }, `${total} / ${LIMITS.tagsTotal} characters`)),
+      h('div', { class: `progress up-progress${over ? ' over' : ''}`, 'aria-hidden': 'true' }, h('div', { style: { width: `${Math.min(100, (total / LIMITS.tagsTotal) * 100)}%` } })),
       h('p', { class: 'small muted' }, 'From what the video says most, never copied from other videos. Tags matter little for search; the first three become hashtags.'),
       h('div', { class: 'tag-list' }, kit.tags.map((t, k) => h('span', { class: 'chip tag-chip' }, t,
-        h('button', { class: 'chip-x', type: 'button', 'aria-label': `Remove tag ${t}`, onclick: () => { kit.tags.splice(k, 1); changed(); } }, '×')))),
-      h('label', { class: 'sr-only', for: 'up-tag-add' }, 'Add a tag'), input,
-      h('p', { class: `small ${total > LIMITS.tagsTotal ? 'status err' : 'muted'}` }, `${total} / ${LIMITS.tagsTotal} characters · hashtags: ${hashtags(kit.tags).join(' ') || 'none'}`));
+        h('button', { class: 'chip-x', type: 'button', 'aria-label': `Remove tag ${t}`, onclick: () => { kit.tags.splice(k, 1); changed(); } }, icon('x'))))),
+      h('div', { class: 'row' },
+        h('label', { class: 'sr-only', for: 'up-tag-add' }, 'Add a tag'), input,
+        h('button', { class: 'linklike small up-redraft', type: 'button', onclick: () => { kit.tags = suggestTags(segments, { topic: project.topic || '', title: titleOf() }); changed(); } }, 'Redraft from transcript')),
+      h('div', { class: 'up-hashtags stack-sm' },
+        h('h3', null, 'Hashtags'),
+        tagsHashed.length
+          ? h('div', { class: 'tag-list' }, tagsHashed.map((t) => h('span', { class: 'chip up-hashtag' }, t)))
+          : h('p', { class: 'small muted' }, 'none'),
+        h('p', { class: 'small muted' }, 'Made from your first three tags and added to the end of the description.')));
   }
 
   function renderStudio() {
     mount(sections.studio,
-      h('h2', { id: 'up-studio' }, 'In YouTube Studio'),
-      h('p', { class: 'small muted' }, 'What only you can do there. Tick as you go; it saves with the project.'),
-      h('div', { class: 'stack-sm' }, Object.entries(CHECKLIST).map(([key, label]) => h('label', { class: 'check-line' },
+      h('h2', { id: 'up-studio' }, 'Studio checklist'),
+      h('p', { class: 'small muted' }, 'What only you can do in YouTube Studio. Tick as you go; it saves with the project.'),
+      h('div', { class: 'up-checks' }, Object.entries(CHECKLIST).map(([key, label]) => h('label', { class: 'check-line' },
         h('input', { type: 'checkbox', checked: Boolean(kit.checklist[key]), onchange: (e) => { kit.checklist[key] = e.target.checked; changed(); } }), ` ${label}`))));
   }
 
@@ -237,36 +282,36 @@ export async function render(ctx) {
   }
 
   function renderCopy() {
-    const parsed = parsedChapters();
-    const chaptersOk = parsed && !validateChapters(parsed, duration).length;
-    const full = composeDescription({ intro: kit.description, chapters: chaptersOk ? parsed : [], tags: kit.tags });
     mount(sections.copy,
-      h('h2', { id: 'up-copy' }, 'Copy into YouTube'),
-      h('div', { class: 'row wrap' },
-        h('button', { class: 'btn', type: 'button', onclick: () => copy(titleOf(), 'title') }, 'Copy title'),
-        h('button', { class: 'btn primary', type: 'button', onclick: () => copy(full, 'description') }, 'Copy description'),
-        h('button', { class: 'btn', type: 'button', onclick: () => copy(kit.tags.join(', '), 'tags') }, 'Copy tags')),
-      chaptersOk ? null : h('p', { class: 'small muted' }, 'The chapters aren’t included until they meet YouTube’s rules.'),
-      h('pre', { class: 'description-preview', 'aria-label': 'The description as it will be pasted', 'data-description': '' }, full));
+      h('h2', { id: 'up-copy', class: 'sr-only' }, 'Copy into YouTube'),
+      h('div', { class: 'up-copy-row' },
+        h('button', { class: 'btn primary', type: 'button', onclick: () => copy(titleOf(), 'title') }, icon('copy'), 'Copy title'),
+        h('button', { class: 'btn', type: 'button', onclick: () => copy(composed().full, 'description') }, icon('copy'), 'Copy description'),
+        h('button', { class: 'btn', type: 'button', onclick: () => copy(kit.tags.join(', '), 'tags') }, icon('copy'), 'Copy tags')),
+      h('p', { class: 'small muted' }, 'Copies exactly what the preview under your description shows.'));
   }
 
   function renderAll() {
-    renderTitle();
+    renderTitleStatus();
     renderPoint();
     renderChapters();
     renderTags();
     renderStudio();
-    renderCopy();
+    renderPreview();
   }
 
-  mount(ctx.main, h('div', { class: 'main-inner stack' },
+  ctx.showInspector(false);
+  mount(ctx.main, h('div', { class: 'main-inner stack up' },
     ...ctx.projectHeader('upload'),
-    h('div', { class: 'row' }, h('p', { class: 'muted' }, 'Everything YouTube’s upload form asks for besides the thumbnail, drafted from your transcript and checked like your titles.'), h('span', { class: 'spacer' }), status),
-    sections.title, sections.point,
+    h('div', { class: 'row wrap up-intro' }, h('p', { class: 'muted' }, 'Everything YouTube’s upload form asks for besides the thumbnail, drafted from your transcript and checked like your titles.'), h('span', { class: 'spacer' }), status),
+    sections.point,
+    sections.title,
     h('div', { class: 'upload-grid' },
-      h('div', { class: 'stack' }, sections.description, sections.chapters),
+      h('div', { class: 'card card-pad up-main' }, sections.description, h('hr', { class: 'up-rule' }), sections.chapters),
       h('div', { class: 'stack' }, sections.tags, sections.studio, sections.copy))));
+  renderTitle();
   renderDescription();
+  renderCopy();
   renderAll();
 
   return async () => { await save.flush(); await saving; };
