@@ -8,6 +8,7 @@ node_modules/
 
 # App data: SQLite database, exports, generated images
 data/
+backups/
 
 # Logs
 *.log

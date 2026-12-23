@@ -14,7 +14,8 @@
     "test": "node --test --test-reporter=spec \"test/*.test.js\"",
     "check": "node --test \"test/*.test.js\" && node scripts/check-syntax.js",
     "e2e": "node scripts/e2e.mjs",
-    "eval": "node --env-file-if-exists=.env eval/run.js"
+    "eval": "node --env-file-if-exists=.env eval/run.js",
+    "backup": "node --env-file-if-exists=.env scripts/backup.mjs"
   },
   "dependencies": {
     "express": "^5.1.0",
