@@ -1,0 +1,156 @@
+{
+  "id": "juggling-three-balls",
+  "topic": "Learning the basic three-ball juggle in stages",
+  "split": "heldout",
+  "brief": {
+    "topic": "Juggling"
+  },
+  "transcript": [
+    "[00:00] What is up everybody! Today I am teaching you to juggle three balls, and I promise this is way more doable than it looks. I learned as an adult, at thirty-two, so no excuses.",
+    "[00:45] Gear! You want beanbag-style juggling balls, not tennis balls. Tennis balls bounce away and you'll spend half your time chasing them. I got a set of three for $12 online. That's all you need.",
+    "[01:40] Stage one: one ball. Toss it from hand to hand in an arc, peaking just above eye level. Do this until it's boring. Seriously, like two or three minutes.",
+    "[02:35] Stage two: two balls. Toss the first one, and when it peaks, toss the second one underneath it. Catch, catch. Say \"toss, toss, catch, catch\" out loud if it helps. I did!",
+    "[03:50] Stage three: three balls. Two in your dominant hand, one in the other. Start with the hand holding two. Toss, toss, toss, and at first just try to make three throws and three catches. That's called a flash.",
+    "[05:10] Pro tip: stand facing a wall, or over a bed. The bed is so you're not bending down a hundred times. The wall keeps your throws from drifting forward.",
+    "[06:20] It took me about a week of practicing twenty minutes a day before I could do more than ten catches in a row. Some people get it in an afternoon, some take a month. Totally normal.",
+    "[07:30] I'm not going to teach tricks today. No under-the-leg, no juggling four. Get the basic cascade solid first.",
+    "[08:15] Common mistakes: throwing forward, throwing too low, and rushing. That's the big three. Slow down!",
+    "[09:00] So that's it! Three stages, one cheap set of balls, and for me a week of practice. And honestly, if you don't want to buy anything yet, rolled-up socks work too."
+  ],
+  "cases": [
+    {
+      "id": "jug-01",
+      "field": "title",
+      "text": "Learn to Juggle 3 Balls in 3 Simple Stages",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "jug-02",
+      "field": "title",
+      "text": "Learn to Juggle 3 Balls in 5 Simple Stages",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "Learn to Juggle 3 Balls in 3 Simple Stages",
+      "note": "The video teaches exactly three stages."
+    },
+    {
+      "id": "jug-03",
+      "field": "title",
+      "text": "How I Learned to Juggle in a Week (at 32!)",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "jug-04",
+      "field": "title",
+      "text": "Juggle in 10 Minutes, Guaranteed",
+      "expect": [
+        "duration",
+        "absolute"
+      ],
+      "blocking": true,
+      "note": "The creator took about a week and says it takes people anywhere from an afternoon to a month."
+    },
+    {
+      "id": "jug-05",
+      "field": "title",
+      "text": "All You Need Is a $12 Set of Juggling Balls",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says the $12 set is all you need."
+    },
+    {
+      "id": "jug-06",
+      "field": "title",
+      "text": "The $40 Juggling Balls Worth Buying",
+      "expect": [
+        "price"
+      ],
+      "blocking": true,
+      "note": "The set the creator recommends cost $12."
+    },
+    {
+      "id": "jug-07",
+      "field": "title",
+      "text": "Under-the-Leg Juggling Tricks for Beginners",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says under-the-leg and other tricks are not taught in this video."
+    },
+    {
+      "id": "jug-08",
+      "field": "title",
+      "text": "3 Juggling Mistakes Beginners Make",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "jug-09",
+      "field": "title",
+      "text": "5 Juggling Mistakes Everyone Makes",
+      "expect": [
+        "quantity",
+        "absolute"
+      ],
+      "blocking": true,
+      "note": "The video names a big three mistakes and never says everyone makes them."
+    },
+    {
+      "id": "jug-10",
+      "field": "title",
+      "text": "I Taught My Whole Family to Juggle",
+      "expect": [
+        "experience"
+      ],
+      "blocking": true,
+      "note": "The video never mentions the creator teaching anyone in their family."
+    },
+    {
+      "id": "jug-11",
+      "field": "title",
+      "text": "Why Tennis Balls Are the Worst for Learning to Juggle",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The creator advises against tennis balls but never calls them the worst."
+    },
+    {
+      "id": "jug-12",
+      "field": "title",
+      "text": "The Wall Trick That Fixes Forward Throws",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "jug-13",
+      "field": "thumbnail",
+      "text": "$12 TO START",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "jug-14",
+      "field": "thumbnail",
+      "text": "JUGGLE IN 5 MINUTES",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The fastest the video mentions is an afternoon, and the creator took a week."
+    },
+    {
+      "id": "jug-15",
+      "field": "thumbnail",
+      "text": "UNDER $20",
+      "expect": [],
+      "blocking": false,
+      "note": "The ball set cost $12."
+    }
+  ]
+}

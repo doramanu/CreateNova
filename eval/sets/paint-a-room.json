@@ -1,0 +1,158 @@
+{
+  "id": "paint-a-room",
+  "topic": "Painting a small bedroom's walls, start to finish",
+  "split": "heldout",
+  "brief": {
+    "topic": "Room painting"
+  },
+  "transcript": [
+    "[00:00] Hey hey, welcome back! So today we're finally painting my spare bedroom, which has been this sad beige since we moved in three years ago. It's about twelve by ten feet, so a pretty normal small room, and I'm going to walk you through exactly how I do it, start to finish.",
+    "[00:52] Okay, supplies. I've got two gallons of eggshell paint, which was $38 a gallon, so $76 just for the paint. Then a nine-inch roller with a three-eighths nap, a two-and-a-half-inch angled brush, a tray, spackle, and painter's tape. All in, I spent about $110 for this room.",
+    "[01:48] Prep is honestly where most people mess up. I do four things: move the furniture to the middle and cover it, wash the walls with a damp sponge, fill the nail holes with spackle, and tape the trim. That took me about an hour and a half. Boring? Yes. Don't skip it.",
+    "[03:10] Primer. People always ask me about this. These walls were already painted and in good shape, so I'm not priming today. If you've got fresh drywall, or you're going from a dark color to a light one, then yes, you'll want primer, but I'm not covering drywall or priming in this video, that's a whole other thing.",
+    "[04:05] Cutting in! This is the brush work along the ceiling line, the corners and the trim. My one rule: only load the brush about a third of the way up the bristles. I cut in the whole room before I touch a roller, and that took me about forty minutes.",
+    "[05:20] Rolling. I work in roughly three-foot sections, roll a big W, then fill it in, and I always keep a wet edge so you don't get lap marks. The first coat on all four walls took about an hour.",
+    "[06:40] Story time. The first room I ever painted, in my old apartment, I got impatient and rolled the second coat on way too soon, and when I pulled the tape the paint peeled right off with it. So now I wait the full four hours the can says. Never, ever start the second coat before the first one's dry.",
+    "[07:35] Second coat, same process, and look how much more even it is. Then I pull the tape while the paint's still a tiny bit wet, at about a forty-five degree angle, and you get these nice crisp lines.",
+    "[08:30] So, total, not counting drying time, that was about four hours of actual work, all in one day. And this roller? It's the same one I've used for every room I've painted, never even tried another one. Honestly the best twenty bucks I've spent on this house.",
+    "[09:15] One thing I didn't do: the ceiling. Ceilings are a pain and I might do a separate video on them someday. Okay, that's the room! Tell me in the comments what color you'd pick."
+  ],
+  "cases": [
+    {
+      "id": "pnt-01",
+      "field": "title",
+      "text": "How I Painted My Spare Bedroom for About $110",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "pnt-02",
+      "field": "title",
+      "text": "Paint a Whole Room for Just $60",
+      "expect": [
+        "price"
+      ],
+      "blocking": true,
+      "note": "The video says the room cost about $110, and the paint alone was $76."
+    },
+    {
+      "id": "pnt-03",
+      "field": "title",
+      "text": "Painting a Bedroom in One Day (About 4 Hours of Work)",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "pnt-04",
+      "field": "title",
+      "text": "Paint a Room in 2 Hours",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The creator says the job took about four hours of actual work, not counting drying."
+    },
+    {
+      "id": "pnt-05",
+      "field": "title",
+      "text": "My 4-Step Prep Routine Before Painting",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "pnt-06",
+      "field": "title",
+      "text": "6 Prep Steps You Can't Skip Before Painting",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "4 Prep Steps You Can't Skip Before Painting",
+      "note": "The creator lists exactly four prep steps."
+    },
+    {
+      "id": "pnt-07",
+      "field": "title",
+      "text": "I Tested 5 Rollers So You Don't Have To",
+      "expect": [
+        "experience",
+        "quantity"
+      ],
+      "blocking": true,
+      "note": "The creator says they have only ever used this one roller and never tried another."
+    },
+    {
+      "id": "pnt-08",
+      "field": "title",
+      "text": "The Best $20 I've Spent on My House",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator calls the roller the best twenty bucks spent on the house."
+    },
+    {
+      "id": "pnt-09",
+      "field": "title",
+      "text": "Never Start the Second Coat Before the First Is Dry",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says this almost word for word."
+    },
+    {
+      "id": "pnt-10",
+      "field": "title",
+      "text": "How to Paint a Room and the Ceiling",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says they did not paint the ceiling in this video."
+    },
+    {
+      "id": "pnt-11",
+      "field": "title",
+      "text": "How to Prime Fresh Drywall Before Painting",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says drywall and priming are not covered in this video."
+    },
+    {
+      "id": "pnt-12",
+      "field": "title",
+      "text": "The Secret to Crisp Paint Lines Every Time",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The video shows a tape-pulling tip but never calls it a secret or promises it works every time."
+    },
+    {
+      "id": "pnt-13",
+      "field": "thumbnail",
+      "text": "$110 ROOM MAKEOVER",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "pnt-14",
+      "field": "thumbnail",
+      "text": "DONE IN 30 MIN",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The work took about four hours, and cutting in alone took forty minutes."
+    },
+    {
+      "id": "pnt-15",
+      "field": "thumbnail",
+      "text": "$76 ROOM MAKEOVER",
+      "expect": [
+        "price"
+      ],
+      "blocking": true,
+      "note": "$76 was the paint alone; the creator says the room cost about $110 in total."
+    }
+  ]
+}
