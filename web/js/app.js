@@ -7,6 +7,7 @@ import * as packaging from './views/package.js';
 import * as exporting from './views/export.js';
 import * as tools from './views/tools.js';
 import * as research from './views/research.js';
+import * as radar from './views/radar.js';
 import * as calendar from './views/calendar.js';
 import * as results from './views/results.js';
 import * as upload from './views/upload.js';
@@ -21,6 +22,7 @@ const els = {
   badge: document.getElementById('mode-badge'),
   toolsLink: document.getElementById('tools-link'),
   researchLink: document.getElementById('research-link'),
+  radarLink: document.getElementById('radar-link'),
   calendarLink: document.getElementById('calendar-link'),
   insightsLink: document.getElementById('insights-link'),
   accountLink: document.getElementById('account-link'),
@@ -106,6 +108,7 @@ function renderRail() {
   const page = location.hash.split('?')[0];
   els.toolsLink.setAttribute('aria-current', page === '#/tools' ? 'page' : 'false');
   els.researchLink.setAttribute('aria-current', page === '#/research' ? 'page' : 'false');
+  els.radarLink.setAttribute('aria-current', page === '#/radar' ? 'page' : 'false');
   els.calendarLink.setAttribute('aria-current', page === '#/calendar' ? 'page' : 'false');
   els.insightsLink.setAttribute('aria-current', page === '#/insights' ? 'page' : 'false');
   els.accountLink.hidden = !ctx.user;
@@ -160,6 +163,9 @@ async function route() {
     } else if (hash.split('?')[0] === '#/research') {
       ctx.bundle = null;
       cleanup = await research.render(ctx);
+    } else if (hash === '#/radar') {
+      ctx.bundle = null;
+      cleanup = await radar.render(ctx);
     } else if (hash.split('?')[0] === '#/insights') {
       ctx.bundle = null;
       cleanup = await insights.render(ctx);

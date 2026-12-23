@@ -4,6 +4,7 @@ import { h, mount, toast, choose } from '../dom.js';
 import { ANGLES } from '/shared/angles.js';
 import { PATTERNS } from '/shared/patterns.js';
 import { MIN_DECISIVE, favoursLabel } from '/shared/insights.js';
+import { ideaDialog } from './radar.js';
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const n1 = (x) => (Math.round(x * 10) / 10).toString();
@@ -84,6 +85,7 @@ export async function render(ctx) {
         h('span', { class: 'faint' }, l.projectCount ? `Used by ${l.projectCount} brief${l.projectCount === 1 ? '' : 's'}` : 'Not used yet')),
       h('div', { class: 'lesson-actions' },
         h('button', { class: 'btn small ghost', type: 'button', onclick: () => select(l.id) }, 'Where used'),
+        h('button', { class: 'btn small ghost', type: 'button', onclick: () => toIdea(l) }, 'Make an idea'),
         h('button', { class: 'btn small ghost', type: 'button', onclick: () => edit(l) }, 'Edit'),
         h('button', { class: 'btn small ghost danger', type: 'button', onclick: () => remove(l) }, 'Delete')));
   }
@@ -94,6 +96,15 @@ export async function render(ctx) {
     try {
       list = [await api.addLesson(fields), ...list].sort((a, b) => b.observedOn.localeCompare(a.observedOn));
       renderLog();
+    } catch (err) { toast(err.message, { error: true }); }
+  }
+
+  async function toIdea(l) {
+    const text = await ideaDialog({ title: 'Make an idea', text: '', intro: `Lesson: "${l.text}" What video would put it to use?` });
+    if (!text) return;
+    try {
+      await api.addIdea({ text, source: 'lesson' });
+      toast('Saved to your ideas on the Niche radar');
     } catch (err) { toast(err.message, { error: true }); }
   }
 

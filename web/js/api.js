@@ -88,6 +88,20 @@ export const api = {
   linkReference: (projectId, refId, note) => request('PUT', `/projects/${projectId}/references/${refId}`, { note }),
   unlinkReference: (projectId, refId) => request('DELETE', `/projects/${projectId}/references/${refId}`),
 
+  // niche radar and ideas
+  radar: () => request('GET', '/radar'),
+  watchChannel: (channel) => request('POST', '/radar/channels', { channel }),
+  unwatchChannel: (channelId) => request('DELETE', `/radar/channels/${encodeURIComponent(channelId)}`),
+  radarDigest: () => request('GET', '/radar/digest'),
+  markRadarSeen: () => request('POST', '/radar/seen'),
+  videoQuestions: (video) => request('GET', `/radar/questions?video=${encodeURIComponent(video)}`),
+  myQuestions: () => request('GET', '/radar/my-questions'),
+  ideas: () => request('GET', '/ideas'),
+  addIdea: (body) => request('POST', '/ideas', body),
+  updateIdea: (id, body) => request('PATCH', `/ideas/${id}`, body),
+  deleteIdea: (id) => request('DELETE', `/ideas/${id}`),
+  briefFromIdea: (id) => request('POST', `/ideas/${id}/brief`),
+
   // test results
   createExperiment: (projectId, body) => request('POST', `/projects/${projectId}/experiments`, body),
   updateExperiment: (id, body) => request('PATCH', `/experiments/${id}`, body),
