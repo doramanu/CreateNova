@@ -389,6 +389,23 @@ try {
   await waitFor(`document.querySelectorAll('.option textarea').length === 3`, 'generated', 15000);
   ok(`new project generated: ${JSON.stringify(await ev(`[...document.querySelectorAll('.option textarea')].map(t => t.value)`))}`);
 
+  // Three generated options should not look alike. Then give option 3 option 1's design and the
+  // live review should say so for both, from the rendered canvases.
+  await waitFor(`document.querySelector('.inspector')?.textContent.includes('Option 1')`, 'inspector for option 1');
+  if (await ev(`document.querySelector('.inspector').textContent.includes('looks almost the same')`)) throw new Error('generated options already look alike');
+  await ev(`(async () => {
+    const id = location.hash.split('/')[2];
+    const { variants } = await (await fetch('/api/projects/' + id)).json();
+    const [one, , three] = variants;
+    const res = await fetch('/api/variants/' + three.id, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CreateNova': '1' }, body: JSON.stringify({ baseVersion: three.version, layers: one.layers }) });
+    if (!res.ok) throw new Error('copy failed ' + res.status);
+  })()`);
+  await ev(`location.hash = location.hash.replace('/package', '/brief')`);
+  await waitFor(`document.getElementById('f-title')`, 'brief again');
+  await ev(`location.hash = location.hash.replace('/brief', '/package')`);
+  await waitFor(`document.querySelector('.inspector')?.textContent.includes("looks almost the same as option 3's")`, 'look-alike thumbnails flagged');
+  ok('thumbnails: three generated options look distinct; copying one design onto another is flagged from the rendered canvases');
+
   await ev(`location.hash = '#/tools'`);
   await waitFor(`document.querySelector('.main h1')?.textContent === 'Quick tools'`, 'tools');
   await ev(`(() => { document.querySelector('.main input').value = '5 Mic Mistakes Beginners Make'; document.querySelector('.main button.primary').click(); })()`);

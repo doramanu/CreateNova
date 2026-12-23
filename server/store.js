@@ -626,6 +626,15 @@ export class Store {
    * Whether a file under /assets belongs to this owner: an upload to one of their projects, or a generated
    * background that one of their option versions uses.
    */
+  /** The owner's most recent exports from other projects, with each option's visual signature. */
+  recentExportSignatures(ownerId, exceptProjectId, limit = 100) {
+    return this.db.prepare(`SELECT e.manifest, e.created_at, p.id AS project_id, p.title FROM exports e JOIN projects p ON p.id = e.project_id
+      WHERE p.owner_id = ? AND p.id != ? ORDER BY e.created_at DESC LIMIT ?`).all(ownerId, exceptProjectId, limit)
+      .map((r) => ({ projectId: r.project_id, projectTitle: r.title, createdAt: r.created_at,
+        variants: (parse(r.manifest).variants || []).filter((v) => v.visual).map(({ option, version, visual }) => ({ option, version, visual })) }))
+      .filter((e) => e.variants.length);
+  }
+
   ownsAssetFile(ownerId, file) {
     // Match the image reference exactly as JSON.stringify writes it. Any quote a person types (in a title or
     // thumbnail text) is stored escaped as \", so typed text can never produce this sequence.

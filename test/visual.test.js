@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
 import { decodePng } from '../server/lib/png.js';
 import { crc32 } from '../server/lib/zip.js';
-import { makePng } from './helpers.js';
+import { makePng, startTestServer, DEMO_TRANSCRIPT } from './helpers.js';
 import { visualSignature, visualDistance, looksAlike, dhash } from '../shared/visual.js';
 import { buildPairs, score } from '../eval/visual.js';
+import { reviewPackage } from '../shared/review.js';
+import { parseTranscript } from '../shared/transcript.js';
 
 function chunk(type, data) {
   const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
@@ -72,6 +74,52 @@ test('signatures ignore resolution and re-encoding, and see layout and colour ch
   // A flat image has no edges: noise in it must not invent any.
   const flat = { width: 100, height: 60, data: new Uint8ClampedArray(100 * 60 * 4).map((_, i) => (i % 4 === 3 ? 255 : 120 + ((i * 7919) % 9) - 4)) };
   assert.equal(dhash(flat), '0000000000000000');
+});
+
+test('exports sign thumbnails, flag look-alike options, and find look-alikes from your own earlier videos only', async () => {
+  const srv = await startTestServer({ env: { AUTH: 'on', SIGNUP: 'open' } });
+  const url = (rgb) => `data:image/png;base64,${makePng(1280, 720, rgb).toString('base64')}`;
+  // The smallest JPEG the export accepts: SOI, an SOF0 header saying 1280x720, EOI. Never decoded.
+  const jpeg = `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x02, 0xd0, 0x05, 0x00, 0x03, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1, 0xff, 0xd9]).toString('base64')}`;
+  try {
+    const exportAll = async (c, title, images) => {
+      const project = (await c.call('POST', '/api/projects', { title, transcript: DEMO_TRANSCRIPT })).body.project;
+      await srv.runner.wait((await c.call('POST', `/api/projects/${project.id}/generate`, {})).body.job.id);
+      const variants = (await c.call('GET', `/api/projects/${project.id}`)).body.variants;
+      const res = await c.call('POST', `/api/projects/${project.id}/exports`, { variants: variants.map((v, i) => ({ id: v.id, version: v.version, image: images[i] })), acknowledgeFlags: true });
+      assert.equal(res.status, 201, JSON.stringify(res.body));
+      return res.body;
+    };
+    const signUp = async (email) => { const c = srv.client(); await c.call('POST', '/api/auth/signup', { email, password: 'correct horse battery' }); return c; };
+    const a = await signUp('a@example.com');
+    const b = await signUp('b@example.com');
+
+    const RED = [200, 30, 30], BLUE = [30, 60, 200], GREEN = [40, 160, 80];
+    const first = await exportAll(a, 'Mic video', [url(RED), url(RED), url(BLUE)]);
+    const [one, two, three] = first.variants;
+    assert.match(one.visual, /^v1:/);
+    assert.equal(one.visual, two.visual);
+    assert.notEqual(one.visual, three.visual);
+    // Options 1 and 2 look the same: the review says so for both of them and not for option 3, as a warning.
+    const segments = parseTranscript(DEMO_TRANSCRIPT);
+    const vs = first.variants.map((v) => ({ id: v.variantId, slot: v.option - 1, title: v.title, layers: { layers: [] } }));
+    const r = reviewPackage(vs, segments, { signatures: Object.fromEntries(first.variants.map((v) => [v.variantId, v.visual])) });
+    const alike = (v) => r[v.variantId].flags.filter((f) => f.code === 'thumbnail-looks-alike');
+    assert.deepEqual([alike(one).length, alike(two).length, alike(three).length], [1, 1, 0]);
+    assert.equal(alike(one)[0].severity, 'warning');
+    assert.match(alike(one)[0].message, /option 2's/);
+    assert.deepEqual([one.lookalikes, three.lookalikes], [[], []], 'nothing earlier to look like');
+
+    const second = await exportAll(a, 'Sourdough video', [url(GREEN), url(BLUE), jpeg]);
+    assert.deepEqual(second.variants[1].lookalikes.map((l) => [l.projectTitle, l.option]), [['Mic video', 3]]);
+    assert.deepEqual(second.variants[0].lookalikes, []);
+    assert.equal(second.variants[2].visual, null, 'a JPEG is recorded as not checked');
+
+    const other = await exportAll(b, 'Their video', [url(BLUE), url(GREEN), url(RED)]);
+    assert.ok(other.variants.every((v) => v.lookalikes.length === 0), 'never matched against another account');
+  } finally {
+    await srv.close();
+  }
 });
 
 test('the visual eval holds its held-out numbers (thresholds were chosen on dev)', () => {
