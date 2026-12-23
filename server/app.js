@@ -14,6 +14,8 @@ import { MAX_TRANSCRIPT_CHARS, parseTranscript } from '../shared/transcript.js';
 import { validateLayerDoc, validateBrand, assetSources, thumbnailTextOf, THUMB_W, THUMB_H, DEFAULT_BRAND } from '../shared/layers.js';
 import { summarizeJobs } from './metrics.js';
 import { reviewPackage } from '../shared/review.js';
+import { visualSignature, looksAlike } from '../shared/visual.js';
+import { decodePng } from './lib/png.js';
 import { ANGLES } from '../shared/angles.js';
 import { researchRouter } from './routes/research.js';
 import { resultsRouter } from './routes/results.js';
@@ -296,8 +298,23 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
     });
 
     // The server re-runs the checks itself; the client's view is never trusted for this decision.
+    // Thumbnails are signed from the PNG bytes received here. A JPEG (used when a PNG would exceed 2 MB)
+    // is recorded as not checked, since there is no decoder for it.
+    const signatures = Object.fromEntries(prepared.map((p) => [p.variant.id, p.info.format === 'png' ? visualSignature(decodePng(p.buf)) : null]));
     const linked = store.projectReferences(project.id);
-    const review = reviewPackage(prepared.map((p) => p.variant), segments, { references: linked });
+    const review = reviewPackage(prepared.map((p) => p.variant), segments, { references: linked, signatures });
+    // Does a thumbnail look like one this creator already shipped for another video? Advisory, never blocking.
+    const past = store.recentExportSignatures(req.user.id, project.id);
+    const lookalikesOf = (sig) => {
+      const seen = new Set();
+      const out = [];
+      for (const e of past) {
+        if (out.length >= 3 || seen.has(e.projectId)) continue;
+        const hit = e.variants.find((v) => looksAlike(sig, v.visual));
+        if (hit) { seen.add(e.projectId); out.push({ projectId: e.projectId, projectTitle: e.projectTitle, option: hit.option, version: hit.version, exportedAt: e.createdAt }); }
+      }
+      return out;
+    };
     const unresolved = prepared.flatMap((p) => review[p.variant.id].flags.filter((f) => f.severity === 'error').map((f) => ({ option: p.variant.slot + 1, ...f })));
     if (unresolved.length && req.body.acknowledgeFlags !== true) {
       throw new HttpError(422, 'unresolved_flags', `${unresolved.length} unsupported promise${unresolved.length > 1 ? 's' : ''} still in the package.`, { flags: unresolved });
@@ -319,7 +336,9 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
         checks: r.counts,
         // Lineage: the references this version was generated with (a snapshot, so it survives later edits to the board).
         references: (variant.references || []).map(({ id, title, url, source }) => ({ id, title, url, source })),
-        acknowledgedFlags: r.flags.filter((f) => f.severity === 'error').map((f) => f.message)
+        acknowledgedFlags: r.flags.filter((f) => f.severity === 'error').map((f) => f.message),
+        visual: signatures[variant.id],
+        lookalikes: signatures[variant.id] ? lookalikesOf(signatures[variant.id]) : []
       };
     });
     const manifest = {

@@ -72,6 +72,17 @@ export async function render(ctx) {
     }
   }
 
+  // Thumbnails that look like ones exported for another video. A recognisable series style can be on
+  // purpose, so this is a note, not a warning.
+  function lookalikeNotice(m) {
+    const hits = m.variants.filter((v) => v.lookalikes?.length);
+    if (!hits.length) return null;
+    return h('div', { class: 'notice' },
+      h('strong', null, 'Looks familiar. '),
+      hits.map((v) => `Option ${v.option} looks like ${v.lookalikes.map((l) => `your option ${l.option} for "${l.projectTitle}" (${timeAgo(l.exportedAt)})`).join(' and ')}. `),
+      'Fine for a series look; if you meant something new, viewers may think they have seen this video already.');
+  }
+
   const fileUrl = (m, name) => `/api/exports/${m.exportId}/files/${encodeURIComponent(name)}`;
 
   function showResult(m) {
@@ -82,6 +93,7 @@ export async function render(ctx) {
         m.variants.map((v) => h('li', null, h('a', { href: fileUrl(m, v.file), download: '' }, v.file), h('span', { class: 'faint small' }, ` · ${v.width}×${v.height} ${v.format.toUpperCase()} · ${(v.bytes / 1024).toFixed(0)} KB · "${v.title}"`))),
         h('li', null, h('a', { href: fileUrl(m, 'titles.txt'), download: '' }, 'titles.txt')),
         h('li', null, h('a', { href: fileUrl(m, 'manifest.json'), download: '' }, 'manifest.json'), h('span', { class: 'faint small' }, ' · exact versions, checksums and check results'))),
+      lookalikeNotice(m),
       h('div', null, h('h3', null, 'Next, in YouTube Studio'), h('ol', { class: 'handoff' }, m.studioHandoff.map((s) => h('li', null, s))))));
   }
 

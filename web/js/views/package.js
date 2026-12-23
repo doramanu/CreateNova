@@ -3,6 +3,7 @@ import { h, mount, toast, choose, highlight, timeAgo } from '../dom.js';
 import { renderDoc } from '../render.js';
 import { ThumbnailEditor } from '../editor.js';
 import { reviewPackage } from '/shared/review.js';
+import { visualSignature } from '/shared/visual.js';
 import { SOURCE_LABEL } from './research.js';
 import { applySuggestion } from '/shared/rewrite.js';
 import { formatTimestamp } from '/shared/transcript.js';
@@ -23,6 +24,25 @@ export async function render(ctx) {
   let pollTimer = null;
   let disposed = false;
   let editor = null;
+
+  // Visual signatures of the option previews, so the review can say when two thumbnails look the same.
+  // Signed from a small copy: reading the full canvas back on every edit is slow, and the signature is
+  // resolution-independent anyway.
+  const signatures = {};
+  const signer = Object.assign(document.createElement('canvas'), { width: 160, height: 90 });
+  const signerCtx = signer.getContext('2d', { willReadFrequently: true });
+  let recheckTimer = null;
+  function sign(id, canvas) {
+    try {
+      signerCtx.clearRect(0, 0, 160, 90);
+      signerCtx.drawImage(canvas, 0, 0, 160, 90);
+      const sig = visualSignature(signerCtx.getImageData(0, 0, 160, 90));
+      if (sig === signatures[id]) return;
+      signatures[id] = sig;
+      clearTimeout(recheckTimer);
+      recheckTimer = setTimeout(() => { if (!disposed) recheck(); }, 150);
+    } catch { /* an unreadable canvas just goes unchecked */ }
+  }
 
   const segments = () => ctx.bundle.segments;
   const bySlot = (slot) => ctx.bundle.variants.find((v) => v.slot === slot);
@@ -48,7 +68,7 @@ export async function render(ctx) {
 
   // ---------- checks ----------
   function recheck() {
-    review = reviewPackage(ready(), segments(), { references: ctx.bundle.references });
+    review = reviewPackage(ready(), segments(), { references: ctx.bundle.references, signatures });
     for (const v of ready()) updateCardChip(v.id);
     renderInspector();
   }
@@ -239,7 +259,8 @@ export async function render(ctx) {
       }
 
       const canvas = h('canvas', { width: 640, height: 360, 'aria-hidden': 'true' });
-      renderDoc(canvas, v.layers, { onImageLoad: () => renderDoc(canvas, view(bySlot(slot)).layers) });
+      renderDoc(canvas, v.layers, { onImageLoad: () => { renderDoc(canvas, view(bySlot(slot)).layers); sign(v.id, canvas); } });
+      sign(v.id, canvas);
       const count = h('div', { class: `count${v.title.length > 70 ? ' over' : ''}` }, `${v.title.length}/100`);
       const title = h('textarea', { class: 'input', rows: 2, maxlength: 100, 'aria-label': `Option ${slot + 1} title`, disabled: busySlot(slot) }, v.title);
       title.addEventListener('input', () => {
@@ -275,7 +296,7 @@ export async function render(ctx) {
   function refreshCardPreview(id) {
     const v = view(ctx.bundle.variants.find((x) => x.id === id));
     const canvas = optionsGrid.querySelector(`[data-card="${id}"] canvas`);
-    if (canvas && v) renderDoc(canvas, v.layers);
+    if (canvas && v) { renderDoc(canvas, v.layers); sign(id, canvas); }
   }
 
   // ---------- selection + editor ----------
@@ -521,7 +542,7 @@ export async function render(ctx) {
     if (!selectedId) selectedId = ctx.bundle.variants.find((v) => v.version > 0)?.id || null;
     mount(headerEl, ctx.projectHeader('package'));
     renderJob();
-    review = reviewPackage(ready(), segments(), { references: ctx.bundle.references });
+    review = reviewPackage(ready(), segments(), { references: ctx.bundle.references, signatures });
     renderOptions();
     renderEditor();
     renderInspector();
@@ -536,7 +557,7 @@ export async function render(ctx) {
   document.addEventListener('keydown', onKey);
 
   selectedId = ctx.bundle.variants.find((v) => v.version > 0)?.id || null;
-  review = reviewPackage(ready(), segments(), { references: ctx.bundle.references });
+  review = reviewPackage(ready(), segments(), { references: ctx.bundle.references, signatures });
   renderJob();
   renderOptions();
   renderEditor();
@@ -546,6 +567,7 @@ export async function render(ctx) {
   return async () => {
     disposed = true;
     clearTimeout(pollTimer);
+    clearTimeout(recheckTimer);
     document.removeEventListener('keydown', onKey);
     await flushAll();
   };

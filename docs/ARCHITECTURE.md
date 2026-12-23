@@ -120,6 +120,18 @@ Evidence is ranked by IDF-weighted term overlap.
 
 `eval/` holds labelled sets (one JSON file per transcript, tagged `dev` or `heldout`), a scoring library and a CLI. The checker is scored per rule family. Only warnings and errors count as detections. The export-blocking decision is scored separately, because that is the one with consequences. Generation is scored by running a provider over every set and putting each option through the same checker. `eval/baseline.json` stores the gated numbers and a fingerprint of the labelled sets. CI fails on any regression, and on any label change that wasn't accepted with `--update-baseline`, so the numbers in the README can't silently drift. A unit test runs the same gate, so `npm test` catches regressions before CI does.
 
+## Visual distinctness
+
+`shared/visual.js` turns RGBA pixels into a signature, `v1:<16 hex>:<96 hex>`:
+- **The first part** is a dHash of luminance on a 9×8 grid, with a 2-level margin so flat areas don't flip bits on noise.
+- **The second** is the mean colour of each cell on a 4×4 grid.
+
+Both come from area-averaging, so a 160×90 copy and the 1280×720 export give the same answer to within rounding. `looksAlike` needs both distances under thresholds that were chosen on the dev split of `eval/visual.js`.
+
+**In the browser**, the Package view signs a small copy of each option canvas, made on a `willReadFrequently` context, and passes the signatures to `reviewPackage`, which adds a `thumbnail-looks-alike` warning.
+
+**At export**, the server decodes the PNG itself (`server/lib/png.js`: 8-bit, every row filter, palettes, no interlace) rather than trusting the client's signature. It stores the signature per option in the manifest. It also compares each signature with the account's 100 most recent exports from other projects, and records up to three `lookalikes`.
+
 ## Export pipeline
 
 1. The browser renders each layer document at 1280×720 using the same renderer as the editor. It falls back to JPEG if the PNG would exceed 2 MB.

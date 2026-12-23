@@ -6,6 +6,7 @@ import { indexTranscript, checkCopy } from './claims.js';
 import { contentStems, jaccard } from './text.js';
 import { thumbnailTextOf, contrastRatio } from './layers.js';
 import { tooCloseToReference } from './patterns.js';
+import { looksAlike } from './visual.js';
 
 export const PHONE_THUMB_WIDTH = 320; // a thumbnail in a phone feed is roughly this wide in CSS pixels
 export const DUPLICATE_THRESHOLD = 0.5;
@@ -44,10 +45,11 @@ function packagingFlags(variant) {
 /**
  * @param {Array<{id: string, slot: number, title: string, layers: object}>} variants ready variants
  * @param {Array<{id: string, text: string}>} segments parsed transcript
- * @param {{references?: Array<{id: string, title: string, channelTitle?: string}>}} [options] reference videos linked to the brief
+ * @param {{references?: Array<{id: string, title: string, channelTitle?: string}>, signatures?: Record<string, string>}} [options]
+ *   reference videos linked to the brief; visual signatures of the rendered thumbnails, by variant id
  * @returns {Record<string, {flags: object[], evidence: object[], coverage: object, counts: {error: number, warning: number, info: number}}>}
  */
-export function reviewPackage(variants, segments, { references = [] } = {}) {
+export function reviewPackage(variants, segments, { references = [], signatures = null } = {}) {
   const index = indexTranscript(segments);
   const result = {};
   for (const v of variants) {
@@ -75,6 +77,20 @@ export function reviewPackage(variants, segments, { references = [] } = {}) {
       if (!tooCloseToReference(v.title, ref.title)) continue;
       result[v.id].flags.push({ severity: 'warning', code: 'too-close-to-reference', field: 'title', match: ref.title, referenceId: ref.id,
         message: `This title reads a lot like "${ref.title}"${ref.channelTitle ? ` (${ref.channelTitle})` : ''}. Borrow the structure, not the wording.`, evidence: [] });
+    }
+  }
+  // Visual distinctness: the same point for thumbnails. Advisory only, never an error.
+  if (signatures) {
+    for (let i = 0; i < variants.length; i++) {
+      for (let j = i + 1; j < variants.length; j++) {
+        const a = variants[i];
+        const b = variants[j];
+        if (!looksAlike(signatures[a.id], signatures[b.id])) continue;
+        for (const [self, other] of [[a, b], [b, a]]) {
+          result[self.id].flags.push({ severity: 'warning', code: 'thumbnail-looks-alike', field: 'thumbnail', match: `option ${other.slot + 1}`,
+            message: `This thumbnail looks almost the same as option ${other.slot + 1}'s. A test only teaches you something when the options differ: change the layout or the colours.`, evidence: [] });
+        }
+      }
     }
   }
   for (const r of Object.values(result)) {

@@ -143,9 +143,40 @@ Phase 2 was widened from "design studio" to three parts. A creator tool is only 
 - **Running the pilot with 5–10 creators.** The original plan compared the old tools with the new workflow in alternating order. The report measures the new workflow, so that comparison still needs a session plan.
 - **A public demo deployment.** It needs a host and a decision about who may sign up.
 
+## Phase 6: Visual distinctness (done)
+
+**Why this one first.** The "later" list was watchlists, research digests, deeper channel analytics, visual similarity for creator-owned assets, and bulk workflows. No pilot has run yet, so none of them has user evidence behind it. The choice went to the item tied most closely to a rule the product already enforces:
+- **The rule it extends.** A test between near-identical options teaches nothing. Titles were already checked for that; thumbnails, half of every test, were not.
+- **What it needs.** No new data source, permission or third-party service.
+- **How it can be measured.** With a labelled eval, the same way as the text checker.
+
+The other items were left for later:
+- **Deeper analytics:** needs real Google OAuth credentials.
+- **Watchlists and digests:** spend YouTube quota on scheduled fetches before anyone has asked for them.
+- **Bulk workflows:** nothing yet shows they're needed.
+
+### What was built
+
+- **Visual signatures** (`shared/visual.js`): a 64-bit difference hash of luminance for layout, plus a 4×4 grid of mean colours, both from a box-filtered downscale. Two thumbnails look alike only when both are close.
+- **A labelled eval** (`npm run eval:visual`): 220 synthetic pairs, with labels fixed by how each pair was made. Designs 0–11 are dev and 12–19 are held out.
+  - Plain dHash failed on re-encoding noise in flat areas. That was a dev miss, so it was allowed to change the method: a cell must now be 2 levels brighter than its neighbour to count.
+  - Thresholds were chosen on dev only. Dev: 100% precision, 97.2% recall. Held out: 95.8% / 95.8%.
+- **In the product:**
+  - A live warning when two options look alike, computed from the rendered canvases.
+  - At export, the server signs the PNG bytes it receives with its own PNG decoder and records the signature in the manifest.
+  - The manifest lists earlier exports from the same account's other videos that look alike.
+  - Nothing here blocks an export.
+
+**Exit gate (met):**
+- The held-out numbers hold in a test.
+- An API test finds look-alikes across one account's videos and never across accounts.
+- The e2e copies one option's design onto another and waits for the warning.
+
+**Limits:** the pairs are synthetic, and one author made the generator, the labels and the hash. A thumbnail with the same layout and palette but a different face or photo will look alike to it. JPEG exports (over 2 MB as PNG) aren't checked.
+
 ## Later, if evidence supports it
 
-Watchlists, scheduled research digests, deeper channel analytics, visual similarity for creator-owned assets, and bulk workflows. Billing and ads only after the product is validated.
+Watchlists, scheduled research digests, deeper channel analytics, bulk workflows, and visual comparison against reference videos' thumbnails, which would need server-side JPEG decoding. Billing and ads only after the product is validated.
 
 ## Research question (optional)
 
