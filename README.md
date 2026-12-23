@@ -1,5 +1,7 @@
 # CreateNova
 
+[![CI](https://github.com/doramanu/CreateNova/actions/workflows/ci.yml/badge.svg)](https://github.com/doramanu/CreateNova/actions/workflows/ci.yml)
+
 **A packaging studio for educational YouTube creators.** Paste a transcript, get three differently framed title and thumbnail options, see which promises the video actually backs up, fix the ones it doesn't, and export files ready for YouTube Studio.
 
 > If a title says *"I Tested 10 Budget Microphones"* and the video covers three, CreateNova flags it, shows the lines at 0:00 and 0:51 that say three, and offers *"I Tested 3 Budget Microphones"* as a one-click fix.
@@ -20,9 +22,17 @@ npm start            # http://127.0.0.1:3000
 A sample project is created on first start. Open it from the sidebar to see a flagged option straight away.
 
 ```bash
-npm test             # 28 tests: checker, API flow, failures, exports, restart recovery
+npm test             # 34 tests: checker, API flow, failures, uploads, brand kit, exports, restart recovery
 npm run check        # tests + parse and import check of every browser module
+npm run e2e          # drives the whole app in headless Chrome/Edge over CDP; screenshots in e2e-artifacts/
 npm run dev          # restart on file changes
+```
+
+Or with Docker (data persists in the volume):
+
+```bash
+docker build -t createnova .
+docker run -p 3000:3000 -v createnova-data:/data createnova
 ```
 
 Configuration is optional and lives in `.env` (see [.env.example](.env.example)). Set `OPENAI_API_KEY` for live text generation and `IMAGE_PROVIDER=pollinations` for generated background images.
@@ -35,7 +45,9 @@ Configuration is optional and lives in `.env` (see [.env.example](.env.example))
 4. **Drag the thumbnail text** in the editor, then press Ctrl+Z. Open **History** to see every version.
 5. **Click "New take"** on option 1. Only that option regenerates and the others keep your edits.
 6. **Go to Export.** Check the phone-size previews, then export. You get a ZIP with 1280×720 images, `titles.txt`, and a `manifest.json` linking each file to the exact version exported.
-7. **Start a new project** and paste any transcript (plain text, `[mm:ss]` lines, `.srt` or `.vtt`).
+7. **Open the Brand tab.** Upload your photo, pick brand colours and a text style. The preview shows all three framings at once. Click **Apply to existing options**: colours, font and your face are applied, and the wording is left alone.
+8. **Back in Package**, use **Add image**, **Background** and the layer list to build the thumbnail from your own assets.
+9. **Start a new project** and paste any transcript (plain text, `[mm:ss]` lines, `.srt` or `.vtt`).
 
 To rehearse failure handling, start with `FIXTURE_FAIL_SLOTS=1 npm start`. Option 2 then fails while options 1 and 3 are kept, and the UI offers a retry for option 2 only.
 
@@ -44,7 +56,8 @@ To rehearse failure handling, start with `FIXTURE_FAIL_SLOTS=1 npm start`. Optio
 | Stage | What you get |
 |---|---|
 | **Brief** | Working title, topic, target viewer and the promise the video makes. The transcript is parsed into addressable passages. Autosaves. |
-| **Package** | Three options with deliberately different framings (*Outcome*, *Problem*, *Proof*), each with a title and an editable thumbnail. |
+| **Brand** | Brand colours, text colour and outline, three text styles, and your face photo. Applied automatically to new options, or to existing ones in one click. Uploads are identified from their bytes (PNG, JPEG, WebP; up to 8 MB). |
+| **Package** | Three options with deliberately different framings (*Outcome*, *Problem*, *Proof*), each with a title and an editable thumbnail: text and image layers, ordering, photo backgrounds, undo/redo and full version history. |
 | **Check** | Each title and thumbnail is checked against the transcript as you type. The inspector shows every flag with its evidence and a fix where one is possible. |
 | **Export** | Phone-feed preview. Images are validated server-side: 1280×720, PNG or JPEG, under 2 MB. Unsupported promises have to be acknowledged before export, and the manifest records that they were. |
 
@@ -96,12 +109,23 @@ Key decisions are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). In short:
 - **The thumbnail is a layer document, not a picture.** It stays editable, and the browser renders it with the same code for previews and the export.
 - **Nothing from a client or a model is trusted.** Model output is schema-validated, layer documents are validated, export images are checked from their bytes, and the checks are re-run on the server.
 - **Privacy by default.** Logs carry metadata only, never transcripts or images. API keys stay server-side.
+- **Measured, not guessed.** `GET /api/metrics` reports p50/p95 generation latency, failure rate and retry rate from real jobs.
+
+## Quality gates
+
+Every push and pull request runs [CI](.github/workflows/ci.yml):
+
+1. **Tests** on Node 22 and 24: unit tests for the checker and parsers, plus API tests over real HTTP (failure injection, concurrency, upload validation, export validation, restart recovery).
+2. **Browser end-to-end**: [`scripts/e2e.mjs`](scripts/e2e.mjs) starts the app and headless Chrome, then walks the full flow, including uploads through the file picker, canvas drag and undo, brand kit, export, and ZIP validation. It fails on any console error and uploads screenshots as an artifact. It speaks the DevTools Protocol directly, with no Puppeteer or Playwright.
+3. **Docker**: builds the image, runs it, and checks `/api/health`.
 
 ## Status
 
-**Phase 1 of the [roadmap](docs/ROADMAP.md) is complete:** saved projects, transcript input, three distinct options, evidence-linked checks, an editable thumbnail canvas with history, and a validated export.
+**Done:** Phase 1 (core flow) and Phase 2A/2B (design studio, CI, Docker, metrics) of the [roadmap](docs/ROADMAP.md).
 
-Not built yet: uploading your own photos and brand kits, a research board, a content calendar, recording A/B test results, accounts and multi-user access. CreateNova never writes to YouTube.
+**Next:** Phase 2C, a labelled evaluation set that measures how many unsupported promises the checker catches and how many valid claims it wrongly flags. Then accounts, deployment and YouTube data.
+
+Not built yet: research board, content calendar, recording A/B test results, accounts and multi-user access. CreateNova never writes to YouTube.
 
 Known limits:
 

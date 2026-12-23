@@ -15,6 +15,9 @@ One Node process serves the API and the static workspace. Two runtime dependenci
 | `variant_versions` | every version ever saved | Immutable. History, restore and export all point here |
 | `jobs` | generation runs | Per-slot status, attempts and errors as JSON |
 | `exports` | the manifest of each export | Files live in `data/exports/<project>/<export>/` |
+| `assets` | uploaded images per project | Files live in `data/assets/<uuid>.<ext>`, served with an immutable cache policy |
+
+`projects.brand` holds the brand kit as JSON (colours, text style, face asset).
 
 Migrations are append-only and tracked with `PRAGMA user_version`.
 
@@ -63,6 +66,26 @@ Evidence is ranked by IDF-weighted term overlap. The rules favour precision: a f
 2. The server decodes each image and reads format and size from the header bytes, rejecting anything that isn't 1280×720 or is over 2 MB.
 3. It refuses versions that are no longer current (409), re-runs the review, and requires `acknowledgeFlags` if errors remain (422).
 4. It writes the images, `titles.txt` and `manifest.json` (versions, SHA-256, check counts, acknowledged flags), and serves a ZIP built by a small dependency-free writer.
+
+## Uploads and the brand kit
+
+- Uploads arrive as raw bytes (`Content-Type: image/*`). The server ignores the filename and Content-Type and identifies the format from magic bytes (PNG IHDR, JPEG SOF, WebP VP8/VP8L/VP8X). It rejects anything else (so an SVG with script can't get in), enforces 64–8000 px, and caps each project at 40 images.
+- A layer document may only reference images uploaded to its own project, or the background the generator already gave that option. This is checked on every save. Deleting an image that a thumbnail or the brand kit uses returns 409.
+- `applyBrand()` (shared) restyles colours, text style and the face layer. It never touches wording or positions, so it is safe to apply to options a creator has already edited. Each application is a new version.
+- With a brand palette, each option gets a different arrangement of the same three colours. The brand stays recognisable while the options stay visually distinct, which an A/B test needs.
+
+## Metrics
+
+`GET /api/metrics` derives reliability numbers from the jobs table: job and per-option p50/p95 latency, option failure rate and retry rate. Per-option timings are recorded by the runner in each job's results.
+
+## Testing layers
+
+| Layer | Tool | What it proves |
+|---|---|---|
+| Unit | `node:test` | Checker rules, parsers, layer validation, metrics maths |
+| API | `node:test` + real HTTP on a random port | Flows, failure injection, concurrency, limits, restart recovery |
+| Browser | `scripts/e2e.mjs` over raw CDP | The UI works end to end with no console errors, including file uploads and canvas drag |
+| Container | CI `docker` job | The image builds, starts as non-root, and passes its health check |
 
 ## Security posture (single-user, local)
 
