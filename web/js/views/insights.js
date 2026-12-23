@@ -134,10 +134,41 @@ export async function render(ctx) {
           : h('p', { class: 'muted small' }, 'None yet. Generate options for a brief that uses it.'))));
   }
 
+  // ---------- Studio CSV import ----------
+  const importResult = h('div', { 'aria-live': 'polite' });
+  const fileIn = h('input', { type: 'file', accept: '.csv,text/csv', 'aria-label': 'Studio CSV file' });
+  const periodIn = h('input', { class: 'input small', value: 'Last 28 days', maxlength: 40, 'aria-label': 'Period the export covers' });
+  async function runImport() {
+    const file = fileIn.files[0];
+    if (!file) { toast('Choose the "Table data.csv" file first.', { error: true }); return; }
+    mount(importResult, h('div', { class: 'row muted small' }, h('span', { class: 'spinner' }), 'Reading…'));
+    try {
+      const r = await api.importStudioCsv(file, { period: periodIn.value.trim() });
+      mount(importResult, h('div', { class: 'stack-sm' },
+        h('div', { class: `notice ${r.matched.length ? 'ok' : 'warn'}` },
+          `${r.rows} video${r.rows === 1 ? '' : 's'} read; ${r.matched.length} matched to your projects and saved as "${r.period || 'no period'}" on ${r.capturedOn}.`,
+          r.unmatchedCount ? ` ${r.unmatchedCount} not linked to a project (link a project to its video on the Results tab).` : ''),
+        r.matched.length ? h('ul', { class: 'lineage' }, r.matched.map((m) => h('li', null, h('a', { href: `#/p/${m.projectId}/results` }, m.projectTitle),
+          h('span', { class: 'faint small' }, ` · ${m.views == null ? '–' : m.views.toLocaleString()} views · CTR ${m.ctr ?? '–'}%`)))) : null,
+        r.missing.length ? h('p', { class: 'faint small' }, `Columns not in this file: ${r.missing.join(', ')}.`) : null,
+        r.problems.length ? h('p', { class: 'faint small' }, `Skipped: ${r.problems.join('; ')}`) : null));
+    } catch (err) {
+      mount(importResult, h('div', { class: 'notice err' }, err.message));
+    }
+  }
+  const importCard = h('section', { class: 'card card-pad stack-sm' },
+    h('h2', null, 'Import from YouTube Studio'),
+    h('p', { class: 'muted small' }, 'In Studio: Analytics → Advanced mode → Content, pick a period, then Export current view → Comma-separated values. Upload the "Table data.csv" file from the download. Rows are matched to projects by their published video.'),
+    h('div', { class: 'row wrap' }, fileIn, h('label', { class: 'row small' }, 'Period', periodIn),
+      h('span', { class: 'spacer' }), h('button', { class: 'btn primary small', type: 'button', onclick: runImport }, 'Import')),
+    importResult,
+    h('p', { class: 'faint small' }, 'No account connection needed: you choose what to export. Connecting YouTube Analytics directly needs sign-in and is planned for later.'));
+
   mount(ctx.main, h('div', { class: 'main-inner stack' },
     h('div', null, h('h1', null, 'Insights'),
       h('p', { class: 'muted' }, 'What your title and thumbnail tests add up to, and the lessons you have drawn from them. Each count sits next to what chance alone would give.')),
     results,
+    importCard,
     h('section', { class: 'card card-pad stack-sm' },
       h('div', { class: 'row' }, h('h2', null, 'Lessons log'), h('span', { class: 'spacer' }),
         h('button', { class: 'btn small primary', type: 'button', onclick: add }, 'New lesson')),

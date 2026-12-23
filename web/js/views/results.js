@@ -5,6 +5,7 @@ import { OUTCOMES, describeResult, analyze } from '/shared/experiments.js';
 import { pct, MIN_IMPRESSIONS } from '/shared/stats.js';
 import { draftLesson } from '/shared/insights.js';
 import { lessonDialog } from './insights.js';
+import { publishedCard } from './published.js';
 
 const day = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -62,6 +63,7 @@ export async function render(ctx) {
 
   function card(exp) {
     const m = exportOf(exp.exportId);
+    const analysis = exp.analysis || analyze(exp); // the project bundle carries results without the server's read
     const status = h('p', { class: 'status', 'aria-live': 'polite' });
     const form = { arms: {} };
     const decisive = () => OUTCOMES[form.outcome.value]?.decisive;
@@ -73,7 +75,7 @@ export async function render(ctx) {
         clicks: h('input', { class: 'input small', inputmode: 'numeric', value: a.clicks ?? '', placeholder: 'optional', 'aria-label': `Option ${a.option} clicks` })
       };
       form.arms[a.option] = inputs;
-      const ctr = exp.analysis?.ctr?.arms.find((r) => r.option === a.option);
+      const ctr = analysis.ctr?.arms.find((r) => r.option === a.option);
       const won = exp.outcome && OUTCOMES[exp.outcome].decisive && exp.winnerOption === a.option;
       return h('div', { class: `arm card${won ? ' won' : ''}` },
         m ? h('img', { class: 'arm-thumb', src: fileUrl(exp.exportId, a.file), alt: `Option ${a.option} thumbnail as exported`, loading: 'lazy' }) : null,
@@ -82,7 +84,7 @@ export async function render(ctx) {
             h('span', { class: 'spacer' }), won ? h('span', { class: 'chip ok' }, OUTCOMES[exp.outcome].label) : null),
           h('div', { class: 'arm-title' }, a.title),
           h('div', { class: 'arm-fields' },
-            h('label', null, h('span', null, 'Watch share %'), inputs.watchShare),
+            h('label', null, h('span', null, 'Watch %'), inputs.watchShare),
             h('label', null, h('span', null, 'Impressions'), inputs.impressions),
             h('label', null, h('span', null, 'Clicks'), inputs.clicks)),
           ctr ? h('div', { class: 'small muted' }, `CTR ${pct(ctr.ctr)} (95% range ${pct(ctr.low)}–${pct(ctr.high)}) · ${pct(ctr.pBest, 0)} chance it's best`) : null));
@@ -184,10 +186,12 @@ export async function render(ctx) {
 
   mount(ctx.main, h('div', { class: 'main-inner' },
     headEl,
-    ctx.bundle.exports.length
-      ? [h('p', { class: 'muted', style: { marginBottom: '14px' } }, 'Copy the result of Studio\'s title and thumbnail test here. Inconclusive tests count: they tell you the framing mattered less than you thought.'),
-        pendingEl, listEl]
-      : h('div', { class: 'notice' }, 'Nothing to record yet. ', h('a', { href: `#/p/${projectId}/export` }, 'Export your options'), ', run the test in YouTube Studio, then come back.')));
+    h('div', { class: 'stack' },
+      ctx.bundle.exports.length
+        ? [h('p', { class: 'muted' }, 'Copy the result of Studio\'s title and thumbnail test here. Inconclusive tests count: they tell you the framing mattered less than you thought.'),
+          pendingEl, listEl]
+        : h('div', { class: 'notice' }, 'No test to record yet. ', h('a', { href: `#/p/${projectId}/export` }, 'Export your options'), ', run the test in YouTube Studio, then come back.'),
+      publishedCard(ctx, refreshHead))));
 
   ctx.showInspector(true);
   mount(ctx.inspector, h('div', { class: 'inspector-inner stack' },

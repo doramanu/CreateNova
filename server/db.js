@@ -155,7 +155,26 @@ const MIGRATIONS = [
      created_at TEXT NOT NULL,
      PRIMARY KEY (project_id, lesson_id)
    );
-   CREATE INDEX project_lessons_lesson ON project_lessons(lesson_id);`
+   CREATE INDEX project_lessons_lesson ON project_lessons(lesson_id);`,
+  // 6: published performance. The video a project became, and dated metric snapshots imported from a Studio
+  // CSV export or typed in. Re-importing the same period on the same day replaces that snapshot.
+  `ALTER TABLE projects ADD COLUMN published_video_id TEXT;
+   CREATE UNIQUE INDEX projects_published_video ON projects(published_video_id) WHERE published_video_id IS NOT NULL;
+   CREATE TABLE video_stats (
+     id TEXT PRIMARY KEY,
+     project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+     video_id TEXT NOT NULL,
+     captured_on TEXT NOT NULL,
+     period TEXT NOT NULL DEFAULT '',
+     source TEXT NOT NULL,
+     views INTEGER,
+     impressions INTEGER,
+     ctr REAL,
+     watch_hours REAL,
+     avg_view_seconds INTEGER,
+     created_at TEXT NOT NULL,
+     UNIQUE (project_id, captured_on, period)
+   );`
 ];
 
 export function openDb(file) {

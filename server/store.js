@@ -31,7 +31,7 @@ export class Store {
     if (!row) return null;
     return {
       id: row.id, title: row.title, topic: row.topic, audience: row.audience, goal: row.goal,
-      transcript: row.transcript, isDemo: Boolean(row.is_demo), brand: { ...DEFAULT_BRAND, ...parse(row.brand || '{}') }, plannedFor: row.planned_for ?? null,
+      transcript: row.transcript, isDemo: Boolean(row.is_demo), brand: { ...DEFAULT_BRAND, ...parse(row.brand || '{}') }, plannedFor: row.planned_for ?? null, publishedVideoId: row.published_video_id ?? null,
       createdAt: row.created_at, updatedAt: row.updated_at
     };
   }
@@ -65,8 +65,8 @@ export class Store {
   }
 
   updateProject(id, fields) {
-    const allowed = ['title', 'topic', 'audience', 'goal', 'transcript', 'brand', 'plannedFor'];
-    const column = (k) => (k === 'plannedFor' ? 'planned_for' : k);
+    const allowed = ['title', 'topic', 'audience', 'goal', 'transcript', 'brand', 'plannedFor', 'publishedVideoId'];
+    const column = (k) => ({ plannedFor: 'planned_for', publishedVideoId: 'published_video_id' }[k] || k);
     const keys = allowed.filter((k) => fields[k] !== undefined);
     if (keys.length) {
       this.db.prepare(`UPDATE projects SET ${keys.map((k) => `${column(k)} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
@@ -492,6 +492,41 @@ export class Store {
     return { projects, versions };
   }
 
+  // ---- published performance ----
+  getProjectByVideo(videoId) {
+    return this.#project(this.db.prepare('SELECT * FROM projects WHERE published_video_id = ?').get(videoId));
+  }
+
+  #stat(r) {
+    return r ? { id: r.id, projectId: r.project_id, videoId: r.video_id, capturedOn: r.captured_on, period: r.period, source: r.source,
+      views: r.views, impressions: r.impressions, ctr: r.ctr, watchHours: r.watch_hours, avgViewSeconds: r.avg_view_seconds, createdAt: r.created_at } : null;
+  }
+
+  /** Adds a snapshot, or replaces the one for the same project, day and period. */
+  upsertStat(projectId, s) {
+    const id = randomUUID();
+    this.db.prepare(`INSERT INTO video_stats (id, project_id, video_id, captured_on, period, source, views, impressions, ctr, watch_hours, avg_view_seconds, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (project_id, captured_on, period) DO UPDATE SET video_id = excluded.video_id, source = excluded.source, views = excluded.views,
+        impressions = excluded.impressions, ctr = excluded.ctr, watch_hours = excluded.watch_hours, avg_view_seconds = excluded.avg_view_seconds,
+        created_at = excluded.created_at`)
+      .run(id, projectId, s.videoId, s.capturedOn, s.period || '', s.source, s.views ?? null, s.impressions ?? null, s.ctr ?? null,
+        s.watchHours ?? null, s.avgViewSeconds ?? null, now());
+    return this.#stat(this.db.prepare('SELECT * FROM video_stats WHERE project_id = ? AND captured_on = ? AND period = ?').get(projectId, s.capturedOn, s.period || ''));
+  }
+
+  listStats(projectId) {
+    return this.db.prepare('SELECT * FROM video_stats WHERE project_id = ? ORDER BY captured_on DESC, created_at DESC').all(projectId).map((r) => this.#stat(r));
+  }
+
+  getStat(id) {
+    return this.#stat(this.db.prepare('SELECT * FROM video_stats WHERE id = ?').get(id));
+  }
+
+  deleteStat(id) {
+    return this.db.prepare('DELETE FROM video_stats WHERE id = ?').run(id).changes > 0;
+  }
+
   // ---- external API bookkeeping ----
   apiUsage(day, api) {
     return this.db.prepare('SELECT units, calls FROM api_usage WHERE day = ? AND api = ?').get(day, api) || { units: 0, calls: 0 };
@@ -547,7 +582,8 @@ export class Store {
       assets: this.listAssets(id),
       references: this.projectReferences(id),
       lessons: this.projectLessons(id),
-      experiments
+      experiments,
+      stats: this.listStats(id)
     };
   }
 }

@@ -273,6 +273,11 @@ try {
   if (lessonList.length !== 1 || lessonList[0].favours?.angle !== 'problem' || lessonList[0].experimentId !== tested.experiments[0].id) throw new Error(`bad lesson ${JSON.stringify(lessonList)}`);
   ok('lesson saved from the test: drafted from the result, favours the winning framing, linked to the test');
 
+  await ev(`(() => { const i = document.querySelector('[aria-label="Published video link"]'); i.value = 'https://www.youtube.com/watch?v=cnDemoOwn01'; })()`);
+  await click('[aria-label="Published video"] button', 'Link');
+  await waitFor(`document.querySelector('[aria-label="Published video"] a')?.textContent === 'Open on YouTube'`, 'video linked');
+  ok('project linked to its published video');
+
   // Brief autosave, a new project from scratch, tools, narrow viewport.
   await ev(`location.hash = location.hash.replace('/results', '/brief')`);
   await waitFor(`document.getElementById('f-audience')`, 'brief');
@@ -364,6 +369,15 @@ try {
   await waitFor(`document.querySelector('.inspector')?.textContent.includes('Options that cite it') && document.querySelectorAll('.inspector .lineage li').length === 4`, 'lesson lineage');
   await shot('11-insights');
   ok('insights: the test counted against chance, with an anecdote warning; the lesson lists its brief and the 3 options that cite it');
+
+  await setFiles('[aria-label="Studio CSV file"]', [path.join(root, 'fixtures', 'studio-table-data.csv')]);
+  await click('.main button', 'Import');
+  await waitFor(`document.querySelector('.main .notice.ok')?.textContent.startsWith('4 videos read; 1 matched')`, 'csv imported');
+  await ev(`location.hash = '#/p/${tested.project.id}/results'`);
+  await waitFor(`[...document.querySelectorAll('[aria-label="Published video"] td')].some(td => td.textContent === '21,480')`, 'snapshot on results');
+  await ev(`document.querySelector('[aria-label="Published video"]').scrollIntoView({ block: 'center' })`);
+  await shot('12-published');
+  ok('Studio CSV imported: 4 rows read, matched to the project by its video, shown as a dated snapshot');
 
   await send('Emulation.setDeviceMetricsOverride', { width: 420, height: 900, deviceScaleFactor: 1, mobile: true });
   await ev(`location.hash = '#/'`);

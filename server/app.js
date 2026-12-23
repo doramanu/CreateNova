@@ -18,6 +18,7 @@ import { ANGLES } from '../shared/angles.js';
 import { researchRouter } from './routes/research.js';
 import { resultsRouter } from './routes/results.js';
 import { learningRouter } from './routes/learning.js';
+import { analyticsRouter } from './routes/analytics.js';
 
 const root = path.dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 export const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024; // YouTube's custom thumbnail limit
@@ -369,6 +370,7 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
   api.use(researchRouter({ store, youtube, log }));
   api.use(resultsRouter({ store, log }));
   api.use(learningRouter({ store }));
+  api.use(analyticsRouter({ store, log }));
 
   api.use((req, res) => res.status(404).json({ error: { code: 'not_found', message: 'No such endpoint' } }));
   app.use('/api', api);

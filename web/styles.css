@@ -319,3 +319,6 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
 .lesson[aria-current="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .lesson-text { font-size: 13.5px; }
 .ref-links li.lesson-link { grid-template-columns: minmax(0, 1fr) auto; }
+.stat-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: end; margin-top: 8px; }
+.stat-form label { display: grid; gap: 3px; font-size: 11.5px; color: var(--muted); }
+@media (max-width: 960px) { .stat-form { grid-template-columns: 1fr 1fr; } }
