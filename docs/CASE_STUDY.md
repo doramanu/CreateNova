@@ -105,9 +105,25 @@ Quotes typed into a title are stored escaped, so no text can produce that sequen
 writes the file name into a second account's title, both bare and dressed up as JSON. It was confirmed to
 fail before the fix.
 
+## 9. Ten points on dev, three on held out
+
+**What happened.** Phase 7 fixed the causes published in item 4. First, though, the old held-out sets became
+development sets. Then an agent that had never seen the checker wrote six new transcripts, and a second
+agent labelled them blind. Both were committed with the old checker's baseline (`03fe564`) before the new
+checker ran on them. Dev F1 rose from 83% to 93%, but held-out F1 only rose from 66% to 69%. Only 5 of the
+87 new cases changed verdict. The new copy rarely used the patterns the fixes handle: unnumbered lists,
+"two of them" and "$4 a pound". It failed in other ways: experience claims with verbs outside the
+checker's list, and a stemmer that doesn't match "changing" to "change".
+
+**Decision.** The 69% is the published number. The new misses were written up by cause instead of fixed,
+except for one plain parsing bug: "$3,200" read as "$3". That fix is labelled as found in held-out data,
+and the figure after it (71%) is not quoted as an estimate. A dev gain is a hypothesis until data
+nobody tuned against confirms it, and here most of it wasn't confirmed.
+
 ## Patterns
 
 - **Make every check able to fail.** Break the thing on purpose once and watch the test go red.
 - **Wait for conditions, not time.**
 - **Report the held-out number, and write down a miss before deciding whether it may be fixed.**
+- **Once its misses have been read, a held-out set is spent.** Measure the next change on new data.
 - **When a rule's numbers look bad, change what you measure only through the rules you set in advance.**

@@ -22,10 +22,11 @@ npm start            # http://127.0.0.1:3000
 A sample project is created on first start. Open it from the sidebar to see a flagged option straight away.
 
 ```bash
-npm test             # 80 tests: checker, API flow, uploads, exports, research, test results, statistics, CSV import, eval maths
+npm test             # 108 tests: checker, API flow, accounts, uploads, exports, research, results, statistics, eval maths
 npm run check        # tests + parse and import check of every browser module
 npm run e2e          # drives the whole app in headless Chrome/Edge over CDP; screenshots in e2e-artifacts/
-npm run eval         # checker accuracy on 150 labelled cases + groundedness of generated options
+npm run eval         # checker accuracy on 237 labelled cases + groundedness of generated options
+npm run eval:agreement  # how often two labellers agree on the held-out cases
 npm run dev          # restart on file changes
 ```
 
@@ -88,14 +89,28 @@ The checker is rule-based on purpose. It runs identically in the browser (live f
 
 ### How accurate it is
 
-Measured by [`npm run eval`](eval/README.md) on 150 hand-labelled cases across ten transcripts in ten niches. Six transcripts are held out and were never used to tune the rules; four of those were added in v0.7 and committed with their labels before the checker first ran on them:
+Measured by [`npm run eval`](eval/README.md) on 237 labelled cases over 16 transcripts. The 87 held-out cases come
+from six transcripts that an agent wrote without seeing the checker. A second agent labelled the same copy blind and
+agreed on 87 of 90. The 3 disputed cases aren't scored. The labels were committed before the checker being measured
+ever ran on them:
 
-| | Dev (62 cases) | Held out (88 cases) |
+| | Dev (150 cases) | Held out (87 cases) |
 |---|--:|--:|
-| All rules: precision / recall | 100% / 88% | 74% / 80% |
-| Blocks export when it should: precision / recall | 100% / 100% | 87% / 52% |
+| All rules: precision / recall / F1 | 97% / 89% / 93% | 75% / 64% / 69% |
+| Blocks export when it should: precision / recall | 100% / 100% | 65% / 38% |
 
-The held-out column is the honest estimate: about four in five problems caught, and half of the exports that should be blocked are. The main weakness is that numbers are matched by value and unit, not by what they measure, so "$4 a pound" can vouch for "a week for under $15". Off-topic detection is the other weak rule: word overlap can't tell a passing mention from the subject. One person wrote the cases, the labels and the checker, so these numbers share that person's blind spots. [eval/README.md](eval/README.md) lists every miss and what would fix it.
+The held-out column is the honest estimate. It was measured once, before any fix it might have prompted. The latest
+round of fixes lifted dev F1 by ten points and held-out F1 by three: most of what they handle, such as unnumbered
+lists, "two of them" and "$4 a pound", rarely comes up in copy written by someone else.
+
+On new copy, the checker:
+- catches about two in three problems;
+- blocks about two in five of the exports it should;
+- gets about a third of its blocks wrong.
+
+The weakest rule is off-topic detection. A stemmer bug ("changing" vs "change") raises false alarms, and word
+overlap can't tell "I won't cover flash" from covering it. Both labellers are instances of the same model, so their
+agreement isn't independent human judgement. [eval/README.md](eval/README.md) lists every miss by cause.
 
 ## Architecture
 
@@ -155,15 +170,16 @@ The browser end-to-end step also signs up, signs out and signs back in on a seco
 
 ## Status
 
-**Done:** Phases 1–5 of the [roadmap](docs/ROADMAP.md):
+**Done:** Phases 1–7 of the [roadmap](docs/ROADMAP.md):
 - **Phase 1:** the core flow.
 - **Phase 2:** the design studio, CI, Docker, metrics and the eval.
 - **Phase 3:** the research board, YouTube metadata, reference lineage, the calendar and keyword groups.
 - **Phase 4:** test results, lessons, insights and the Studio CSV import.
 - **Phase 5:** optional accounts with per-account data, verified backups, a load benchmark, an accessibility audit, 150 labelled eval cases and an opt-in pilot report.
 - **Phase 6:** visual distinctness of thumbnails, measured on 220 labelled image pairs (held out: 95.8% precision and recall).
+- **Phase 7:** a second round of checker fixes, measured on a fresh held-out set that was written without seeing the checker and labelled twice (held-out F1 66% → 69%).
 
-**Next:** running the creator pilot ([PILOT.md](docs/PILOT.md)) and a public demo. On the checker side, numbers need to be tied to what they measure (the largest held-out miss), and off-topic detection needs a semantic check.
+**Next:** running the creator pilot ([PILOT.md](docs/PILOT.md)) and a public demo. On the checker side, the published held-out misses come next: the stemmer bug and set-aside subjects in off-topic, experience claims with any verb, and contradicted absolutes that should block. They will need another fresh set to measure.
 
 Not built yet: a direct YouTube Analytics connection ([designed](docs/ANALYTICS_OAUTH.md)). CreateNova only reads public video metadata and the files you give it, and never writes to YouTube.
 
