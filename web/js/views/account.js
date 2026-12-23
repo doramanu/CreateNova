@@ -139,6 +139,28 @@ export async function render(ctx) {
     }
   };
 
+  const pilotBox = h('input', { type: 'checkbox', id: 'pilot-opt-in', checked: Boolean(user.pilotOptIn) });
+  const pilotStatus = h('span', { class: 'small muted', role: 'status', 'aria-live': 'polite' });
+  pilotBox.addEventListener('change', async () => {
+    pilotBox.disabled = true;
+    try {
+      ctx.user = (await api.setPilotOptIn(pilotBox.checked)).user;
+      pilotStatus.textContent = pilotBox.checked ? 'Thank you. You can untick this at any time.' : 'You are out of the pilot report.';
+    } catch (err) {
+      pilotBox.checked = !pilotBox.checked;
+      pilotStatus.textContent = err.message;
+    } finally {
+      pilotBox.disabled = false;
+    }
+  });
+  const pilot = h('section', { class: 'card card-pad stack', 'aria-labelledby': 'pilot-title' },
+    h('h2', { id: 'pilot-title' }, 'Help improve the checker'),
+    h('p', { class: 'muted small' },
+      'Include this account in the pilot report that whoever runs this server can generate. It counts how far projects get and, for each kind of promise flag, how often you fixed it or exported it anyway. ',
+      h('strong', null, 'It never includes your titles, transcripts, images or email.'), ' Demo projects are left out.'),
+    h('label', { class: 'check-line', for: 'pilot-opt-in' }, pilotBox, ' Include my usage counts in the pilot report'),
+    pilotStatus);
+
   mount(ctx.main, h('div', { class: 'main-inner stack account' },
     h('div', null, h('h1', null, 'Account'),
       h('p', { class: 'muted' }, user.name ? `${user.name} · ${user.email}` : user.email,
@@ -151,5 +173,6 @@ export async function render(ctx) {
         h('div', null, h('button', { class: 'btn', type: 'button', onclick: signOut }, 'Sign out')),
         h('h2', { style: { marginTop: '20px' } }, 'Delete account'),
         h('p', { class: 'muted small' }, 'Removes your data and files from this server.'),
-        h('div', null, h('button', { class: 'btn danger', type: 'button', onclick: deleteAccount }, 'Delete account…'))))));
+        h('div', null, h('button', { class: 'btn danger', type: 'button', onclick: deleteAccount }, 'Delete account…')))),
+    pilot));
 }

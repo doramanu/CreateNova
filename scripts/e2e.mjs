@@ -517,12 +517,15 @@ try {
   await type('.account form input[autocomplete=new-password]', 'four more unrelated words');
   await submitForm('.account form');
   await waitFor(`document.querySelector('.account form .notice.err')?.textContent.includes('current password is incorrect')`, 'wrong current password');
+  await click('#pilot-opt-in');
+  await waitFor(`(async () => (await (await fetch('/api/auth/me')).json()).user.pilotOptIn === true)()`, 'pilot opt-in saved');
+  await ev(`document.getElementById('pilot-title').scrollIntoView({ block: 'center' })`);
   await shot('14-account');
   await click('.account button', 'Sign out');
   await waitFor(`document.querySelector('.signin-card') && location.hash === '#/'`, 'signed out');
   const afterSignOut = await ev(`(async () => (await fetch('/api/projects')).status)()`);
   if (afterSignOut !== 401) throw new Error(`after sign-out /api/projects answered ${afterSignOut}`);
-  ok('account page: a wrong current password is refused; sign out ends the session on the server (API now 401)');
+  ok('account page: a wrong current password is refused; pilot consent saved; sign out ends the session on the server (API now 401)');
 
   await type('.signin-card [name=email]', 'creator@example.com');
   await type('.signin-card [name=password]', 'not my password!');

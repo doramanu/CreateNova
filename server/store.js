@@ -539,7 +539,7 @@ export class Store {
 
   // ---- accounts and sessions ----
   #user(r) {
-    return r ? { id: r.id, email: r.email, name: r.name, isLocal: Boolean(r.is_local), createdAt: r.created_at, lastLoginAt: r.last_login_at } : null;
+    return r ? { id: r.id, email: r.email, name: r.name, isLocal: Boolean(r.is_local), pilotOptIn: Boolean(r.pilot_opt_in), createdAt: r.created_at, lastLoginAt: r.last_login_at } : null;
   }
 
   getUser(id) {
@@ -566,6 +566,11 @@ export class Store {
   claimLocalData(userId) {
     return this.tx(() => ['projects', 'reference_videos', 'lessons'].reduce((n, table) =>
       n + this.db.prepare(`UPDATE ${table} SET owner_id = ? WHERE owner_id = ?`).run(userId, LOCAL_USER_ID).changes, 0));
+  }
+
+  setPilotOptIn(userId, optIn) {
+    this.db.prepare('UPDATE users SET pilot_opt_in = ? WHERE id = ?').run(optIn ? 1 : 0, userId);
+    return this.getUser(userId);
   }
 
   setPassword(userId, passwordHash) {

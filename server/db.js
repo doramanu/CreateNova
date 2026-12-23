@@ -230,7 +230,10 @@ const MIGRATIONS = [
    INSERT INTO reference_videos_new SELECT id, '${LOCAL_USER_ID}', video_id, url, title, channel_id, channel_title, published_at, duration_seconds,
      view_count, like_count, thumbnail_url, observation, tags, source, fetched_at, created_at, updated_at FROM reference_videos;
    DROP TABLE reference_videos;
-   ALTER TABLE reference_videos_new RENAME TO reference_videos;` }
+   ALTER TABLE reference_videos_new RENAME TO reference_videos;` },
+  // 8: pilot consent. Off until the person ticks it on their account page; the pilot report reads only
+  // accounts that did (plus the local user, whose data belongs to whoever runs the report).
+  `ALTER TABLE users ADD COLUMN pilot_opt_in INTEGER NOT NULL DEFAULT 0;`
 ];
 
 // `upTo` stops at an older schema version; only the migration tests use it.

@@ -137,7 +137,7 @@ export function authRouter({ store, config, log, dataDir }) {
     store.touchLogin(user.id);
     res.append('Set-Cookie', sessionCookie(token, { secure: config.secureCookies, maxAgeMs: SESSION_TTL_MS }));
   };
-  const publicUser = (u) => ({ id: u.id, email: u.email, name: u.name, createdAt: u.createdAt });
+  const publicUser = (u) => ({ id: u.id, email: u.email, name: u.name, createdAt: u.createdAt, pilotOptIn: u.pilotOptIn });
   const needsAuthMode = (req, res, next) => (config.auth ? next() : next(new HttpError(404, 'not_found', 'Accounts are off. Start with AUTH=on to use them.')));
 
   r.get('/auth/me', (req, res) => {
@@ -183,6 +183,12 @@ export function authRouter({ store, config, log, dataDir }) {
     if (req.sessionId) store.deleteSession(req.sessionId);
     res.append('Set-Cookie', sessionCookie('', { secure: config.secureCookies, maxAgeMs: 0 }));
     res.status(204).end();
+  });
+
+  // Consent to the pilot report: counts and rule names only, never titles, transcripts or images.
+  r.post('/auth/pilot', needsAuthMode, requireUser, (req, res) => {
+    if (typeof req.body?.optIn !== 'boolean') throw badRequest('optIn must be true or false');
+    res.json({ user: publicUser(store.setPilotOptIn(req.user.id, req.body.optIn)) });
   });
 
   r.post('/auth/password', needsAuthMode, requireUser, limiter, async (req, res) => {

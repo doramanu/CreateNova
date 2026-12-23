@@ -105,6 +105,24 @@ function pricesIn(index) {
   return out;
 }
 
+/** The six kinds of overpromise the checker looks for; the eval labels and the pilot report use these names. */
+export const FAMILIES = ['price', 'duration', 'quantity', 'experience', 'absolute', 'offTopic'];
+
+const FAMILY_BY_CODE = {
+  'price-mismatch': 'price', 'price-unverified': 'price',
+  'duration-unverified': 'duration', 'duration-mismatch': 'duration',
+  'quantity-unsupported': 'quantity', 'quantity-unverified': 'quantity', 'quantity-overstated': 'quantity',
+  'experience-unverified': 'experience',
+  'absolute-claim': 'absolute', 'absolute-contradicted': 'absolute',
+  'off-transcript': 'offTopic'
+};
+
+/** The rule family a flag counts toward, or null. Info-level notes never count as a detection. */
+export function familyOf(flag) {
+  if (flag.severity !== 'warning' && flag.severity !== 'error') return null;
+  return FAMILY_BY_CODE[flag.code] || null;
+}
+
 function flag(severity, code, field, match, message, extra = {}) {
   return { severity, code, field, match, message, evidence: [], ...extra };
 }

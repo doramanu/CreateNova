@@ -51,6 +51,7 @@ export const api = {
   signOut: () => request('POST', '/auth/logout'),
   changePassword: (current, next) => request('POST', '/auth/password', { current, next }),
   deleteAccount: (password) => request('DELETE', '/auth/account', { password }),
+  setPilotOptIn: (optIn) => request('POST', '/auth/pilot', { optIn }),
 
   projects: () => request('GET', '/projects'),
   createProject: (fields) => request('POST', '/projects', fields),

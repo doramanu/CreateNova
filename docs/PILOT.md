@@ -1,0 +1,75 @@
+# Running a pilot
+
+The eval in `eval/` measures the promise checker against cases one person wrote and labelled. A pilot
+answers what that can't:
+- Do real creators get from a transcript to an export?
+- Do they edit what's generated?
+- When the checker flags a promise, do they fix it or ship it anyway?
+
+## Setup
+
+Run one server with accounts on (see [OPERATIONS.md](OPERATIONS.md) for HTTPS and backups):
+
+```bash
+AUTH=on SIGNUP=invite INVITE_CODE=<12+ random characters> npm start
+```
+
+Give each participant the invite code. Ask them to:
+1. Sign up.
+2. Tick **Help improve the checker** on their Account page, if they agree.
+3. Package the next two or three videos they publish.
+
+The checkbox is off by default. Unticking it removes the account from the next report.
+
+## What the report contains
+
+```bash
+npm run pilot-report                          # markdown to stdout
+npm run pilot-report -- --out pilot.md --json pilot.json
+```
+
+It's safe to run while the server is up. It uses a read-only connection and nothing extra is tracked: the
+report is computed from the versions, exports, tests and lessons the app already stores. It covers only
+accounts that opted in, plus the built-in local user, whose data belongs to whoever runs the report.
+`--no-local` leaves the local user out. Demo projects are excluded.
+
+| Section | What it counts |
+| --- | --- |
+| How far projects get | Projects started, with a transcript, generated, edited, exported, with a test result recorded |
+| Exported options | How many shipped, how many were edited first, median edits before export, median hours to first export |
+| The promise checker in use | Per rule: flags raised, then whether each was **fixed by an edit**, **gone in a new take**, **restored away**, **exported anyway** or **still open** |
+| Tests and lessons | Finished tests by outcome, lessons saved and linked to briefs |
+| Per account | The same totals per account, labelled A1, A2, … |
+
+**It never contains** titles, thumbnail text, transcripts, images, emails, names or ids.
+`test/pilot.test.js` checks this: it plants secret strings in an opted-in account and fails if any reaches the
+report.
+
+## How the checker section works
+
+Each option's saved versions are immutable. The report reruns the current checker over each version, oldest
+first, and follows every flag, keyed by field, rule and the words it matched, until a version without it
+appears. How that version was made says what happened:
+
+- **Fixed by an edit.** The creator changed the copy, and the flag went away. This is the best evidence a
+  flag was useful.
+- **Gone in a new take.** A regeneration replaced the option.
+- **Exported anyway.** The flag was on a version that shipped, after the export dialog asked for an
+  acknowledgement. This is the best evidence of a false alarm, though it can also be a deliberate choice.
+
+## How to use the results
+
+A rule with a high "exported anyway" share is the first to re-examine. Take those cases to the labelled eval
+as **new dev cases**, labelled by someone other than the checker's author if possible, before changing the
+rule. That keeps the held-out split honest.
+
+## Limits
+
+- **The current checker replays old versions.** If the rules changed since a version was saved, the
+  report shows what today's checker says about it, not what the creator saw at the time.
+- **The current transcript is used.** If a creator edited the transcript after generating, earlier
+  versions are judged against the new one.
+- **"Exported anyway" isn't proof of a false alarm.** Some creators knowingly keep a strong claim.
+  Read it with the per-rule counts, and ask the creators.
+- **A handful of creators is anecdote, not statistics.** With fewer than about 10 participants, report
+  counts, not percentages.

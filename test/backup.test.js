@@ -24,7 +24,7 @@ test('a backup taken while the server runs restores to the same projects and fil
     // The server is still running, with its connection open in WAL mode.
     const result = backup({ dataDir: srv.dir, outRoot: out });
     assert.match(path.basename(result.dir), /^createnova-\d{8}-\d{6}Z$/);
-    assert.equal(result.manifest.database.schemaVersion, 7);
+    assert.equal(result.manifest.database.schemaVersion, 8);
     assert.equal(result.manifest.database.rows.projects, srv.db.prepare('SELECT COUNT(*) AS n FROM projects').get().n);
     assert.ok(result.manifest.files.list.some((f) => f.path === `assets/${asset.file}`));
     assert.ok(result.manifest.files.list.some((f) => f.path.startsWith(`exports/${project.id}/${manifest.exportId}/`)));
