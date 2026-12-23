@@ -32,6 +32,7 @@ import { AnalyticsConnection } from './analyticsConnection.js';
 import { guard, requireUser, authRouter } from './auth.js';
 import { access } from './access.js';
 import { validateUploadKit } from '../shared/upload.js';
+import { lineageRef } from './retention.js';
 
 const root = path.dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 export const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024; // YouTube's custom thumbnail limit
@@ -385,7 +386,7 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
         sha256: createHash('sha256').update(buf).digest('hex'),
         checks: r.counts,
         // Lineage: the references this version was generated with (a snapshot, so it survives later edits to the board).
-        references: (variant.references || []).map(({ id, title, url, source }) => ({ id, title, url, source })),
+        references: (variant.references || []).map((r) => lineageRef(r)),
         acknowledgedFlags: r.flags.filter((f) => f.severity === 'error').map((f) => f.message),
         visual: signatures[variant.id],
         lookalikes: signatures[variant.id] ? lookalikesOf(signatures[variant.id]) : []
@@ -394,7 +395,7 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
     const manifest = {
       schema: 'createnova.export/1', exportId, projectId: project.id, projectTitle: project.title, createdAt,
       generator: runner.textProvider.name, variants,
-      references: linked.map((x) => ({ id: x.id, title: x.title, url: x.url, channel: x.channelTitle, source: x.source, fetchedAt: x.fetchedAt, note: x.note })),
+      references: linked.map((x) => ({ ...lineageRef(x, { channel: true }), fetchedAt: x.fetchedAt, note: x.note })),
       studioHandoff: STUDIO_HANDOFF
     };
     const titles = variants.map((v) => `Option ${v.option} (${v.angle}, v${v.version})\n${v.title}\nThumbnail: ${v.file}\n`).join('\n');

@@ -398,9 +398,14 @@ details are 25 days old, in batches of 50 videos a unit. Anything still past 30 
 creator's note, tags and link, and a video YouTube no longer has is cleared at once (migration 15:
 `reference_videos.cleared`). Cached API responses go after 30 days too. Tested in `test/retention.test.js`.
 
-**Before a public deployment.** Publish a privacy policy as the policies require. Ideas and generated versions
-keep their own copies of a few YouTube-derived values (an idea's source title and scores, a version's reference
-titles); those need the same treatment before CreateNova is offered publicly.
+**Ideas, versions and exports too.** An idea saved from the radar or a search read keeps its source's YouTube
+details (title, channel, score, the viewer question, the verdict) for 29 days, then only its text, the video's id
+and the creator's search phrase. Generated versions and export manifests record a YouTube reference by id, link
+and source, never its title, and the page names it from the board. Records saved before this are cleaned by the
+same daily pass, `manifest.json` on disk included.
+
+**Before a public deployment.** Publish a privacy policy as the policies require. Watched channels' names and the
+titles of followed videos are still stored as first read; refresh or expire them the same way.
 
 ### Not planned
 

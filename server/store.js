@@ -926,6 +926,45 @@ export class Store {
     return r ? { body: parse(r.body), fetchedAt: r.fetched_at } : null;
   }
 
+  // ---- snapshots kept to YouTube's 30-day rule (see server/retention.js) ----
+  /** Current options and saved versions whose reference snapshots still hold YouTube titles. */
+  versionsWithApiTitles() {
+    const variants = this.db.prepare(`SELECT id, data FROM variants WHERE data IS NOT NULL AND EXISTS (SELECT 1 FROM json_each(variants.data, '$.references') r WHERE json_extract(r.value, '$.source') = 'youtube-api'
+        AND (json_extract(r.value, '$.title') IS NOT NULL OR json_extract(r.value, '$.channel') IS NOT NULL))`).all()
+      .map((r) => ({ variantId: r.id, version: null, data: parse(r.data) }));
+    const versions = this.db.prepare(`SELECT variant_id, version, data FROM variant_versions WHERE EXISTS (SELECT 1 FROM json_each(variant_versions.data, '$.references') r WHERE json_extract(r.value, '$.source') = 'youtube-api'
+        AND (json_extract(r.value, '$.title') IS NOT NULL OR json_extract(r.value, '$.channel') IS NOT NULL))`).all()
+      .map((r) => ({ variantId: r.variant_id, version: r.version, data: parse(r.data) }));
+    return [...variants, ...versions];
+  }
+
+  /** Rewrites a snapshot in place. Only for removing data; a version's content is otherwise immutable. */
+  replaceVersionData({ variantId, version }, data) {
+    if (version == null) this.db.prepare('UPDATE variants SET data = ? WHERE id = ?').run(JSON.stringify(data), variantId);
+    else this.db.prepare('UPDATE variant_versions SET data = ? WHERE variant_id = ? AND version = ?').run(JSON.stringify(data), variantId, version);
+  }
+
+  exportsWithApiTitles() {
+    return this.db.prepare(`SELECT manifest FROM exports WHERE EXISTS (SELECT 1 FROM json_each(exports.manifest, '$.references') r WHERE json_extract(r.value, '$.source') = 'youtube-api'
+        AND (json_extract(r.value, '$.title') IS NOT NULL OR json_extract(r.value, '$.channel') IS NOT NULL))
+      OR EXISTS (SELECT 1 FROM json_each(exports.manifest, '$.variants') v WHERE EXISTS (SELECT 1 FROM json_each(v.value, '$.references') r WHERE json_extract(r.value, '$.source') = 'youtube-api'
+        AND (json_extract(r.value, '$.title') IS NOT NULL OR json_extract(r.value, '$.channel') IS NOT NULL)))`).all().map((r) => parse(r.manifest));
+  }
+
+  replaceExportManifest(exportId, manifest) {
+    this.db.prepare('UPDATE exports SET manifest = ? WHERE id = ?').run(JSON.stringify(manifest), exportId);
+  }
+
+  /** Ideas saved before the cutoff whose source details haven't been cleared yet. */
+  ideasWithSourceDetails(cutoffIso) {
+    return this.db.prepare(`SELECT * FROM ideas WHERE created_at < ? AND source_ref IS NOT NULL AND json_extract(source_ref, '$.cleared') IS NULL`)
+      .all(cutoffIso).map((r) => this.#idea(r));
+  }
+
+  setIdeaSourceRef(id, sourceRef) {
+    this.db.prepare('UPDATE ideas SET source_ref = ? WHERE id = ?').run(JSON.stringify(sourceRef), id);
+  }
+
   /** Cached YouTube responses older than the cutoff. None is ever read after a day, so this only bounds storage. */
   deleteOldCache(cutoffIso) {
     return this.db.prepare('DELETE FROM api_cache WHERE fetched_at < ?').run(cutoffIso).changes;
@@ -950,6 +989,13 @@ export class Store {
   }
 
   /** Everything the workspace needs to render a project, in one read. */
+  #referenceTitles(ownerId, variants) {
+    const ids = [...new Set(variants.flatMap((v) => (v.references || []).map((r) => r.id)))];
+    if (!ids.length) return {};
+    const rows = this.db.prepare(`SELECT id, title FROM reference_videos WHERE owner_id = ? AND id IN (${ids.map(() => '?').join(', ')})`).all(ownerId, ...ids);
+    return Object.fromEntries(rows.map((r) => [r.id, r.title]));
+  }
+
   projectBundle(id) {
     const project = this.getProject(id);
     if (!project) return null;
@@ -965,6 +1011,8 @@ export class Store {
       exports: exportsList,
       assets: this.listAssets(id),
       references: this.projectReferences(id),
+      // Versions record which references shaped them but not YouTube titles, so their names come from the board.
+      referenceTitles: this.#referenceTitles(project.ownerId, variants),
       lessons: this.projectLessons(id),
       experiments,
       stats: this.listStats(id)
