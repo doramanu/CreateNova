@@ -21,6 +21,8 @@ const els = {
   list: document.getElementById('project-list'),
   badge: document.getElementById('mode-badge'),
   toolsLink: document.getElementById('tools-link'),
+  homeLink: document.getElementById('home-link'),
+  themeToggle: document.getElementById('theme-toggle'),
   researchLink: document.getElementById('research-link'),
   radarLink: document.getElementById('radar-link'),
   calendarLink: document.getElementById('calendar-link'),
@@ -81,6 +83,7 @@ export const ctx = {
       class: 'tab', href: `#/p/${project.id}/${key}`, 'aria-current': active === key ? 'page' : null
     }, h('span', { class: 'num' }, n), label, extra ? h('span', { class: 'faint small' }, extra) : null);
     return [
+      h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, h('a', { href: '#/' }, 'Projects'), h('span', { 'aria-hidden': 'true' }, '/'), h('span', { 'aria-current': 'page' }, project.title)),
       h('div', { class: 'project-head' },
         h('div', null,
           h('h1', null, project.title),
@@ -106,6 +109,7 @@ function renderRail() {
     }, h('span', { class: 't' }, p.title), h('span', { class: 's' }, `${STAGE_LABEL[p.stage] || p.stage} · ${timeAgo(p.updatedAt)}`))))
     : h('li', { class: 'rail-item' }, h('span', { class: 's' }, 'No projects yet')));
   const page = location.hash.split('?')[0];
+  els.homeLink.setAttribute('aria-current', page === '' || page === '#/' || page.startsWith('#/p/') ? 'page' : 'false');
   els.toolsLink.setAttribute('aria-current', page === '#/tools' ? 'page' : 'false');
   els.researchLink.setAttribute('aria-current', page === '#/research' ? 'page' : 'false');
   els.radarLink.setAttribute('aria-current', page === '#/radar' ? 'page' : 'false');
@@ -201,6 +205,22 @@ async function createProject() {
 }
 
 ctx.createProject = createProject;
+
+/** Dark (aurora) is the default; the button offers the other theme and remembers the choice. */
+function renderThemeToggle() {
+  const dark = document.documentElement.dataset.theme !== 'light';
+  els.themeToggle.querySelector('use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
+  els.themeToggle.querySelector('span').textContent = dark ? 'Light theme' : 'Dark theme';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#070b1d' : '#f6f5f1');
+}
+els.themeToggle.addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('cn-theme', next); } catch { /* not remembered, still applied */ }
+  renderThemeToggle();
+  window.dispatchEvent(new CustomEvent('createnova:theme', { detail: next }));
+});
+renderThemeToggle();
 document.getElementById('new-project').addEventListener('click', createProject);
 window.addEventListener('hashchange', route);
 window.addEventListener('createnova:signedout', () => {

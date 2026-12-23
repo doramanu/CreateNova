@@ -1,28 +1,52 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CreateNova</title>
   <meta name="description" content="Package your video honestly: transcript-grounded titles and thumbnails, editable options, validated exports.">
+  <meta name="theme-color" content="#070b1d">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
+  <script src="/js/theme.js"></script>
   <script type="module" src="/js/app.js"></script>
 </head>
 <body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="spark-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cf0ff"/><stop offset="1" stop-color="#8b6cff"/></linearGradient>
+    </defs>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 18 6"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20v-6M10 20V9M15 20v-9M20 20V5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
+  </svg>
   <div class="app" id="app">
-    <nav class="rail" aria-label="Projects">
-      <a class="brand" href="#/"><span class="brand-mark" aria-hidden="true">N</span>CreateNova</a>
-      <div class="rail-section"><button class="btn primary" id="new-project" type="button">New project</button></div>
-      <div class="rail-label">Projects</div>
-      <ul class="rail-list" id="project-list"></ul>
+    <nav class="rail" aria-label="Main">
+      <a class="brand" href="#/">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="url(#spark-grad)" d="M12 1.5c.6 4.9 2.6 8.3 10.5 10.5C14.6 14.2 12.6 17.6 12 22.5 11.4 17.6 9.4 14.2 1.5 12 9.4 9.8 11.4 6.4 12 1.5z"/></svg>
+        <span>CreateNova</span>
+      </a>
+      <div class="rail-section"><button class="btn primary" id="new-project" type="button"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>New project</button></div>
+      <ul class="rail-nav">
+        <li><a class="nav-item" href="#/" id="home-link"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg>Projects</a></li>
+        <li><a class="nav-item" href="#/research" id="research-link" title="Reference videos and what to borrow"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>Research board</a></li>
+        <li><a class="nav-item" href="#/radar" id="radar-link" title="Watched channels, outliers, viewer questions and ideas"><svg class="ico" aria-hidden="true"><use href="#i-radar"/></svg>Niche radar</a></li>
+        <li><a class="nav-item" href="#/insights" id="insights-link" title="Test results and the lessons log"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Insights</a></li>
+        <li><a class="nav-item" href="#/calendar" id="calendar-link" title="Planned publish dates"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg>Calendar</a></li>
+        <li><a class="nav-item" href="#/tools" id="tools-link" title="Title scorer and keyword ideas"><svg class="ico" aria-hidden="true"><use href="#i-bolt"/></svg>Quick tools</a></li>
+      </ul>
+      <div class="rail-label" id="recent-label">Recent projects</div>
+      <ul class="rail-list" id="project-list" aria-labelledby="recent-label"></ul>
       <div class="rail-foot">
-        <a class="rail-item" href="#/research" id="research-link"><span class="t">Research board</span><span class="s">Reference videos · what to borrow</span></a>
-        <a class="rail-item" href="#/radar" id="radar-link"><span class="t">Niche radar</span><span class="s">Watched channels · ideas</span></a>
-        <a class="rail-item" href="#/insights" id="insights-link"><span class="t">Insights</span><span class="s">Test results · lessons log</span></a>
-        <a class="rail-item" href="#/calendar" id="calendar-link"><span class="t">Calendar</span><span class="s">Planned publish dates</span></a>
-        <a class="rail-item" href="#/tools" id="tools-link"><span class="t">Quick tools</span><span class="s">Title scorer · keyword ideas</span></a>
-        <a class="rail-item" href="#/account" id="account-link" hidden><span class="t">Account</span><span class="s" id="account-email"></span></a>
+        <a class="nav-item" href="#/account" id="account-link" hidden><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg><span class="nav-stack"><span>Account</span><span class="s" id="account-email"></span></span></a>
+        <button class="nav-item theme-toggle" id="theme-toggle" type="button"><svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg><span>Light theme</span></button>
         <div class="mode-badge" id="mode-badge" aria-live="polite">Connecting…</div>
       </div>
     </nav>
