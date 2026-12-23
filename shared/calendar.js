@@ -39,6 +39,6 @@ export function daysBetween(from, to) {
 export function upcoming(projects, today, withinDays = 14) {
   return projects.filter((p) => p.plannedFor)
     .map((p) => ({ project: p, days: daysBetween(today, p.plannedFor) }))
-    .filter((x) => x.days <= withinDays && x.project.stage !== 'exported')
+    .filter((x) => x.days <= withinDays && !['exported', 'tested'].includes(x.project.stage))
     .sort((a, b) => a.days - b.days || a.project.title.localeCompare(b.project.title));
 }

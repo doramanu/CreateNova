@@ -109,6 +109,35 @@ const MIGRATIONS = [
      key TEXT PRIMARY KEY,
      body TEXT NOT NULL,
      fetched_at TEXT NOT NULL
+   );`,
+  // 4: test results. One Studio test per export; each arm is pinned to the exact exported version.
+  `CREATE TABLE experiments (
+     id TEXT PRIMARY KEY,
+     project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+     export_id TEXT NOT NULL UNIQUE REFERENCES exports(id) ON DELETE CASCADE,
+     started_on TEXT,
+     ended_on TEXT,
+     outcome TEXT,
+     winner_option INTEGER,
+     notes TEXT NOT NULL DEFAULT '',
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+   CREATE INDEX experiments_project ON experiments(project_id, created_at);
+   CREATE TABLE experiment_arms (
+     experiment_id TEXT NOT NULL REFERENCES experiments(id) ON DELETE CASCADE,
+     option INTEGER NOT NULL,
+     variant_id TEXT NOT NULL,
+     version INTEGER NOT NULL,
+     angle TEXT NOT NULL,
+     title TEXT NOT NULL,
+     thumbnail_text TEXT NOT NULL DEFAULT '',
+     file TEXT NOT NULL,
+     sha256 TEXT NOT NULL,
+     watch_share REAL,
+     impressions INTEGER,
+     clicks INTEGER,
+     PRIMARY KEY (experiment_id, option)
    );`
 ];
 

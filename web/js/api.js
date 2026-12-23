@@ -56,6 +56,11 @@ export const api = {
   linkReference: (projectId, refId, note) => request('PUT', `/projects/${projectId}/references/${refId}`, { note }),
   unlinkReference: (projectId, refId) => request('DELETE', `/projects/${projectId}/references/${refId}`),
 
+  // test results
+  createExperiment: (projectId, body) => request('POST', `/projects/${projectId}/experiments`, body),
+  updateExperiment: (id, body) => request('PATCH', `/experiments/${id}`, body),
+  deleteExperiment: (id) => request('DELETE', `/experiments/${id}`),
+
   /** Uploads raw bytes; the server identifies the image from its content. */
   async uploadAsset(projectId, file) {
     let res;

@@ -242,8 +242,31 @@ try {
   await shot('05-exported');
   ok(`export: ${manifest.variants.map((v) => `option ${v.option} v${v.version} ${v.format} ${Math.round(v.bytes / 1024)}KB`).join(', ')} + valid zip`);
 
+  // Record the Studio test against that export: Studio's verdict plus optional click numbers.
+  await ev(`location.hash = location.hash.replace('/export', '/results')`);
+  await click('.main button.primary', 'Record a test');
+  await waitFor(`document.querySelector('dialog[open]')`, 'record dialog');
+  await click('dialog[open] button.primary', 'Record');
+  await waitFor(`document.querySelectorAll('.experiment .arm').length === 3 && [...document.querySelectorAll('.arm-thumb')].every(i => i.naturalWidth === 1280)`, 'test arms with exported thumbnails');
+  await ev(`(() => {
+    const set = (label, value) => { const el = document.querySelector('[aria-label="' + label + '"]'); el.value = value; el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input')); };
+    [['31.5', '14200', '781'], ['42.1', '14050', '702'], ['26.4', '13980', '615']].forEach(([share, imp, clk], i) => {
+      set('Option ' + (i + 1) + ' watch time share (%)', share); set('Option ' + (i + 1) + ' impressions', imp); set('Option ' + (i + 1) + ' clicks', clk);
+    });
+    set('Studio result', 'winner'); set('Which option', '2');
+  })()`);
+  await click('.experiment button.primary', 'Save result');
+  await waitFor(`document.querySelector('.experiment .chip.ok')?.textContent === 'Winner: option 2 (Problem, 42.1% of watch time)' && document.querySelector('.experiment .notice.warn')`, 'result saved');
+  const tested = await projectJson();
+  const arms = tested.experiments[0].arms;
+  if (tested.project.stage !== 'tested' || arms.map((a) => `${a.option}:v${a.version}`).join() !== manifest.variants.map((v) => `${v.option}:v${v.version}`).join()) {
+    throw new Error(`test not mapped to the export: ${JSON.stringify(arms)}`);
+  }
+  await shot('10-results');
+  ok(`test recorded on the exact exported versions (${arms.map((a) => `v${a.version}`).join(', ')}); CTR read disagrees with Studio and says so`);
+
   // Brief autosave, a new project from scratch, tools, narrow viewport.
-  await ev(`location.hash = location.hash.replace('/export', '/brief')`);
+  await ev(`location.hash = location.hash.replace('/results', '/brief')`);
   await waitFor(`document.getElementById('f-audience')`, 'brief');
   await ev(`(() => { const a = document.getElementById('f-audience'); a.value += ' Mostly laptop users.'; a.dispatchEvent(new Event('input')); })()`);
   await waitFor(`document.querySelector('.main .status').textContent.startsWith('Saved')`, 'brief autosaved');
