@@ -150,7 +150,9 @@ async function main() {
   console.log('Generation groundedness');
   for (const [name, g] of Object.entries(groundedness)) console.log(groundednessBlock(name, g, args.verbose), '\n');
 
-  const current = baselineOf({ fingerprint, checker: { dev: checker.dev, heldout: checker.heldout }, groundedness });
+  // Only the splits that ran: `--split heldout` has no dev numbers to record.
+  const splits = Object.fromEntries(['dev', 'heldout'].filter((s) => checker[s]).map((s) => [s, checker[s]]));
+  const current = baselineOf({ fingerprint, checker: splits, groundedness });
   let exitCode = 0;
   if (args.update) {
     let previous = {};

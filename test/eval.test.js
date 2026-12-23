@@ -83,3 +83,15 @@ test('the real labelled sets load, and the checker meets the committed baseline'
   const baseline = JSON.parse(fs.readFileSync(path.join(root, 'eval/baseline.json'), 'utf8'));
   assert.deepEqual(compareToBaseline(baselineOf({ fingerprint, checker, groundedness }), baseline), []);
 });
+
+test('the eval CLI runs one split on its own', async () => {
+  const { execFile } = await import('node:child_process');
+  const root = path.resolve(import.meta.dirname, '..');
+  for (const split of ['dev', 'heldout']) {
+    const result = await new Promise((resolve) => {
+      execFile(process.execPath, ['eval/run.js', '--split', split], { cwd: root }, (err, stdout, stderr) => resolve({ code: err?.code ?? 0, stdout, stderr }));
+    });
+    assert.equal(result.code, 0, `--split ${split}: ${result.stderr}`);
+    assert.match(result.stdout, new RegExp(`Promise checker · ${split}`));
+  }
+});
