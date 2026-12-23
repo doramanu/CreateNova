@@ -10,6 +10,7 @@ const VIDEO_TTL_MS = 6 * 60 * 60 * 1000;
 const CHANNEL_TTL_MS = 60 * 60 * 1000;
 const SEARCH_TTL_MS = 24 * 60 * 60 * 1000; // a search costs 100 units, so one look a day per phrase
 const API = 'youtube-data';
+const VIDEOS_PER_CALL = 50; // videos.list takes up to 50 ids
 
 /** The quota day YouTube resets on (midnight America/Los_Angeles), as YYYY-MM-DD. */
 export function quotaDay(date = new Date()) {
@@ -83,6 +84,19 @@ export class YouTubeService {
     const { body, fetchedAt, cached } = await this.#cached(`video:${videoId}`, VIDEO_TTL_MS, COST.videos,
       async () => (await this.provider.videos([videoId]))[0] || null, { fresh });
     return body ? { video: body, source: this.provider.name, fetchedAt, cached } : null;
+  }
+
+  /**
+   * Current public metadata for many videos, 50 to a videos.list call (1 quota unit each), never from the cache.
+   * Returns a Map of the ids YouTube still has; an id missing from it is deleted or private.
+   */
+  async videos(videoIds) {
+    const found = new Map();
+    for (let i = 0; i < videoIds.length; i += VIDEOS_PER_CALL) {
+      const batch = videoIds.slice(i, i + VIDEOS_PER_CALL);
+      for (const v of await this.#spend(COST.videos, () => this.provider.videos(batch))) found.set(v.videoId, v);
+    }
+    return { videos: found, source: this.provider.name, fetchedAt: this.now().toISOString() };
   }
 
   /** A channel's latest uploads, for browsing before saving references (10) or for the niche radar (50). */

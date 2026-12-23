@@ -76,7 +76,8 @@ export class JobRunner {
 
         // Reference videos linked to the brief shape structure; the transcript stays the only source of facts.
         const linked = this.store.projectReferences(projectId);
-        const references = linked.map((r) => ({ id: r.id, title: r.title, channelTitle: r.channelTitle, note: r.note || r.observation, patterns: r.patterns }));
+        // A reference cleared under YouTube's 30-day rule contributes only the creator's note.
+        const references = linked.map((r) => ({ id: r.id, title: r.cleared ? '' : r.title, channelTitle: r.channelTitle, note: r.note || r.observation, patterns: r.patterns }));
         // Lessons from the creator's own past tests steer framing; they are cited, never treated as facts.
         const lessons = this.store.projectLessons(projectId).map(({ id, text, observedOn, favours }) => ({ id, text, observedOn, favours }));
 

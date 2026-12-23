@@ -36,7 +36,7 @@ export function buildMessages({ project, segments, angle, avoidTitles, reference
         project.goal && `What the viewer should get: ${project.goal}`,
         `Angle: ${angle.label}. ${angle.brief}`,
         references.length ? ['Reference videos the creator wants to learn from (structure only):',
-          ...references.slice(0, 8).map((r) => `- title ${quoted(r.title, 200)}${r.note ? `; creator's note ${quoted(r.note, 300)}` : ''}`)].join('\n') : '',
+          ...references.slice(0, 8).map((r) => `- ${[r.title ? `title ${quoted(r.title, 200)}` : '', r.note ? `creator's note ${quoted(r.note, 300)}` : ''].filter(Boolean).join('; ') || 'no details'}`)].join('\n') : '',
         lessons.length ? ['Lessons from the creator\'s past tests (their words, dated):',
           ...lessons.slice(0, 5).map((l) => `- ${l.observedOn}: ${quoted(l.text, 300)}${l.favours?.angle ? ` (favours the ${l.favours.angle} framing)` : l.favours?.pattern ? ` (favours titles that use: ${l.favours.pattern})` : ''}`)].join('\n') : '',
         avoidTitles.length ? `Must be clearly different from: ${avoidTitles.map((t) => `"${t}"`).join(', ')}` : '',

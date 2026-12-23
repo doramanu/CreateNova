@@ -371,9 +371,10 @@ export class Store {
       id: r.id, ownerId: r.owner_id, videoId: r.video_id, url: r.url, title: r.title, channelId: r.channel_id, channelTitle: r.channel_title,
       publishedAt: r.published_at, durationSeconds: r.duration_seconds, viewCount: r.view_count, likeCount: r.like_count,
       thumbnailUrl: r.thumbnail_url, observation: r.observation, tags: parse(r.tags) || [],
-      source: r.source, fetchedAt: r.fetched_at, createdAt: r.created_at, updatedAt: r.updated_at,
+      source: r.source, fetchedAt: r.fetched_at, cleared: r.cleared ?? null, createdAt: r.created_at, updatedAt: r.updated_at,
       // Detected from the title, never written by a person: kept apart from `observation`.
-      patterns: analyzeTitle(r.title).patterns
+      // A reference cleared under the 30-day rule has only a placeholder title, which says nothing.
+      patterns: r.cleared ? [] : analyzeTitle(r.title).patterns
     };
   }
 
@@ -411,13 +412,40 @@ export class Store {
   updateReference(id, fields) {
     const columns = { observation: 'observation', tags: 'tags', title: 'title', channelTitle: 'channel_title', publishedAt: 'published_at',
       durationSeconds: 'duration_seconds', viewCount: 'view_count', likeCount: 'like_count', thumbnailUrl: 'thumbnail_url', fetchedAt: 'fetched_at',
-      url: 'url', channelId: 'channel_id' };
+      url: 'url', channelId: 'channel_id', cleared: 'cleared' };
     const keys = Object.keys(columns).filter((k) => fields[k] !== undefined);
     if (keys.length) {
       this.db.prepare(`UPDATE reference_videos SET ${keys.map((k) => `${columns[k]} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
         .run(...keys.map((k) => (k === 'tags' ? JSON.stringify(fields[k]) : fields[k])), now(), id);
     }
     return this.getReference(id);
+  }
+
+  /** References read with the API key whose YouTube details were fetched before the cutoff, oldest first. */
+  referencesToRefresh(cutoffIso, limit = 500) {
+    return this.db.prepare(`SELECT * FROM reference_videos WHERE source = 'youtube-api' AND cleared IS NULL AND video_id IS NOT NULL
+      AND fetched_at < ? ORDER BY fetched_at LIMIT ?`).all(cutoffIso, limit).map((r) => this.#reference(r));
+  }
+
+  /**
+   * Removes what YouTube supplied about a reference (title, channel name, dates, duration, counts, thumbnail),
+   * keeping the creator's note and tags, the video's id and link. `reason` is 'expired' (not refreshed within
+   * 30 days) or 'removed' (YouTube no longer has the video). A refresh fills the details in again.
+   */
+  #clearDetails(where, args, reason) {
+    return this.db.prepare(`UPDATE reference_videos SET title = 'YouTube video ' || COALESCE(video_id, ''), channel_title = '', published_at = NULL,
+        duration_seconds = NULL, view_count = NULL, like_count = NULL, thumbnail_url = NULL, cleared = ?, updated_at = ?
+      WHERE source = 'youtube-api' AND ${where}`).run(reason, now(), ...args).changes;
+  }
+
+  clearReference(id, reason) {
+    this.#clearDetails('id = ?', [id], reason);
+    return this.getReference(id);
+  }
+
+  /** YouTube's developer policies (III.E.4) allow API data to be kept 30 days at most without a refresh. */
+  clearStaleReferences(cutoffIso) {
+    return this.#clearDetails('cleared IS NULL AND fetched_at < ?', [cutoffIso], 'expired');
   }
 
   deleteReference(id) {
@@ -896,6 +924,11 @@ export class Store {
   cacheGet(key) {
     const r = this.db.prepare('SELECT body, fetched_at FROM api_cache WHERE key = ?').get(key);
     return r ? { body: parse(r.body), fetchedAt: r.fetched_at } : null;
+  }
+
+  /** Cached YouTube responses older than the cutoff. None is ever read after a day, so this only bounds storage. */
+  deleteOldCache(cutoffIso) {
+    return this.db.prepare('DELETE FROM api_cache WHERE fetched_at < ?').run(cutoffIso).changes;
   }
 
   cacheSet(key, body, fetchedAt = now()) {

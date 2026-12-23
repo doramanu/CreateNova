@@ -12,8 +12,15 @@ export const SOURCE_LABEL = { 'youtube-api': 'YouTube Data API', fixture: 'Demo 
 const date = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '');
 const NOT_LINKED = '__none';
 
+// YouTube's rules let CreateNova keep what the API said about a video for 30 days unless it is refreshed.
+const CLEARED_NOTE = {
+  expired: 'YouTube details removed: they weren\'t refreshed within 30 days, as YouTube\'s rules require. Refresh to fetch them again.',
+  removed: 'This video is no longer public on YouTube, so its details were removed.'
+};
+
 function provenance(ref) {
   if (ref.source === 'manual') return 'Entered by hand';
+  if (ref.cleared) return `${SOURCE_LABEL[ref.source] || ref.source} · details removed`;
   return `${SOURCE_LABEL[ref.source] || ref.source} · fetched ${timeAgo(ref.fetchedAt)}`;
 }
 
@@ -203,7 +210,9 @@ export async function render(ctx) {
     videoThumb({ url: ref.thumbnailUrl, seed: ref.videoId || ref.id, badge: duration, cls: 'ref-thumb' }),
     h('div', { class: 'ref-body stack-sm' },
       h('h3', { class: 'ref-title' }, titleEl),
-      h('div', { class: 'muted small' }, meta, stats ? ` · ${stats}` : ''),
+      ref.cleared
+        ? h('p', { class: 'ref-cleared small' }, icon(ref.cleared === 'removed' ? 'alert' : 'calendar'), h('span', null, CLEARED_NOTE[ref.cleared]))
+        : h('div', { class: 'muted small' }, meta, stats ? ` · ${stats}` : ''),
       projects?.length || ref.projectCount
         ? h('div', { class: 'row wrap' }, projects?.length
           ? projects.map((p) => h('a', { class: 'chip project-chip', href: `#/p/${p.id}/brief` }, icon('folder'), p.title))
@@ -415,7 +424,12 @@ export async function render(ctx) {
   }
 
   async function refresh(ref) {
-    try { replace(await api.refreshReference(ref.id)); renderGrid(); toast('Updated'); } catch (err) { toast(err.message, { error: true }); }
+    try {
+      const updated = await api.refreshReference(ref.id);
+      replace(updated);
+      renderGrid();
+      toast(updated.cleared === 'removed' ? 'YouTube no longer has this video, so its details were removed. Your note stays.' : 'Updated');
+    } catch (err) { toast(err.message, { error: true }); }
   }
 
   async function remove(ref) {

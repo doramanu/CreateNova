@@ -113,7 +113,7 @@ const TEMPLATES = {
  * is applied to a title (to the Outcome angle); the most common pattern is named in the rationale either way.
  */
 function applyReferenceStyle(copy, references, analysis, angle, variation) {
-  const summary = summarizePatterns(references.map((r) => r.title));
+  const summary = summarizePatterns(references.map((r) => r.title).filter(Boolean));
   if (!summary.count) return copy;
   const top = summary.patterns[0];
   const asks = summary.patterns.find((p) => p.key === 'question');

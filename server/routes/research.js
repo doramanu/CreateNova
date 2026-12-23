@@ -60,7 +60,7 @@ export function researchRouter({ store, youtube, log, own }) {
 
   r.get('/references', (req, res) => {
     const references = store.listReferences(req.user.id);
-    res.json({ references, summary: summarizePatterns(references.map((x) => x.title)) });
+    res.json({ references, summary: summarizePatterns(references.filter((x) => !x.cleared).map((x) => x.title)) });
   });
 
   r.post('/references', async (req, res) => {
@@ -108,9 +108,10 @@ export function researchRouter({ store, youtube, log, own }) {
     if (ref.source === 'manual' || !ref.videoId) throw conflict('This reference was entered by hand, so there is nothing to refresh.');
     if (ref.source !== youtube.name) throw conflict(`This reference came from ${ref.source === 'fixture' ? 'demo data' : 'the YouTube API'}, which is not the current source.`);
     const found = await youtube.video(ref.videoId, { fresh: true });
-    if (!found) throw new HttpError(404, 'not_found', 'YouTube no longer has a public video with that id.');
+    // Gone from YouTube (deleted or private): its details go too, and the creator's note stays.
+    if (!found) return res.json(withUsage(store.clearReference(ref.id, 'removed')));
     const { videoId, ...meta } = found.video;
-    res.json(withUsage(store.updateReference(ref.id, { ...meta, fetchedAt: found.fetchedAt })));
+    res.json(withUsage(store.updateReference(ref.id, { ...meta, fetchedAt: found.fetchedAt, cleared: null })));
   });
 
   r.delete('/references/:id', (req, res) => {
