@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseTranscript } from '../shared/transcript.js';
 import { indexTranscript, checkCopy } from '../shared/claims.js';
+import { stem } from '../shared/text.js';
 import { reviewPackage } from '../shared/review.js';
 import { defaultLayerDoc, proceduralBackground } from '../shared/layers.js';
 import { DEMO_TRANSCRIPT } from './helpers.js';
@@ -89,8 +90,8 @@ const sourdough = indexTranscript(parseTranscript([
 ].join('\n')));
 const sdCodes = (text, field) => checkCopy(text, sourdough, field).flags.map((f) => `${f.severity}:${f.code}`);
 
-test('a negated word in the video contradicts the absolute claim ("It\'s not perfect")', () => {
-  assert.ok(codes('Perfect Studio Sound With a Budget Mic').includes('warning:absolute-contradicted'));
+test('a negated word in the video contradicts the absolute claim, which blocks ("It\'s not perfect")', () => {
+  assert.ok(codes('Perfect Studio Sound With a Budget Mic').includes('error:absolute-contradicted'));
 });
 
 test('"every" is only supported over the same thing ("every day" does not back "Every Analyst")', () => {
@@ -201,4 +202,53 @@ test('a price with a thousands separator is one price ("$3,200" is not "$3" and 
   const flags = checkCopy('Rent for $1,150 on $3,200 a Month', pay).flags;
   assert.deepEqual(flags.filter((f) => f.severity !== 'info').map((f) => f.code), []);
   assert.ok(checkCopy('Rent Under $1,000', pay).flags.some((f) => f.code === 'price-mismatch' && f.message.includes('$1,150')));
+});
+
+// ---- v1.0: what a video sets aside, first-hand claims in any verb, totals ---------------------------------------
+
+const kayak = indexTranscript(parseTranscript([
+  '[00:00] Today I am changing the grip tape on my skateboard, start to finish.',
+  "[00:40] You need a razor blade, a file and new grip. I'm not covering bearings today; that's its own video.",
+  '[01:30] Peel the old grip with a hair dryer. Let it soften for about two minutes first.',
+  "[02:30] I've never used one of those grip rollers, so I can't compare them.",
+  "[03:10] I trimmed the edge with the file. A lot of people swear by spray adhesive, but I don't glue mine.",
+  '[04:00] That one change doubled my confidence on the board.',
+  '[04:40] The whole job took me about forty minutes. Setting up the deck takes about an hour the first time.'
+].join('\n')));
+const kyCodes = (text, field) => checkCopy(text, kayak, field).flags.map((f) => `${f.severity}:${f.code}`);
+
+test('the stemmer meets inflections halfway ("change" and "changing")', () => {
+  assert.equal(stem('change'), stem('changing'));
+  assert.equal(stem('save'), stem('saving'));
+  assert.equal(stem('mistake'), stem('mistakes'));
+  assert.ok(!kyCodes('Change Your Skateboard Grip Tape').some((c) => c.includes('off-transcript') && !c.startsWith('info')));
+});
+
+test('a subject the video sets aside is off-topic and blocks', () => {
+  assert.ok(kyCodes('How to Swap Skateboard Bearings').includes('error:off-topic-set-aside'));
+  assert.ok(!kyCodes('How to Change Skateboard Grip Tape').includes('error:off-topic-set-aside'));
+});
+
+test('first-hand claims are read in any past-tense verb, and a refusal contradicts them', () => {
+  assert.deepEqual(kyCodes('I Trimmed My Grip With a File').filter((c) => c.includes('experience')), []);
+  assert.ok(kyCodes('I Glued My Grip With Spray Adhesive').includes('error:experience-contradicted'));
+  assert.ok(kyCodes('Grip Rollers vs a Razor: I Tried Both').includes('error:experience-contradicted'));
+  assert.ok(kyCodes('I Sanded the Deck First').includes('warning:experience-unverified'));
+  // "doubled my" is first-hand; "How I …" names the method, so only a contradiction counts.
+  assert.deepEqual(kyCodes('I Doubled My Confidence on the Board').filter((c) => c.includes('experience')), []);
+  assert.deepEqual(kyCodes('How I Sanded My Deck').filter((c) => c.includes('experience')), []);
+});
+
+test('advice nouns the video never names are unverified, not unsupported', () => {
+  assert.ok(kyCodes('10 Grip Tape Tips').includes('warning:quantity-unverified'));
+  assert.ok(!kyCodes('10 Grip Tape Tips').some((c) => c.startsWith('error')));
+  assert.ok(kyCodes('5 Skate Wheels').includes('error:quantity-unsupported'));
+});
+
+test('a total for the whole job contradicts a shorter claim about the main task, not about a step', () => {
+  assert.ok(kyCodes('Change Skateboard Grip in 10 Minutes').includes('error:duration-mismatch'));
+  // "about two minutes" is said, but for softening, while the whole job took forty.
+  assert.ok(kyCodes('Change Skateboard Grip in 2 Minutes').includes('error:duration-mismatch'));
+  assert.ok(!kyCodes('Soften Old Grip in 2 Minutes').includes('error:duration-mismatch'));
+  assert.ok(kyCodes('Set Up a Deck in 30 Minutes').includes('error:duration-mismatch'), '"about an hour" is a stated time');
 });

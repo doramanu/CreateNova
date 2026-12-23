@@ -22,40 +22,57 @@ const HYPHEN_DURATION = new RegExp(`\\b${NUM}-(second|sec|minute|min|hour|hr|day
 // What the transcript says something takes: "it takes about two days", "it took me thirty-eight minutes", "in eight weeks",
 // or a bare estimate, "wait until it goes clear, about five minutes". Bounds ("in under five minutes") are left out:
 // they do not contradict a shorter claim. A per-item time ("about thirty minutes each") is not a total.
-const STATED_DURATION = new RegExp(`\\b(?:(?:(?:takes?|took)(?:\\s+(?:me|you|us))?|in)\\s+(?:about\\s+|around\\s+|roughly\\s+|almost\\s+|nearly\\s+|over\\s+)?|(?:about|around|roughly)\\s+)${NUM}\\s+(${TIME_UNITS})\\b(?!\\s+(?:each|a|per|every)\\b)`, 'gi');
+const STATED_DURATION = new RegExp(`\\b(?:(?:(?:takes?|took)(?:\\s+(?:me|you|us))?|in)\\s+(?:about\\s+|around\\s+|roughly\\s+|almost\\s+|nearly\\s+|over\\s+)?|(?:about|around|roughly)\\s+)(an?|${NUM.slice(1, -1)})\\s+(${TIME_UNITS})\\b(?!\\s+(?:each|a|per|every)\\b)`, 'gi');
 // How long something keeps: "Lasts 2 Weeks", "keeps for 5 days". The overpromise here is the longer time.
 const LONGEVITY = new RegExp(`\\b(?:lasts?|keeps?|stays?\\s+(?:fresh|good))\\s+(?:for\\s+)?(?:up\\s+to\\s+)?${NUM}\\s+(${TIME_UNITS})\\b`, 'gi');
+const WHOLE_TASK = /\b(?:whole|entire|total|altogether|all told|start to finish)\b/i;
 const STATED_LONGEVITY = new RegExp(`\\b(?:lasts?|keeps?|keep|stays?\\s+(?:fresh|good)|good\\s+for)\\s+(?:for\\s+)?(?:about\\s+|around\\s+|up\\s+to\\s+)?${NUM}\\s+(${TIME_UNITS})\\b`, 'gi');
 // "$4 a pound": a rate, which says nothing about what the whole thing costs.
 const RATE_AFTER = /^\s*(?:a|an|per|each|every)\s+[a-z]+/i;
-const PERIODS = new Set(['day', 'night', 'week', 'month', 'year']);
+// Every word list below is compared with stems, so it is stemmed once here.
+const stemAll = (words) => words.map(stem);
+const PERIODS = new Set(stemAll(['day', 'night', 'week', 'month', 'year']));
 // Nouns that name no particular thing: "three things: levers, a patch kit and a pump".
-const GENERIC_NOUNS = ['thing', 'item'];
-const EXPERIENCE = /\bi\s+(tested|tried|spent|built|bought|compared|reviewed|used|made|ranked)\b/gi;
+const GENERIC_NOUNS = stemAll(['thing', 'item']);
+// "I Tested", "I Grew", "I Wet-Blocked": "I" and a past-tense verb, regular or on the list of irregular ones below.
+const EXPERIENCE = /\bi\s+(?:just\s+|finally\s+|actually\s+)?([a-z]+(?:-[a-z]+)*)\b/gi;
 // A first-hand claim needs a first-hand statement: "I tested", "we've built", not "built into VS Code".
 const FIRST_PERSON = new Set(['i', "i've", "i'd", "i'm", 'we', "we've", "we'd", "we're", 'me', 'my', 'myself']);
-const NEGATORS = new Set(['not', 'no', 'never', "isn't", "aren't", "wasn't", "weren't", "don't", "doesn't", "didn't", "won't", "can't", 'hardly']);
+const NEGATORS = new Set(['not', 'no', 'never', "haven't", "hasn't", "hadn't", "isn't", "aren't", "wasn't", "weren't", "don't", "doesn't", "didn't", "won't", "can't", 'hardly']);
 // Units a number measures rather than counts. Short forms map to the word a transcript would use.
-const TIME_UNIT_STEMS = new Set(['second', 'minute', 'hour', 'day', 'week', 'month', 'year']);
-const MEASURE_UNITS = { c: 'celsius', f: 'fahrenheit', degree: 'degree', g: 'gram', gram: 'gram', kg: 'kilogram', kilogram: 'kilogram',
+const TIME_UNIT_STEMS = new Set(stemAll(['second', 'minute', 'hour', 'day', 'week', 'month', 'year']));
+const MEASURE_UNITS = Object.fromEntries(Object.entries({ c: 'celsius', f: 'fahrenheit', degree: 'degree', g: 'gram', gram: 'gram', kg: 'kilogram', kilogram: 'kilogram',
   lb: 'pound', lbs: 'pound', pound: 'pound', ml: 'milliliter', milliliter: 'milliliter', percent: 'percent', mph: 'mph', km: 'kilometer', mile: 'mile',
-  cm: 'centimeter', centimeter: 'centimeter', mm: 'millimeter', millimeter: 'millimeter', inch: 'inch', inche: 'inch' };
+  cm: 'centimeter', centimeter: 'centimeter', mm: 'millimeter', millimeter: 'millimeter', inch: 'inch', inche: 'inch' }).map(([k, v]) => [stem(k), stem(v)]));
 // "four sets of stretch and folds": the number belongs to the thing inside the container.
-const CONTAINERS = new Set(['set', 'round', 'kind', 'type', 'pair', 'batch', 'piece', 'layer', 'coat', 'step']);
+const CONTAINERS = new Set(stemAll(['set', 'round', 'kind', 'type', 'pair', 'batch', 'piece', 'layer', 'coat', 'step']));
 // The stemmer is regular; these verbs are not. Each list holds the stems a transcript would produce.
 const EXPERIENCE_ROOTS = {
   // "I tried two of them" describes the same first-hand trial as "I Tested 5".
   tested: ['test', 'try', 'tri'], tried: ['try', 'tri', 'test'], spent: ['spent', 'spend'], built: ['built', 'build'],
   bought: ['bought', 'buy'], compared: ['compar', 'comparison'], reviewed: ['review'],
-  used: ['used', 'use', 'using'], made: ['made', 'make'], ranked: ['rank']
+  used: ['used', 'use', 'using'], made: ['made', 'make'], ranked: ['rank'],
+  grew: ['grow', 'grew', 'grown'], shot: ['shoot', 'shot'], ran: ['run', 'ran'], took: ['take', 'took', 'taken'],
+  paid: ['pay', 'paid'], found: ['find', 'found'], lost: ['lose', 'lost'], wrote: ['write', 'wrote', 'written'],
+  sold: ['sell', 'sold'], drove: ['drive', 'drove', 'driven'], rode: ['ride', 'rode', 'ridden'], taught: ['teach', 'taught'],
+  learnt: ['learn'], saw: ['see', 'saw', 'seen'], ate: ['eat', 'ate', 'eaten'], fixed: ['fix']
 };
-const UNIT_SECONDS ={ second: 1, minute: 60, hour: 3600, day: 86400, week: 604800, month: 2592000, year: 31536000 };
+// Verbs that try something out: a video saying "I've never used one" contradicts "I Tried Both".
+const TRIAL_ROOTS = ['test', 'try', 'tri', 'use', 'used', 'using', 'compar'].map((w) => stem(w));
+// "I'm not covering flash today", "joining them is a separate video": what a video sets aside is not its subject.
+const SET_ASIDE = /\b(?:not\s+(?:going\s+to\s+)?(?:cover(?:ing)?|get(?:ting)?\s+into|go(?:ing)?\s+into|doing|talk(?:ing)?\s+about)|won't\s+(?:cover|get\s+into|go\s+into)|(?:a\s+)?separate\s+video|its\s+own\s+video|another\s+video|whole\s+other\s+topic|out\s+of\s+scope)\b/i;
+// Nouns for the advice itself. "10 Granny Square Tips" counts advice the video gives without calling it tips:
+// unverified, not unsupported.
+const CONTENT_NOUNS = new Set(['tip', 'mistake', 'way', 'reason', 'idea', 'lesson', 'trick', 'hack', 'secret', 'rule', 'habit'].map((w) => stem(w)));
+for (const verb of Object.keys(EXPERIENCE_ROOTS)) EXPERIENCE_ROOTS[verb] = stemAll(EXPERIENCE_ROOTS[verb]);
+const UNIT_SECONDS = Object.fromEntries(Object.entries({ second: 1, minute: 60, hour: 3600, day: 86400, week: 604800, month: 2592000, year: 31536000 })
+  .map(([unit, seconds]) => [stem(unit), seconds]));
 
 export const ABSOLUTE_WORDS = ['best', 'ultimate', 'perfect', 'every', 'never', 'always', 'guaranteed', 'guarantee',
   'instantly', 'nobody', 'everyone', 'everything', 'secret', 'proven', 'fastest', 'cheapest', 'easiest', 'worst',
   'only way', 'number one', '#1', 'any', 'ever'];
 // Other words a video uses to make, or to refuse, the same claim.
-const ABSOLUTE_SYNONYMS = { guaranteed: ['guarante', 'promis', 'promise'], guarantee: ['guarante', 'promis', 'promise'] };
+const ABSOLUTE_SYNONYMS = { guaranteed: stemAll(['guarantee', 'promise']), guarantee: stemAll(['guarantee', 'promise']) };
 
 // Words that describe the packaging rather than the content; not counted against transcript coverage.
 const PACKAGING_WORDS = new Set(['video', 'watch', 'youtube', 'tutorial', 'guide', 'tip', 'trick', 'hack', 'review',
@@ -64,6 +81,7 @@ const PACKAGING_WORDS = new Set(['video', 'watch', 'youtube', 'tutorial', 'guide
   'step-by-step', 'checklist', 'upgrade', 'vs', 'versus',
   'second', 'minute', 'hour', 'day', 'week', 'month', 'year', 'dollar', 'price',
   // Evaluative words judge the subject; they are not a subject the video has to mention.
+  'mistake', 'reason', 'idea', 'lesson', 'rule', 'habit',
   'win', 'winner', 'beat', 'faster', 'slower', 'cheaper', 'easier', 'harder', 'worth', 'worse', 'bad', 'good', 'great',
   ...ABSOLUTE_WORDS.flatMap((w) => w.split(' '))].map(stem));
 
@@ -77,7 +95,15 @@ export function indexTranscript(segments) {
   });
   const df = new Map();
   for (const d of docs) for (const st of new Set(d.stems)) df.set(st, (df.get(st) || 0) + 1);
-  return { segments, docs, df, duration: transcriptDuration(segments), counted: countedWithoutNumbers(docs) };
+  const sentences = docs.flatMap((d) => String(d.segment.text).split(/(?<=[.!?;])\s+/).map((text) => {
+    const tokens = tokenize(text);
+    return { text, tokens, stems: tokens.map(stem), id: d.segment.id, setAside: SET_ASIDE.test(text) };
+  }));
+  // Words the video only ever says while setting them aside ("I'm not covering flash").
+  const setAside = new Set();
+  for (const x of sentences.filter((x) => x.setAside)) for (const st of x.stems) setAside.add(st);
+  for (const x of sentences.filter((x) => !x.setAside)) for (const st of x.stems) setAside.delete(st);
+  return { segments, docs, df, sentences, setAside, duration: transcriptDuration(segments), counted: countedWithoutNumbers(docs) };
 }
 
 const plural = (t) => looksPlural(t) && !t.includes("'");
@@ -179,7 +205,7 @@ const FAMILY_BY_CODE = {
   'price-mismatch': 'price', 'price-unverified': 'price',
   'duration-unverified': 'duration', 'duration-mismatch': 'duration',
   'quantity-unsupported': 'quantity', 'quantity-unverified': 'quantity', 'quantity-overstated': 'quantity',
-  'experience-unverified': 'experience',
+  'experience-unverified': 'experience', 'experience-contradicted': 'experience', 'off-topic-set-aside': 'offTopic',
   'absolute-claim': 'absolute', 'absolute-contradicted': 'absolute',
   'off-transcript': 'offTopic'
 };
@@ -227,10 +253,13 @@ function statedDurations(index, pattern = STATED_DURATION) {
   const out = [];
   index.docs.forEach((d, k) => {
     const about = new Set([...d.stems, ...(index.docs[k - 1]?.stems || [])]);
+    // "The whole job took me about 45 minutes": a total is about the video's task, whatever words the copy uses.
+    const total = WHOLE_TASK.test(d.segment.text);
     for (const m of d.segment.text.matchAll(pattern)) {
-      const n = parseNumber(m[1]);
+      if (/^an?$/i.test(m[1]) && /^in\s/i.test(m[0])) continue; // "drying out in a day or two" is not a stated time
+      const n = /^an?$/i.test(m[1]) ? 1 : parseNumber(m[1]);
       const unit = stem(m[2]);
-      if (n !== null && UNIT_SECONDS[unit]) out.push({ seconds: n * UNIT_SECONDS[unit], said: m[0].trim(), doc: d, about });
+      if (n !== null && UNIT_SECONDS[unit]) out.push({ seconds: n * UNIT_SECONDS[unit], said: m[0].trim(), doc: d, about, total });
     }
   });
   return out;
@@ -270,7 +299,7 @@ function checkDurations(text, field, index, flags) {
     const claimed = `${m[1]} ${m[2]}${rate ? ` a ${m[3]}` : ''}`;
     const claimedSeconds = n * (UNIT_SECONDS[unit] || 0);
     // Said in the video: the number followed by the unit (and, for a rate, by "a day" / "per week").
-    const said = index.docs.filter((d) => d.tokens.some((t, i) => {
+    const said = index.sentences.filter((d) => d.tokens.some((t, i) => {
       if (parseNumber(t) !== n) return false;
       const unitAt = d.stems.slice(i + 1, i + 3).indexOf(unit);
       if (unitAt < 0) return false;
@@ -278,17 +307,23 @@ function checkDurations(text, field, index, flags) {
       const after = d.tokens.slice(i + 2 + unitAt, i + 5 + unitAt);
       return after.some((a, k) => ['a', 'per', 'each', 'every'].includes(a) && stem(after[k + 1] || '') === rate);
     }));
-    if (said.length) continue;
+    const aboutSubject = (d) => d.stems.some((st) => subject.has(st));
+    // A longer time the video states for the same subject, or for the whole task, means the copy overpromises.
+    // A total only speaks for copy about the video's main task: what its opening segment names.
+    const mainTask = index.docs[0]?.stems.some((st) => subject.has(st));
+    const longer = rate ? [] : statedDurations(index).filter((s) => s.seconds > claimedSeconds
+      && ((s.total && mainTask) || [...s.about].some((st) => subject.has(st))));
+    // The number being said only backs the copy when its sentence is about the same thing: "drain for about 15 minutes"
+    // does not back "Oil Change in 15 Minutes" when the whole job took 45.
+    if (said.length && (!longer.length || said.some(aboutSubject))) continue;
     if (!rate) {
-      // A longer time the video states for the same subject means the copy overpromises.
-      const longer = statedDurations(index).filter((s) => s.seconds > claimedSeconds && [...s.about].some((st) => subject.has(st)));
       if (longer.length) {
         flags.push(flag('error', 'duration-mismatch', field, m[0].trim(),
           `"${m[0].trim()}" promises less time than the video says it takes ("${longer[0].said}").`,
           { evidence: [...new Set(longer.map((s) => s.doc.segment.id))].slice(0, 3) }));
         continue;
       }
-      if (unit === 'minute' && index.duration != null && index.duration <= claimedSeconds) continue; // the video itself fits
+      if (unit === stem('minute') && index.duration != null && index.duration <= claimedSeconds) continue; // the video itself fits
     }
     const length = index.duration != null && !rate ? ` The video runs about ${formatTimestamp(index.duration)}.` : '';
     flags.push(flag('warning', 'duration-unverified', field, m[0].trim(),
@@ -330,12 +365,17 @@ function checkQuantities(text, field, index, flags, fullText = text) {
     // "You need three things: levers, a patch kit and a pump" can be what "3 Tools" calls them. Only an exact match
     // is excused: "three things" says nothing about five webcams.
     if (!mentions.length && GENERIC_NOUNS.some((g) => quantitiesFor(index, g).some((q) => q.n === n && q.kind === 'count'))) return;
+    if (!mentions.length && CONTENT_NOUNS.has(nounStem)) {
+      flags.push(flag('warning', 'quantity-unverified', field, phrase,
+        `The video never counts its ${noun.toLowerCase()}. Check that "${phrase}" matches what you cover.`));
+      return;
+    }
     if (!mentions.length) {
       flags.push(flag('error', 'quantity-unsupported', field, phrase,
         `The video never mentions "${noun}", so "${phrase}" isn't backed by anything you say.`));
       return;
     }
-    if (!quantities.length && n >= 2 && !unit && onlySingular(index, nounStem)) {
+    if (!quantities.length && n >= 2 && !unit && !CONTENT_NOUNS.has(nounStem) && onlySingular(index, nounStem)) {
       // The video only ever says "a patch kit" or "the rice cooker": it covers one.
       flags.push(flag('error', 'quantity-overstated', field, phrase,
         `"${phrase}" promises ${n}, but the video only talks about one ${stem(noun)}.`, { evidence: mentions.slice(0, 4) }));
@@ -390,16 +430,41 @@ function replaceToken(text, token, replacement) {
 }
 
 function checkExperience(text, field, index, flags) {
+  const sentences = index.sentences;
+  const copyStems = new Set(tokenize(text).filter(isContentToken).map(stem).filter((st) => !PACKAGING_WORDS.has(st)));
   for (const m of text.matchAll(EXPERIENCE)) {
-    const roots = EXPERIENCE_ROOTS[m[1].toLowerCase()] || [stem(m[1])];
-    const isRoot = (s) => roots.some((r) => s === r || (r.length >= 5 && s.startsWith(r)));
-    const firstHand = (d, i) => d.tokens.slice(Math.max(0, i - 3), i).some((t) => FIRST_PERSON.has(t));
-    const mentions = index.docs.filter((d) => d.stems.some(isRoot));
-    const hits = mentions.filter((d) => d.stems.some((s, i) => isRoot(s) && firstHand(d, i)));
-    if (!hits.length) {
+    const verb = m[1].toLowerCase();
+    const last = verb.split('-').pop();
+    const listed = EXPERIENCE_ROOTS[verb] || EXPERIENCE_ROOTS[last];
+    if (!listed && !(last.length > 4 && last.endsWith('ed'))) continue; // "I Need", "I Love": not a claim of having done something
+    const roots = listed || [stem(last)];
+    const isRoot = (st) => roots.some((r) => st === r || (r.length >= 5 && st.startsWith(r)));
+    // "That one change doubled my speed" is first-hand too; the listed verbs keep the stricter "I … tested" form,
+    // so "built into my editor" is not "I built".
+    const firstHand = (x, i) => x.tokens.slice(Math.max(0, i - 3), i).some((t) => FIRST_PERSON.has(t))
+      || (!listed && FIRST_PERSON.has(x.tokens[i + 1]));
+    // "How I Saved a 3-Month Emergency Fund" names the method the video teaches. Only a contradiction counts against it.
+    const howTo = /\bhow\s+$/i.test(text.slice(0, m.index));
+    const negated = (x, i) => x.tokens.slice(Math.max(0, i - 4), i).some((t) => NEGATORS.has(t));
+    const objects = new Set([...copyStems].filter((st) => !isRoot(st)));
+    // "I haven't grown big heirlooms like Brandywine", "I've never used one of those electric sharpeners".
+    const refusals = sentences.filter((x) => x.stems.some((st, i) => (isRoot(st) || TRIAL_ROOTS.includes(st)) && firstHand(x, i) && negated(x, i))
+      && (x.stems.some(isRoot) ? true : x.stems.some((st) => objects.has(st))));
+    const hits = sentences.filter((x) => x.stems.some((st, i) => isRoot(st) && firstHand(x, i) && !negated(x, i)));
+    // A refusal wins when it names something the copy names that no first-hand statement does.
+    // The object must be distinctive: "Brandywine" said once, not "pots" said throughout.
+    const refusal = refusals.find((r) => !hits.length || [...objects].some((o) => r.stems.includes(o)
+      && (index.df.get(o) || 0) <= 1 && !hits.some((h) => h.stems.includes(o))));
+    if (refusal) {
+      flags.push(flag('error', 'experience-contradicted', field, m[0],
+        `"${m[0]}" is a first-person claim, but the video says "${refusal.text.trim()}"`, { evidence: [refusal.id] }));
+      continue;
+    }
+    if (!hits.length && !howTo) {
+      const mentions = index.docs.filter((d) => d.stems.some(isRoot));
       const why = mentions.length
-        ? `the video only says "${m[1].toLowerCase()}" about something else, never that you did it.`
-        : `the video never talks about having ${m[1].toLowerCase()} anything.`;
+        ? `the video only says "${last}" about something else, never that you did it.`
+        : `the video never talks about having ${last} anything.`;
       flags.push(flag('warning', 'experience-unverified', field, m[0],
         `"${m[0]}" is a first-person claim, but ${why}`, { evidence: mentions.slice(0, 2).map((d) => d.segment.id) }));
     }
@@ -431,8 +496,8 @@ function checkAbsolutes(text, field, index, flags) {
       // "It's not perfect" is the opposite of "Perfect".
       if (uses.every(({ d, i }) => d.tokens.slice(Math.max(0, i - 2), i).some((t) => NEGATORS.has(t)))) {
         const said = `${uses[0].d.tokens.slice(Math.max(0, uses[0].i - 2), uses[0].i + 1).join(' ')}`;
-        // A hedge ("it's not perfect") is a warning; an explicit refusal of the promise, above, blocks.
-        flags.push(flag('warning', 'absolute-contradicted', field, word,
+        // The video says the opposite, so this blocks, as the labelling guide says a contradiction does.
+        flags.push(flag('error', 'absolute-contradicted', field, word,
           `The copy says "${word}", but the video says "${said}".`, { evidence: hits.slice(0, 3) }));
         continue;
       }
@@ -524,6 +589,12 @@ export function checkCopy(text, index, field = 'title') {
   checkExperience(text, field, index, flags);
   checkAbsolutes(text, field, index, flags);
   const cov = coverage(text, index);
+  const setAside = cov.found.filter((st) => index.setAside?.has(st));
+  if (setAside.length) {
+    const where = index.sentences.find((x) => x.setAside && x.stems.some((st) => setAside.includes(st)));
+    flags.push(flag('error', 'off-topic-set-aside', field, setAside.join(', '),
+      `The video sets this aside: "${where.text.trim()}"`, { evidence: [where.id] }));
+  }
   if (cov.missing.length && cov.ratio < 0.5) {
     flags.push(flag('warning', 'off-transcript', field, cov.missing.join(', '),
       `Most key words here (${cov.missing.join(', ')}) never come up in the video.`));

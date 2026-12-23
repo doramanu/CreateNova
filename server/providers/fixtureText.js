@@ -40,7 +40,7 @@ function inferTopic(segments) {
 
 // Numbers a creator measures with rather than counts ("20 minutes", "100 grams", "four sets of").
 const NOT_A_THING = new Set(['second', 'minute', 'hour', 'day', 'week', 'month', 'year', 'time', 'gram', 'pound', 'degree',
-  'percent', 'dollar', 'set', 'round', 'step', 'way', 'kind', 'type']);
+  'percent', 'dollar', 'set', 'round', 'step', 'way', 'kind', 'type'].map(stem));
 
 export function analyzeTranscript(segments, project) {
   const text = segments.map((s) => s.text).join(' ');

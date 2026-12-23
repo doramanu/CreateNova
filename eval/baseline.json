@@ -3,12 +3,12 @@
   "checker": {
     "dev": {
       "blocking": {
-        "precision": 0.8621,
-        "recall": 0.6579
+        "precision": 0.9688,
+        "recall": 0.8158
       },
       "micro": {
-        "precision": 0.8915,
-        "recall": 0.7931
+        "precision": 0.9538,
+        "recall": 0.8552
       },
       "price": {
         "precision": 1,
@@ -16,34 +16,34 @@
       },
       "duration": {
         "precision": 1,
-        "recall": 0.7857
+        "recall": 0.8214
       },
       "quantity": {
         "precision": 1,
         "recall": 0.9714
       },
       "experience": {
-        "precision": 0.9,
-        "recall": 0.6923
+        "precision": 1,
+        "recall": 0.8462
       },
       "absolute": {
         "precision": 0.9394,
         "recall": 0.9394
       },
       "offTopic": {
-        "precision": 0.3125,
-        "recall": 0.2273
+        "precision": 0.7333,
+        "recall": 0.5
       },
       "fixes": 0.7333
     },
     "heldout": {
       "blocking": {
-        "precision": 0.7619,
-        "recall": 0.4211
+        "precision": 0.8519,
+        "recall": 0.6053
       },
       "micro": {
-        "precision": 0.75,
-        "recall": 0.65
+        "precision": 0.7667,
+        "recall": 0.7667
       },
       "price": {
         "precision": 0.8571,
@@ -51,23 +51,23 @@
       },
       "duration": {
         "precision": 1,
-        "recall": 0.6667
+        "recall": 0.75
       },
       "quantity": {
         "precision": 0.6667,
         "recall": 0.9091
       },
       "experience": {
-        "precision": 0.6667,
-        "recall": 0.3333
+        "precision": 0.6,
+        "recall": 0.5
       },
       "absolute": {
         "precision": 1,
         "recall": 0.8571
       },
       "offTopic": {
-        "precision": 0.1429,
-        "recall": 0.1
+        "precision": 0.5,
+        "recall": 0.6
       },
       "fixes": 0.5
     }
@@ -76,8 +76,8 @@
     "fixture": {
       "validRate": 1,
       "blockingFreeRate": 1,
-      "warningFreeRate": 0.8864,
-      "meanCoverage": 0.8212,
+      "warningFreeRate": 0.9242,
+      "meanCoverage": 0.8485,
       "evidenceAgreementRate": 0.9697,
       "distinctRate": 0.8561,
       "fitsRate": 1
