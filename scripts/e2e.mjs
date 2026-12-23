@@ -506,7 +506,7 @@ try {
   await ev(`(() => { const t = document.getElementById('f-transcript'); t.value = ${JSON.stringify('[00:00] My sourdough kept coming out flat. In this video I compare two flours and show the one mistake that ruined five loaves.\n[01:10] The first flour is a cheap all purpose flour. The second flour is a bread flour with more protein.\n[03:00] The mistake: I was proofing too long in a warm kitchen.\n[05:20] I tested both flours with the fixed proof. Bread flour won.')}; t.dispatchEvent(new Event('input')); const tp = document.getElementById('f-topic'); tp.value = 'Sourdough Bread'; tp.dispatchEvent(new Event('input')); })()`);
   await waitFor(`document.querySelector('.main .status').textContent.startsWith('Saved')`, 'new brief saved');
   await click('.main button.primary', 'Continue to package');
-  await waitFor(`location.hash.endsWith('/package') && !document.querySelector('.main button.primary').disabled`, 'package');
+  await waitFor(`location.hash.endsWith('/package') && [...document.querySelectorAll('.main button.primary')].some((b) => b.textContent.includes('Generate 3 options') && !b.disabled)`, 'package');
   await click('.main button.primary', 'Generate 3 options');
   await waitFor(`document.querySelectorAll('.option textarea').length === 3`, 'generated', 15000);
   ok(`new project generated: ${JSON.stringify(await ev(`[...document.querySelectorAll('.option textarea')].map(t => t.value)`))}`);
@@ -584,7 +584,7 @@ try {
   await waitFor(`document.querySelector('.lesson-link')?.textContent.includes('The problem framing beat')`, 'lesson linked');
 
   await click('.main button.primary', 'Continue to package');
-  await waitFor(`location.hash.endsWith('/package') && !document.querySelector('.main button.primary').disabled`, 'reference package');
+  await waitFor(`location.hash.endsWith('/package') && [...document.querySelectorAll('.main button.primary')].some((b) => b.textContent.includes('Generate 3 options') && !b.disabled)`, 'reference package');
   await click('.main button.primary', 'Generate 3 options');
   await waitFor(`document.querySelectorAll('.option textarea').length === 3 && document.querySelector('.inspector')?.textContent.includes('Shaped by')`, 'shaped options', 15000);
   const outcome = await ev(`document.querySelector('.option textarea').value`);
