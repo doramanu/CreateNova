@@ -67,6 +67,7 @@ export const api = {
   restore: (id, version) => request('POST', `/variants/${id}/restore`, { version }),
   flagFeedback: (id) => request('GET', `/variants/${id}/feedback`),
   setFlagFeedback: (id, body) => request('PUT', `/variants/${id}/feedback`, body),
+  saveUploadKit: (id, kit) => request('PUT', `/projects/${id}/upload-kit`, kit),
   flagRules: () => request('GET', '/flag-rules'),
   setQuietRule: (code, quiet) => request('PUT', '/flag-rules', { code, quiet }),
   exportPackage: (id, body) => request('POST', `/projects/${id}/exports`, body),

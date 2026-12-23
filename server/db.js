@@ -252,7 +252,9 @@ const MIGRATIONS = [
      code TEXT NOT NULL,
      created_at TEXT NOT NULL,
      PRIMARY KEY (owner_id, code)
-   );`
+   );`,
+  // 10: the upload kit (description, chapters, tags, Studio checklist) as the creator edited it. Null until they do.
+  `ALTER TABLE projects ADD COLUMN upload_kit TEXT;`
 ];
 
 // `upTo` stops at an older schema version; only the migration tests use it.

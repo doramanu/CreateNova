@@ -25,6 +25,7 @@ import { learningRouter } from './routes/learning.js';
 import { analyticsRouter } from './routes/analytics.js';
 import { guard, requireUser, authRouter } from './auth.js';
 import { access } from './access.js';
+import { validateUploadKit } from '../shared/upload.js';
 
 const root = path.dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 export const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024; // YouTube's custom thumbnail limit
@@ -192,6 +193,14 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
     }
     store.updateProject(req.params.id, fields);
     res.json(store.projectBundle(req.params.id));
+  });
+
+  // ---- upload kit: description, chapters, tags and checklist, drafted in the page from the transcript ----
+  api.put('/projects/:id/upload-kit', (req, res) => {
+    own.project(req, req.params.id);
+    const { kit, problems } = validateUploadKit(req.body);
+    if (problems) throw badRequest('Invalid upload kit', problems);
+    res.json(store.saveUploadKit(req.params.id, kit));
   });
 
   api.delete('/projects/:id', (req, res) => {
