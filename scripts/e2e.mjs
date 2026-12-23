@@ -384,7 +384,7 @@ try {
     [['31.5', '14200', '781'], ['42.1', '14050', '702'], ['26.4', '13980', '615']].forEach(([share, imp, clk], i) => {
       set('Option ' + (i + 1) + ' watch time share (%)', share); set('Option ' + (i + 1) + ' impressions', imp); set('Option ' + (i + 1) + ' clicks', clk);
     });
-    set('Studio result', 'winner'); set('Which option', '2');
+    document.querySelector('[aria-label="Studio result"] input[value="winner"]').click(); set('Which option', '2');
   })()`);
   await click('.experiment button.primary', 'Save result');
   await waitFor(`document.querySelector('.experiment .chip.ok')?.textContent === 'Winner: option 2 (Problem, 42.1% of watch time)' && document.querySelector('.experiment .notice.warn')`, 'result saved');
