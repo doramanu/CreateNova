@@ -58,6 +58,7 @@ let serverLog = '';
 server.stdout.on('data', (d) => { serverLog += d; });
 server.stderr.on('data', (d) => { serverLog += d; });
 const appUrl = `http://127.0.0.1:${appPort}/`;
+let authUrl = null;
 await waitHttp(`${appUrl}api/health`);
 
 const browser = spawn(findBrowser(), ['--headless=new', `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${path.join(tmp, 'profile')}`,
@@ -101,6 +102,96 @@ async function waitFor(expression, label, timeout = 10000) {
 async function shot(name) {
   const { data } = await send('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync(path.join(outDir, `${name}.png`), Buffer.from(data, 'base64'));
+  if (!name.startsWith('FAILED')) await audit(name);
+}
+
+// ---------- accessibility audit ----------
+// Runs in the page on every screen the scenario photographs. Checks what can be checked mechanically
+// and reliably: names for controls, alt text, labelled canvases, unique ids, one h1 and no skipped
+// heading levels, and WCAG AA text contrast against the actual composited background. It is not a
+// substitute for testing with a screen reader, and the docs say so.
+const AUDIT = `(() => {
+  const issues = [];
+  const visible = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[aria-hidden="true"], [hidden], dialog:not([open])');
+  const describe = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\\s+/).slice(0, 2).join('.') : '') + ' "' + (el.textContent || el.value || '').trim().slice(0, 30) + '"';
+  const byIds = (ids) => (ids || '').split(/\\s+/).map((id) => document.getElementById(id)?.textContent.trim() || '').join(' ').trim();
+  const name = (el) => (el.getAttribute('aria-label') || '').trim() || byIds(el.getAttribute('aria-labelledby'))
+    || (el.labels && [...el.labels].map((l) => l.textContent.trim()).join(' ').trim()) || (el.getAttribute('title') || '').trim()
+    || (['BUTTON', 'A', 'SUMMARY', 'OPTION'].includes(el.tagName) ? (el.textContent.trim() || [...el.querySelectorAll('img[alt]')].map((i) => i.alt).join(' ').trim()) : '');
+
+  for (const el of document.querySelectorAll('input:not([type=hidden]), select, textarea, button, a[href], [role=button], [role=tab], [role=switch], summary')) {
+    if (visible(el) && !name(el)) issues.push('no accessible name: ' + describe(el));
+  }
+  for (const img of document.querySelectorAll('img')) if (visible(img) && !img.hasAttribute('alt')) issues.push('img without alt: ' + img.src.slice(-40));
+  for (const c of document.querySelectorAll('canvas')) if (visible(c) && !name(c) && c.getAttribute('aria-hidden') !== 'true') issues.push('canvas without a label: ' + describe(c));
+  const ids = {};
+  for (const el of document.querySelectorAll('[id]')) ids[el.id] = (ids[el.id] || 0) + 1;
+  for (const [id, n] of Object.entries(ids)) if (n > 1) issues.push('duplicate id #' + id + ' x' + n);
+
+  const heads = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(visible);
+  const h1s = heads.filter((x) => x.tagName === 'H1').length;
+  if (h1s !== 1) issues.push(h1s + ' visible h1 elements (want exactly 1)');
+  let last = 0;
+  for (const hd of heads) {
+    const lvl = Number(hd.tagName[1]);
+    if (last && lvl > last + 1) issues.push('heading skips a level: h' + last + ' -> ' + describe(hd));
+    last = lvl;
+  }
+
+  const rgba = (s) => { const m = s.match(/rgba?\\(([^)]+)\\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p[3] ?? 1]; };
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const over = (top, under) => { const a = top[3]; return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)).concat(1); };
+  const background = (el) => {
+    const layers = [];
+    for (let n = el; n; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.backgroundImage !== 'none') return null; // gradient or image: can't judge reliably
+      const c = rgba(cs.backgroundColor);
+      if (c && c[3] > 0) { layers.push(c); if (c[3] === 1) break; }
+    }
+    return layers.reduceRight((acc, c) => over(c, acc), [255, 255, 255, 1]);
+  };
+  const seen = new Set();
+  for (const el of document.querySelectorAll('body *')) {
+    if (!visible(el) || el.closest('canvas, svg, option')) continue;
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    if (el.disabled || el.closest('[disabled], [aria-disabled="true"]')) continue; // WCAG exempts inactive controls
+    const cs = getComputedStyle(el);
+    if (Number(cs.opacity) < 1) continue;
+    const bg = background(el);
+    const fg = rgba(cs.color);
+    if (!bg || !fg) continue;
+    const L1 = lum(over(fg, bg)), L2 = lum(bg);
+    const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+    const size = parseFloat(cs.fontSize), bold = Number(cs.fontWeight) >= 700;
+    const need = size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
+    if (ratio < need) {
+      const key = cs.color + '|' + bg.join(',') + '|' + need;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      issues.push('contrast ' + ratio.toFixed(2) + ' < ' + need + ': ' + describe(el) + ' (' + cs.color + ' on rgb(' + bg.slice(0, 3).map(Math.round).join(',') + '))');
+    }
+  }
+  return issues;
+})()`;
+const a11y = [];
+async function audit(screen) {
+  for (const issue of await ev(AUDIT)) a11y.push(`${screen}: ${issue}`);
+}
+async function tabThrough(screen, presses = 25) {
+  const seen = [];
+  for (let i = 0; i < presses; i++) {
+    for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    const f = await ev(`(() => { const el = document.activeElement; if (!el || el === document.body) return null;
+      const cs = getComputedStyle(el); const r = el.getBoundingClientRect();
+      return { what: el.tagName.toLowerCase() + ' "' + (el.getAttribute('aria-label') || el.textContent || el.value || '').trim().slice(0, 30) + '"',
+        ring: (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || cs.boxShadow !== 'none', onScreen: r.width > 0 && r.height > 0 }; })()`);
+    if (!f) continue;
+    seen.push(f.what);
+    if (!f.ring) a11y.push(`${screen}: focus not visible on ${f.what}`);
+    if (!f.onScreen) a11y.push(`${screen}: focus went to something invisible: ${f.what}`);
+  }
+  return seen;
 }
 const click = (selector, text) => ev(`(() => { const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find(e => ${text ? `e.textContent.includes(${JSON.stringify(text)})` : 'true'}); if (!el) throw new Error('not found: ' + ${JSON.stringify(`${selector} ${text || ''}`)}); el.click(); return true; })()`);
 const projectJson = () => ev(`(async () => (await (await fetch('/api/projects/' + location.hash.split('/')[2])).json()))()`);
@@ -123,7 +214,9 @@ try {
   await send('Page.navigate', { url: appUrl });
   await waitFor(`document.querySelector('.hero') && document.getElementById('mode-badge').textContent.includes('Demo mode')`, 'home');
   await shot('01-home');
-  ok('home renders in demo mode');
+  const homeTabs = await tabThrough('01-home', 12);
+  ok(`home renders in demo mode; keyboard reaches ${homeTabs.length} controls, each with a visible focus ring`);
+  await ev(`document.activeElement?.blur()`);
 
   await waitFor(`document.querySelectorAll('#project-list a').length >= 1`, 'seeded project');
   await ev(`document.querySelector('#project-list a').click()`);
@@ -388,13 +481,75 @@ try {
 
   const metrics = await (await fetch(`${appUrl}api/metrics`)).json();
   ok(`metrics: ${metrics.options.total} options generated, failure rate ${metrics.options.failureRate}, p95 ${metrics.options.p95Ms} ms`);
+
+  // ---------- accounts: a second server with AUTH=on ----------
+  const authPort = await freePort();
+  const authServer = spawn(process.execPath, ['server/main.js'], { cwd: root, env: { ...process.env, PORT: String(authPort), DATA_DIR: path.join(tmp, 'data-auth'),
+    OPENAI_API_KEY: '', TEXT_PROVIDER: 'fixture', IMAGE_PROVIDER: 'fixture', AUTH: 'on', SIGNUP: 'invite', INVITE_CODE: 'e2e-invite-code-2027' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  children.push(authServer);
+  authServer.stdout.on('data', (d) => { serverLog += d; });
+  authServer.stderr.on('data', (d) => { serverLog += d; });
+  authUrl = `http://127.0.0.1:${authPort}/`;
+  await waitHttp(`${authUrl}api/health`);
+  const type = (selector, value) => ev(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  const submitForm = (selector) => ev(`document.querySelector(${JSON.stringify(selector)}).requestSubmit()`);
+
+  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 960, deviceScaleFactor: 1, mobile: false });
+  await send('Page.navigate', { url: `${authUrl}#/insights` });
+  await waitFor(`document.querySelector('.signin-card') && getComputedStyle(document.querySelector('.rail')).display === 'none'`, 'sign-in screen');
+  await shot('13-signin');
+  ok('accounts on: a signed-out visitor sees only the sign-in screen, no rail, no data');
+
+  await click('.signin-card button.linklike', 'Create an account');
+  await type('.signin-card [name=email]', 'creator@example.com');
+  await type('.signin-card [name=password]', 'three unrelated words');
+  await type('.signin-card [name=invite]', 'not-the-invite');
+  await submitForm('.signin-card');
+  await waitFor(`document.querySelector('.signin-card [role=alert]')?.textContent.includes('invite code is not valid')`, 'bad invite refused');
+  await type('.signin-card [name=invite]', 'e2e-invite-code-2027');
+  await submitForm('.signin-card');
+  await waitFor(`location.hash === '#/insights' && document.querySelector('.main h1')?.textContent === 'Insights' && document.getElementById('account-email').textContent === 'creator@example.com'`, 'signed up, back where they started');
+  ok('sign-up needs the invite; afterwards the address they opened (#/insights) loads, with their email in the rail');
+
+  await ev(`location.hash = '#/account'`);
+  await waitFor(`document.querySelector('.account h1')?.textContent === 'Account'`, 'account page');
+  await type('.account form input[autocomplete=current-password]', 'wrong password here');
+  await type('.account form input[autocomplete=new-password]', 'four more unrelated words');
+  await submitForm('.account form');
+  await waitFor(`document.querySelector('.account form .notice.err')?.textContent.includes('current password is incorrect')`, 'wrong current password');
+  await click('#pilot-opt-in');
+  await waitFor(`(async () => (await (await fetch('/api/auth/me')).json()).user.pilotOptIn === true)()`, 'pilot opt-in saved');
+  await ev(`document.getElementById('pilot-title').scrollIntoView({ block: 'center' })`);
+  await shot('14-account');
+  await click('.account button', 'Sign out');
+  await waitFor(`document.querySelector('.signin-card') && location.hash === '#/'`, 'signed out');
+  const afterSignOut = await ev(`(async () => (await fetch('/api/projects')).status)()`);
+  if (afterSignOut !== 401) throw new Error(`after sign-out /api/projects answered ${afterSignOut}`);
+  ok('account page: a wrong current password is refused; pilot consent saved; sign out ends the session on the server (API now 401)');
+
+  await type('.signin-card [name=email]', 'creator@example.com');
+  await type('.signin-card [name=password]', 'not my password!');
+  await submitForm('.signin-card');
+  await waitFor(`document.querySelector('.signin-card [role=alert]')?.textContent === 'Email or password is incorrect.' && document.activeElement.name === 'password'`, 'wrong password');
+  await type('.signin-card [name=password]', 'three unrelated words');
+  await submitForm('.signin-card');
+  await waitFor(`document.querySelectorAll('#project-list a').length === 1 && !document.querySelector('.signin-card')`, 'signed in again');
+  ok('sign in: a wrong password gets the generic message and focus; the right one restores their projects');
 } catch (err) {
   console.error(`\n✖ ${err.message}`);
   console.error(`\nServer log (last 2 KB):\n${serverLog.slice(-2048)}`);
   process.exitCode = 1;
 }
 
-const real = problems.filter((p) => !/suggestqueries|wikipedia/.test(p));
+// The account scenario provokes 401s and 403s on purpose (wrong password, bad invite, API after sign-out);
+// Chrome logs each as "Failed to load resource". Only those, from that server, are expected.
+if (a11y.length) {
+  console.error(`\n✖ accessibility (${a11y.length}):\n  ${[...new Set(a11y)].join('\n  ')}`);
+  process.exitCode = 1;
+} else if (!process.exitCode) {
+  console.log('\n✔ accessibility audit clean on every screen photographed');
+}
+const real = problems.filter((p) => !/suggestqueries|wikipedia/.test(p) && !(authUrl && p.includes(authUrl) && /status of 40[13]/.test(p)));
 if (real.length) {
   console.error(`\n✖ browser problems:\n${real.join('\n')}`);
   process.exitCode = 1;

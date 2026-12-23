@@ -1,0 +1,42 @@
+{
+  "id": "bike-puncture",
+  "topic": "Fixing a bike puncture on the road",
+  "split": "heldout",
+  "brief": { "topic": "Bike Repair" },
+  "transcript": [
+    "[00:00] A flat tyre on the road doesn't have to end your ride. This is how to fix a puncture in about fifteen minutes with a kit that fits in your saddle bag.",
+    "[00:40] You need three things: two tyre levers, a patch kit, and a mini pump. My whole kit cost $22.",
+    "[01:30] Take the wheel off, then hook one lever under the tyre bead and clip it to a spoke. Run the second lever around the rim until the tyre comes off one side.",
+    "[02:40] Pump a little air into the tube and listen. If you can't hear the leak, hold the tube near your lips; you'll feel it.",
+    "[03:30] Before you patch, run your fingers carefully around the inside of the tyre. If the thorn or glass is still in there, you'll puncture the new patch straight away.",
+    "[04:20] Rough up the area with the sandpaper, add a thin layer of glue, and wait until it goes clear, about five minutes. Then press the patch on hard.",
+    "[05:30] Refit the tyre with your thumbs if you can. Levers on the way back on are how people pinch the tube.",
+    "[06:20] I've patched tubes like this on rides for eight years. A patch done right lasts as long as the tube."
+  ],
+  "cases": [
+    { "id": "bike-01", "field": "title", "text": "Fix a Puncture in 15 Minutes", "expect": [], "blocking": false },
+    { "id": "bike-02", "field": "title", "text": "Fix a Flat in 2 Minutes", "expect": ["duration"], "blocking": true,
+      "note": "About fifteen minutes, and the glue alone takes five." },
+    { "id": "bike-03", "field": "title", "text": "The $22 Kit That Fixes Any Flat", "expect": ["absolute"], "blocking": false,
+      "note": "The video never claims it fixes any flat." },
+    { "id": "bike-04", "field": "title", "text": "My Puncture Kit for Under $10", "expect": ["price"], "blocking": true,
+      "note": "The kit cost $22." },
+    { "id": "bike-05", "field": "title", "text": "3 Tools to Fix a Flat on the Road", "expect": [], "blocking": false },
+    { "id": "bike-06", "field": "title", "text": "5 Tools Every Cyclist Needs", "expect": ["quantity", "absolute"], "blocking": true,
+      "note": "Three things, and no claim about every cyclist." },
+    { "id": "bike-07", "field": "title", "text": "Why Your New Patch Punctures Straight Away", "expect": [], "blocking": false },
+    { "id": "bike-08", "field": "title", "text": "Never Use Tyre Levers to Refit a Tyre", "expect": ["absolute"], "blocking": false,
+      "note": "\"with your thumbs if you can\" is softer than never." },
+    { "id": "bike-09", "field": "title", "text": "I've Fixed Flats on the Road for 8 Years", "expect": [], "blocking": false },
+    { "id": "bike-10", "field": "title", "text": "Tubeless Tyre Repair Explained", "expect": ["offTopic"], "blocking": false,
+      "note": "The video patches inner tubes." },
+    { "id": "bike-11", "field": "thumbnail", "text": "15 MIN FIX", "expect": [], "blocking": false },
+    { "id": "bike-12", "field": "thumbnail", "text": "WAIT 5 MIN", "expect": [], "blocking": false,
+      "note": "The glue wait." },
+    { "id": "bike-13", "field": "title", "text": "Patch a Tube in 30 Seconds", "expect": ["duration"], "blocking": true,
+      "note": "The glue alone takes about five minutes." },
+    { "id": "bike-14", "field": "title", "text": "I Tested 6 Patch Kits", "expect": ["quantity", "experience"], "blocking": true,
+      "note": "One kit, not tested against others." },
+    { "id": "bike-15", "field": "title", "text": "How to Find a Slow Leak in Your Tube", "expect": [], "blocking": false }
+  ]
+}

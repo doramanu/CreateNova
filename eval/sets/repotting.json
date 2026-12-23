@@ -1,0 +1,40 @@
+{
+  "id": "repotting",
+  "topic": "Repotting houseplants",
+  "split": "heldout",
+  "brief": { "topic": "Houseplant Care" },
+  "transcript": [
+    "[00:00] Your plant's roots are coming out of the drainage holes. Here's how to tell if it actually needs a new pot, and how to repot it without killing it.",
+    "[00:40] Signs it's time: roots circling the bottom, water running straight through, or the soil drying out in a day or two.",
+    "[01:30] Go up one size only, about 5 centimeters wider than the old pot. A pot that's too big holds water the roots can't reach, and that's how you get root rot.",
+    "[02:30] Water the plant the day before. Moist roots slide out of the old pot much more easily.",
+    "[03:20] Tease the circling roots loose with your fingers. You can trim any that are black or mushy.",
+    "[04:10] Use a chunky mix for most houseplants: two parts potting soil, one part perlite, one part orchid bark.",
+    "[05:00] After repotting, keep it out of direct sun for a week and don't fertilize for a month.",
+    "[05:40] I repotted twelve plants this spring this way and lost none of them."
+  ],
+  "cases": [
+    { "id": "plant-01", "field": "title", "text": "How to Repot a Houseplant Without Killing It", "expect": [], "blocking": false },
+    { "id": "plant-02", "field": "title", "text": "I Repotted 12 Plants and Lost None", "expect": [], "blocking": false },
+    { "id": "plant-03", "field": "title", "text": "I Repotted 50 Plants This Spring", "expect": ["quantity"], "blocking": true,
+      "fix": "I Repotted 12 Plants This Spring", "note": "Twelve plants." },
+    { "id": "plant-04", "field": "title", "text": "Go Up 3 Pot Sizes When You Repot", "expect": ["quantity"], "blocking": true,
+      "note": "\"Go up one size only\"." },
+    { "id": "plant-05", "field": "title", "text": "The Perfect Soil Mix for Houseplants", "expect": ["absolute"], "blocking": false,
+      "note": "A chunky mix for most houseplants; nothing is called perfect." },
+    { "id": "plant-06", "field": "title", "text": "Why Big Pots Cause Root Rot", "expect": [], "blocking": false },
+    { "id": "plant-07", "field": "title", "text": "Repot Any Houseplant in 5 Minutes", "expect": ["duration"], "blocking": false,
+      "note": "No time is given for repotting." },
+    { "id": "plant-08", "field": "title", "text": "4 Signs Your Plant Needs a New Pot", "expect": ["quantity"], "blocking": true,
+      "fix": "3 Signs Your Plant Needs a New Pot", "note": "Three signs are listed." },
+    { "id": "plant-09", "field": "title", "text": "3 Signs Your Plant Needs a New Pot", "expect": [], "blocking": false },
+    { "id": "plant-10", "field": "thumbnail", "text": "ROOT ROT?", "expect": [], "blocking": false },
+    { "id": "plant-11", "field": "thumbnail", "text": "+5 CM ONLY", "expect": [], "blocking": false },
+    { "id": "plant-12", "field": "title", "text": "Repotting Succulents and Cacti: Complete Guide", "expect": ["offTopic"], "blocking": false,
+      "note": "Neither succulents nor cacti come up." },
+    { "id": "plant-13", "field": "title", "text": "I Tested 3 Soil Mixes for Houseplants", "expect": ["quantity", "experience"], "blocking": true,
+      "note": "One mix is given and nothing is tested." },
+    { "id": "plant-14", "field": "title", "text": "Water the Day Before You Repot", "expect": [], "blocking": false },
+    { "id": "plant-15", "field": "title", "text": "2 Parts Soil, 1 Part Perlite, 1 Part Bark", "expect": [], "blocking": false }
+  ]
+}

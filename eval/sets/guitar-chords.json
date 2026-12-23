@@ -1,0 +1,42 @@
+{
+  "id": "guitar-chords",
+  "topic": "First guitar chords for beginners",
+  "split": "heldout",
+  "brief": { "topic": "Beginner Guitar" },
+  "transcript": [
+    "[00:00] If you've just picked up a guitar, these four chords will let you play hundreds of songs: G, C, D and E minor.",
+    "[00:45] Start with E minor. It's two fingers, and it's the easiest chord on the guitar.",
+    "[01:30] Then G. Most beginners use three fingers; I teach the four-finger version because it makes the change to C easier later.",
+    "[02:40] C is the one everyone struggles with. Your ring finger has to reach the fifth string, and it will buzz for the first week. That's normal.",
+    "[03:50] D is a small triangle on the top three strings. Don't strum the low E string.",
+    "[04:40] Practice changing between pairs of chords for five minutes a day. Count how many clean changes you get in one minute and write it down.",
+    "[05:30] Most of my students can switch between all four in about two weeks of daily practice.",
+    "[06:10] I've taught guitar for eleven years, and this is the order I start everyone with."
+  ],
+  "cases": [
+    { "id": "gtr-01", "field": "title", "text": "4 Chords That Unlock Hundreds of Songs", "expect": [], "blocking": false },
+    { "id": "gtr-02", "field": "title", "text": "10 Beginner Guitar Chords", "expect": ["quantity"], "blocking": true,
+      "fix": "4 Beginner Guitar Chords", "note": "Four chords." },
+    { "id": "gtr-03", "field": "title", "text": "Switch Chords Cleanly in 2 Weeks", "expect": [], "blocking": false,
+      "note": "\"about two weeks of daily practice\"." },
+    { "id": "gtr-04", "field": "title", "text": "Play Your First Song in 10 Minutes", "expect": ["duration"], "blocking": false,
+      "note": "No time is given for a first song." },
+    { "id": "gtr-05", "field": "title", "text": "The Easiest Guitar Chord (E Minor)", "expect": [], "blocking": false,
+      "note": "The video calls it the easiest chord on the guitar." },
+    { "id": "gtr-06", "field": "title", "text": "Why Your C Chord Buzzes", "expect": [], "blocking": false },
+    { "id": "gtr-07", "field": "title", "text": "I've Taught Guitar for 11 Years. Start With These Chords", "expect": [], "blocking": false },
+    { "id": "gtr-08", "field": "title", "text": "I Tested 5 Guitar Apps for Beginners", "expect": ["quantity", "experience", "offTopic"], "blocking": true,
+      "note": "No apps are mentioned." },
+    { "id": "gtr-09", "field": "title", "text": "Master Barre Chords for Beginners", "expect": ["offTopic"], "blocking": false,
+      "note": "None of the four is a barre chord." },
+    { "id": "gtr-10", "field": "thumbnail", "text": "G C D Em", "expect": [], "blocking": false },
+    { "id": "gtr-11", "field": "thumbnail", "text": "5 MIN A DAY", "expect": [], "blocking": false },
+    { "id": "gtr-12", "field": "title", "text": "The Only 4 Chords You'll Ever Need", "expect": ["absolute"], "blocking": false,
+      "note": "Hundreds of songs, not the only chords you'll ever need." },
+    { "id": "gtr-13", "field": "title", "text": "Every Beginner Struggles With the C Chord", "expect": [], "blocking": false,
+      "note": "\"C is the one everyone struggles with\"." },
+    { "id": "gtr-14", "field": "title", "text": "Learn Guitar Chord Changes in 2 Days", "expect": ["duration"], "blocking": true,
+      "note": "About two weeks." },
+    { "id": "gtr-15", "field": "thumbnail", "text": "100s OF SONGS", "expect": [], "blocking": false }
+  ]
+}

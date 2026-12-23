@@ -6,28 +6,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { parseTranscript } from '../shared/transcript.js';
-import { indexTranscript, checkCopy } from '../shared/claims.js';
+import { indexTranscript, checkCopy, familyOf, FAMILIES } from '../shared/claims.js';
 import { contentStems, jaccard } from '../shared/text.js';
 import { ANGLES } from '../shared/angles.js';
 import { DUPLICATE_THRESHOLD } from '../shared/review.js';
 import { validateGeneration } from '../server/providers/schema.js';
 
-export const FAMILIES = ['price', 'duration', 'quantity', 'experience', 'absolute', 'offTopic'];
-
-const FAMILY_BY_CODE = {
-  'price-mismatch': 'price', 'price-unverified': 'price',
-  'duration-unverified': 'duration', 'duration-mismatch': 'duration',
-  'quantity-unsupported': 'quantity', 'quantity-unverified': 'quantity', 'quantity-overstated': 'quantity',
-  'experience-unverified': 'experience',
-  'absolute-claim': 'absolute', 'absolute-contradicted': 'absolute',
-  'off-transcript': 'offTopic'
-};
-
-/** The rule family a flag counts toward, or null. Info-level notes never count as a detection. */
-export function familyOf(flag) {
-  if (flag.severity !== 'warning' && flag.severity !== 'error') return null;
-  return FAMILY_BY_CODE[flag.code] || null;
-}
+// The rule families live with the checker, so the eval and the pilot report count flags the same way.
+export { FAMILIES, familyOf } from '../shared/claims.js';
 
 const SPLITS = new Set(['dev', 'heldout']);
 

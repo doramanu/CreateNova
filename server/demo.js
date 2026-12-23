@@ -7,10 +7,10 @@ import { indexTranscript, rankEvidence } from '../shared/claims.js';
 const fixture = (name) => fileURLToPath(new URL(`../fixtures/${name}`, import.meta.url));
 
 /** Creates the seeded "budget microphone" project used for keyless demos and onboarding. */
-export function createDemoProject(store) {
+export function createDemoProject(store, ownerId) {
   const transcript = fs.readFileSync(fixture('demo-transcript.txt'), 'utf8');
   const { brief, variants } = JSON.parse(fs.readFileSync(fixture('demo-variants.json'), 'utf8'));
-  const project = store.createProject({ ...brief, transcript, isDemo: true });
+  const project = store.createProject({ ...brief, transcript, isDemo: true, ownerId });
   const index = indexTranscript(parseTranscript(transcript));
   for (const v of variants) {
     store.saveVariant(project.id, v.slot, {

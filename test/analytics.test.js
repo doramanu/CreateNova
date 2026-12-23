@@ -41,7 +41,7 @@ test('imported and typed-in snapshots attach to the project that became the vide
     assert.equal((await srv.call('PUT', `/api/projects/${q.id}/published-video`, { video: 'cnDemoOwn01' })).status, 409, 'one project per video');
     assert.equal((await srv.call('PUT', `/api/projects/${q.id}/published-video`, { video: 'not a link' })).status, 400);
 
-    const importCsv = (body, query = '') => fetch(`${srv.base}/api/analytics/import${query}`, { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body })
+    const importCsv = (body, query = '') => fetch(`${srv.base}/api/analytics/import${query}`, { method: 'POST', headers: { 'Content-Type': 'text/csv', 'X-CreateNova': '1' }, body })
       .then(async (r) => ({ status: r.status, body: await r.json() }));
     const imported = await importCsv(FIXTURE, '?period=Last%2028%20days&capturedOn=2026-12-20');
     assert.equal(imported.status, 200, JSON.stringify(imported.body));

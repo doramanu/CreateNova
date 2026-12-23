@@ -19,12 +19,13 @@ import { researchRouter } from './routes/research.js';
 import { resultsRouter } from './routes/results.js';
 import { learningRouter } from './routes/learning.js';
 import { analyticsRouter } from './routes/analytics.js';
+import { guard, requireUser, authRouter } from './auth.js';
+import { access } from './access.js';
 
 const root = path.dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 export const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024; // YouTube's custom thumbnail limit
 export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 export const MAX_ASSETS_PER_PROJECT = 40;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const FIELD_LIMITS = { title: 120, topic: 120, audience: 400, goal: 600, transcript: MAX_TRANSCRIPT_CHARS };
 
@@ -74,6 +75,7 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
   const assetsDir = path.join(dataDir, 'assets');
 
   app.disable('x-powered-by');
+  if (config.trustProxy) app.set('trust proxy', config.trustProxy);
   app.use((req, res, next) => {
     res.set({
       'X-Content-Type-Options': 'nosniff',
@@ -85,7 +87,8 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
         "img-src 'self' data: blob: https://i.ytimg.com", // reference thumbnails from the YouTube Data API
         "style-src 'self'",
         "frame-ancestors 'none'"
-      ].join('; ')
+      ].join('; '),
+      ...(config.secureCookies ? { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' } : {})
     });
     next();
   });
@@ -101,22 +104,18 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
     handler: (req, res) => res.status(429).json({ error: { code: 'rate_limited', message: 'Too many generations this hour. Edit the options you have, or try again later.' } })
   });
 
-  const loadProject = (id) => {
-    if (!UUID.test(id)) throw notFound('Project');
-    const p = store.getProject(id);
-    if (!p) throw notFound('Project');
-    return p;
-  };
-  const loadVariant = (id) => {
-    if (!UUID.test(id)) throw notFound('Variant');
-    const v = store.getVariant(id);
-    if (!v) throw notFound('Variant');
-    return v;
-  };
+  // Every id from a request is loaded through these, so another account's rows are simply not found.
+  const own = access(store);
+
+  api.use(guard({ store, config }));
 
   api.get('/health', (req, res) => {
-    res.json({ ok: true, textProvider: runner.textProvider.name, imageProvider: runner.imageProvider.name, youtube: youtube.name, demoMode: runner.textProvider.name === 'fixture' });
+    res.json({ ok: true, textProvider: runner.textProvider.name, imageProvider: runner.imageProvider.name, youtube: youtube.name,
+      demoMode: runner.textProvider.name === 'fixture', auth: config.auth, ...(config.auth ? { signup: config.signup } : {}) });
   });
+
+  api.use(authRouter({ store, config, log, dataDir }));
+  api.use(requireUser);
 
   api.get('/angles', (req, res) => res.json(ANGLES));
 
@@ -127,7 +126,7 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
   // ---- assets ----
   const rawImage = express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: MAX_UPLOAD_BYTES });
   api.post('/projects/:id/assets', rawImage, (req, res) => {
-    const project = loadProject(req.params.id);
+    const project = own.project(req, req.params.id);
     if (!Buffer.isBuffer(req.body) || !req.body.length) throw new HttpError(415, 'unsupported_media', 'Upload a PNG, JPEG or WebP image (Content-Type image/png, image/jpeg or image/webp).');
     // The bytes decide what the file is, not the name or the Content-Type.
     const info = imageInfo(req.body);
@@ -146,13 +145,12 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
   });
 
   api.get('/projects/:id/assets', (req, res) => {
-    loadProject(req.params.id);
+    own.project(req, req.params.id);
     res.json(store.listAssets(req.params.id));
   });
 
   api.delete('/assets/:id', (req, res) => {
-    const asset = UUID.test(req.params.id) && store.getAsset(req.params.id);
-    if (!asset) throw notFound('Image');
+    const asset = own.asset(req, req.params.id);
     const project = store.getProject(asset.projectId);
     const inUse = store.listVariants(asset.projectId).filter((v) => assetSources(v.layers).includes(asset.src)).map((v) => v.slot + 1);
     if (inUse.length) throw conflict(`This image is used by option ${inUse.join(' and ')}. Remove it there first.`);
@@ -163,25 +161,25 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
   });
 
   // ---- projects ----
-  api.get('/projects', (req, res) => res.json(store.listProjects()));
+  api.get('/projects', (req, res) => res.json(store.listProjects(req.user.id)));
 
   api.post('/projects', (req, res) => {
-    const project = store.createProject(projectFields(req.body, { partial: false }));
+    const project = store.createProject({ ...projectFields(req.body, { partial: false }), ownerId: req.user.id });
     res.status(201).json(store.projectBundle(project.id));
   });
 
   api.post('/demo', (req, res) => {
-    const project = createDemoProject(store);
+    const project = createDemoProject(store, req.user.id);
     res.status(201).json(store.projectBundle(project.id));
   });
 
   api.get('/projects/:id', (req, res) => {
-    loadProject(req.params.id);
+    own.project(req, req.params.id);
     res.json(store.projectBundle(req.params.id));
   });
 
   api.patch('/projects/:id', (req, res) => {
-    loadProject(req.params.id);
+    own.project(req, req.params.id);
     const fields = projectFields(req.body, { partial: true });
     if (fields.brand?.face) {
       const asset = store.getAsset(fields.brand.face.assetId);
@@ -193,7 +191,7 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
   });
 
   api.delete('/projects/:id', (req, res) => {
-    loadProject(req.params.id);
+    own.project(req, req.params.id);
     const files = store.listAssets(req.params.id).map((a) => a.file);
     store.deleteProject(req.params.id);
     for (const f of files) fs.rmSync(path.join(assetsDir, f), { force: true });
@@ -203,7 +201,7 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
 
   // ---- generation ----
   api.post('/projects/:id/generate', generateLimiter, (req, res) => {
-    const project = loadProject(req.params.id);
+    const project = own.project(req, req.params.id);
     if (!parseTranscript(project.transcript).length) throw badRequest('Paste a transcript before generating options.');
     const slots = req.body?.slots ?? [0, 1, 2];
     if (!Array.isArray(slots) || !slots.length || slots.some((s) => ![0, 1, 2].includes(s)) || new Set(slots).size !== slots.length) {
@@ -214,21 +212,19 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
   });
 
   api.get('/jobs/:id', (req, res) => {
-    const job = UUID.test(req.params.id) && store.getJob(req.params.id);
-    if (!job) throw notFound('Job');
+    const job = own.job(req, req.params.id);
     res.json(job);
   });
 
   api.post('/jobs/:id/cancel', (req, res) => {
-    const job = UUID.test(req.params.id) && store.getJob(req.params.id);
-    if (!job) throw notFound('Job');
+    const job = own.job(req, req.params.id);
     if (!['queued', 'running'].includes(job.status)) throw conflict(`Job already ${job.status}`);
     res.json(store.requestCancel(job.id));
   });
 
   // ---- variants ----
   api.put('/variants/:id', (req, res) => {
-    const current = loadVariant(req.params.id);
+    const current = own.variant(req, req.params.id);
     if (current.status !== 'ready' && !current.version) throw conflict('This option failed to generate. Regenerate it before editing.');
     const { baseVersion, title, layers } = req.body || {};
     if (!Number.isInteger(baseVersion)) throw badRequest('baseVersion is required');
@@ -256,12 +252,12 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
   });
 
   api.get('/variants/:id/versions', (req, res) => {
-    loadVariant(req.params.id);
+    own.variant(req, req.params.id);
     res.json(store.listVersions(req.params.id).map(({ layers, ...v }) => ({ ...v, thumbnailText: thumbnailTextOf(layers) })));
   });
 
   api.post('/variants/:id/restore', (req, res) => {
-    const current = loadVariant(req.params.id);
+    const current = own.variant(req, req.params.id);
     const target = store.getVersion(current.id, req.body?.version);
     if (!target) throw notFound('Version');
     const { version, source, createdAt, ...data } = target;
@@ -270,21 +266,21 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
 
   // ---- review ----
   api.get('/projects/:id/review', (req, res) => {
-    loadProject(req.params.id);
+    own.project(req, req.params.id);
     const bundle = store.projectBundle(req.params.id);
     res.json(reviewPackage(bundle.variants.filter((v) => v.version > 0), bundle.segments, { references: bundle.references }));
   });
 
   // ---- exports ----
   api.post('/projects/:id/exports', (req, res) => {
-    const project = loadProject(req.params.id);
+    const project = own.project(req, req.params.id);
     const items = req.body?.variants;
     if (!Array.isArray(items) || items.length < 1 || items.length > 3) throw badRequest('Choose 1-3 options to export');
     if (new Set(items.map((i) => i.id)).size !== items.length) throw badRequest('Each option can only be exported once');
 
     const segments = parseTranscript(project.transcript);
     const prepared = items.map((item) => {
-      const variant = loadVariant(item.id);
+      const variant = own.variant(req, item.id);
       if (variant.projectId !== project.id) throw notFound('Variant');
       if (!variant.version) throw conflict(`Option ${variant.slot + 1} has not been generated yet.`);
       if (variant.version !== item.version) {
@@ -341,25 +337,24 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
   });
 
   api.get('/projects/:id/exports', (req, res) => {
-    loadProject(req.params.id);
+    own.project(req, req.params.id);
     res.json(store.listExports(req.params.id));
   });
 
-  const loadExport = (id) => {
-    const manifest = UUID.test(id) && store.getExport(id);
-    if (!manifest) throw notFound('Export');
+  const loadExport = (req, id) => {
+    const manifest = own.export(req, id);
     return { manifest, dir: path.join(exportsDir, manifest.projectId, manifest.exportId) };
   };
 
   api.get('/exports/:id/files/:name', (req, res) => {
-    const { manifest, dir } = loadExport(req.params.id);
+    const { manifest, dir } = loadExport(req, req.params.id);
     const allowed = new Set(['manifest.json', 'titles.txt', ...manifest.variants.map((v) => v.file)]);
     if (!allowed.has(req.params.name)) throw notFound('File');
     res.download(path.join(dir, req.params.name), req.params.name);
   });
 
   api.get('/exports/:id/bundle.zip', (req, res) => {
-    const { manifest, dir } = loadExport(req.params.id);
+    const { manifest, dir } = loadExport(req, req.params.id);
     const names = ['manifest.json', 'titles.txt', ...manifest.variants.map((v) => v.file)];
     const zip = createZip(names.map((name) => ({ name, data: fs.readFileSync(path.join(dir, name)) })));
     const slug = manifest.projectTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'createnova';
@@ -367,19 +362,35 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
     res.send(zip);
   });
 
-  api.use(researchRouter({ store, youtube, log }));
-  api.use(resultsRouter({ store, log }));
-  api.use(learningRouter({ store }));
-  api.use(analyticsRouter({ store, log }));
+  api.use(researchRouter({ store, youtube, log, own }));
+  api.use(resultsRouter({ store, log, own }));
+  api.use(learningRouter({ store, own }));
+  api.use(analyticsRouter({ store, log, own }));
 
   api.use((req, res) => res.status(404).json({ error: { code: 'not_found', message: 'No such endpoint' } }));
   app.use('/api', api);
+  app.locals.apiRouter = api; // for the route-sweep access test
 
   // No build step means no hashed filenames, so make browsers revalidate (cheap 304s via ETag)
   // instead of running yesterday's code against today's API.
   const revalidate = { setHeaders: (res) => res.set('Cache-Control', 'no-cache') };
   app.use('/shared', express.static(path.join(root, 'shared'), revalidate));
-  app.use('/assets', express.static(assetsDir, { fallthrough: false, immutable: true, maxAge: '1y' })); // names are UUIDs
+  // Uploads and generated backgrounds. Names are UUIDs; with accounts on, a file is also served only to its owner.
+  const assetFiles = express.static(assetsDir, { fallthrough: false, immutable: true, maxAge: '1y' });
+  const ownedAssetFiles = express.static(assetsDir, { fallthrough: false, cacheControl: false });
+  const assetGuard = guard({ store, config });
+  app.use('/assets', (req, res, next) => {
+    if (!config.auth) return assetFiles(req, res, next);
+    assetGuard(req, res, (err) => {
+      if (err) return next(err);
+      const file = req.path.slice(1);
+      if (!req.user || !/^[0-9a-f-]{36}\.(png|jpe?g|webp)$/i.test(file) || !store.ownsAssetFile(req.user.id, file)) {
+        return res.status(404).json({ error: { code: 'not_found', message: 'Not found' } });
+      }
+      res.set('Cache-Control', 'private, max-age=31536000, immutable');
+      ownedAssetFiles(req, res, next);
+    });
+  });
   app.use(express.static(path.join(root, 'web'), revalidate));
 
   // eslint-disable-next-line no-unused-vars

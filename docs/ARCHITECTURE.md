@@ -25,6 +25,10 @@ One Node process serves the API and the static workspace. Two runtime dependenci
 | `lessons` | the lessons log | Text, date, what it favours, and the test it came from (kept if the test is deleted) |
 | `project_lessons` | which lessons a brief draws on | Up to five |
 | `video_stats` | dated performance snapshots | From a Studio CSV or typed in. One per project, day and period |
+| `users` | accounts, plus the built-in local user | scrypt hash, pilot consent. With accounts off, everything belongs to the local user |
+| `sessions` | signed-in sessions | The id is the SHA-256 of the cookie value, so a database leak doesn't leak sessions. 14-day sliding expiry |
+
+`projects`, `reference_videos` and `lessons` have an `owner_id`. Everything else is owned through its project. `reference_videos` is unique per owner and video, so two creators can save the same video.
 
 `projects.brand` holds the brand kit as JSON (colours, text style, face asset). `projects.planned_for` is the planned publish date (YYYY-MM-DD), and `projects.published_video_id` the video the project became (unique).
 
@@ -143,12 +147,30 @@ Evidence is ranked by IDF-weighted term overlap.
 | Browser | `scripts/e2e.mjs` over raw CDP | The UI works end to end with no console errors, including file uploads, canvas drag, a test result and its lesson applied to the next brief, a CSV import, and a reference followed from the board to generated options and back |
 | Eval | `eval/run.js` on labelled sets | The checker's precision and recall per rule, and the groundedness of generated options, are no worse than the baseline |
 | Container | CI `docker` job | The image builds, starts as non-root, and passes its health check |
+| Isolation | `test/auth.test.js` | Every API route, called as a second account with the first account's ids, answers 404 and leaks no text |
+| Accessibility | `scripts/e2e.mjs` | Every photographed screen: accessible names, alt text, headings, AA contrast, visible keyboard focus |
+| Operations | `test/backup.test.js`, `npm run bench` | A backup taken while the server runs restores to an identical app; latency percentiles under load |
 
-## Security posture (single-user, local)
+## Security posture
 
 - Content-Security-Policy with no inline scripts or styles. The UI builds DOM nodes instead of HTML strings, and user text is only ever inserted as text.
 - Request size limits (1 MB, or 12 MB for exports), a transcript length limit, UUID-validated ids, and file downloads restricted to names listed in the manifest.
 - Generation is rate-limited per hour. YouTube lookups are capped by a daily unit budget. CSV imports are capped at 2 MB and parsed as text, never evaluated.
 - The CSP allows images from `i.ytimg.com` only, for reference thumbnails. The YouTube key never leaves the server.
-- Logs carry metadata only, never transcripts, images or keys.
-- **Not yet:** authentication or access control. Required before any shared deployment (Phase 5).
+- Logs carry metadata only, never transcripts, images, keys, passwords or session ids.
+
+**Both modes:**
+- **Cross-site requests.** Every write needs an `X-CreateNova: 1` header. A page on another site can't add a custom header without a CORS preflight, which the server never approves.
+
+**Local mode (default):**
+- **The local user.** Every request acts as the built-in local user.
+- **DNS rebinding.** The API refuses any `Host` other than localhost or `ALLOWED_HOSTS`, so a page whose domain resolves to 127.0.0.1 can't read data.
+
+**Accounts mode (`AUTH=on`):**
+- **Startup.** The server won't start with invite sign-up and a short invite code.
+- **Passwords.** scrypt, N=2^15, with a salt per password. The invite code is compared as equal-length digests.
+- **Sign-in.** Wrong password and unknown email get the same message and a comparable delay. Attempts are rate-limited per IP.
+- **Sessions.** The cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` with HSTS in production. Sessions rotate on sign-in and end on the server at sign-out. A password change ends every other session.
+- **Ownership.** Every route loads ids through `server/access.js`, so another account's row is indistinguishable from a missing one. Children are checked through their project, and cross-links (my project + your reference) are refused.
+- **Files.** Uploaded and generated images are served only to their owner, with `Cache-Control: private`.
+- **Deleting an account.** It needs the password again, and removes the account's rows and files.

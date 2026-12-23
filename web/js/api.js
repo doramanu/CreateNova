@@ -7,25 +7,52 @@ export class ApiError extends Error {
   }
 }
 
-async function request(method, url, body) {
+// Every request carries this header. The server refuses writes without it, and a page on another site
+// cannot add a custom header without a CORS preflight that the server never approves.
+const APP = { 'X-CreateNova': '1' };
+
+// A 401 means the session ended (signed out elsewhere, expired, password changed). Outside the account
+// routes themselves, app.js listens for this and shows the sign-in screen.
+function signedOut(url, status) {
+  if (status === 401 && !url.startsWith('/auth/')) window.dispatchEvent(new CustomEvent('createnova:signedout'));
+}
+
+async function send(url, init, fallback) {
   let res;
   try {
-    res = await fetch(`/api${url}`, {
-      method,
-      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-      body: body !== undefined ? JSON.stringify(body) : undefined
-    });
+    res = await fetch(`/api${url}`, { ...init, headers: { ...APP, ...init.headers } });
   } catch {
     throw new ApiError(0, { error: { message: 'Cannot reach the CreateNova server. Is it running?' } });
   }
   if (res.status === 204) return null;
   const json = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(res.status, json);
+  if (!res.ok) {
+    signedOut(url, res.status);
+    throw new ApiError(res.status, json?.error || !fallback ? json : { error: { message: fallback(res.status) } });
+  }
   return json;
+}
+
+function request(method, url, body) {
+  return send(url, {
+    method,
+    headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
+    body: body !== undefined ? JSON.stringify(body) : undefined
+  });
 }
 
 export const api = {
   health: () => request('GET', '/health'),
+
+  // accounts (only when the server runs with AUTH=on)
+  me: () => request('GET', '/auth/me'),
+  signUp: (body) => request('POST', '/auth/signup', body),
+  signIn: (body) => request('POST', '/auth/login', body),
+  signOut: () => request('POST', '/auth/logout'),
+  changePassword: (current, next) => request('POST', '/auth/password', { current, next }),
+  deleteAccount: (password) => request('DELETE', '/auth/account', { password }),
+  setPilotOptIn: (optIn) => request('POST', '/auth/pilot', { optIn }),
+
   projects: () => request('GET', '/projects'),
   createProject: (fields) => request('POST', '/projects', fields),
   createDemo: () => request('POST', '/demo'),
@@ -75,33 +102,18 @@ export const api = {
   setPublishedVideo: (projectId, video) => request('PUT', `/projects/${projectId}/published-video`, { video }),
   addStat: (projectId, body) => request('POST', `/projects/${projectId}/stats`, body),
   deleteStat: (id) => request('DELETE', `/stats/${id}`),
-  async importStudioCsv(file, { period, capturedOn } = {}) {
+  importStudioCsv(file, { period, capturedOn } = {}) {
     const q = new URLSearchParams({ period: period || '', ...(capturedOn ? { capturedOn } : {}) });
-    let res;
-    try {
-      res = await fetch(`/api/analytics/import?${q}`, { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: file });
-    } catch {
-      throw new ApiError(0, { error: { message: 'Cannot reach the CreateNova server.' } });
-    }
-    const json = await res.json().catch(() => null);
-    if (!res.ok) throw new ApiError(res.status, json?.error ? json : { error: { message: res.status === 413 ? 'That file is larger than 2 MB. Export only the Content table.' : `Import failed (${res.status})` } });
-    return json;
+    return send(`/analytics/import?${q}`, { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: file },
+      (status) => (status === 413 ? 'That file is larger than 2 MB. Export only the Content table.' : `Import failed (${status})`));
   },
 
   /** Uploads raw bytes; the server identifies the image from its content. */
-  async uploadAsset(projectId, file) {
-    let res;
-    try {
-      res = await fetch(`/api/projects/${projectId}/assets`, {
-        method: 'POST',
-        headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-Filename': file.name.replace(/[^\w .()-]/g, '') },
-        body: file
-      });
-    } catch {
-      throw new ApiError(0, { error: { message: 'Cannot reach the CreateNova server.' } });
-    }
-    const json = await res.json().catch(() => null);
-    if (!res.ok) throw new ApiError(res.status, json?.error ? json : { error: { message: res.status === 413 ? 'That image is larger than 8 MB.' : `Upload failed (${res.status})` } });
-    return json;
+  uploadAsset(projectId, file) {
+    return send(`/projects/${projectId}/assets`, {
+      method: 'POST',
+      headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-Filename': file.name.replace(/[^\w .()-]/g, '') },
+      body: file
+    }, (status) => (status === 413 ? 'That image is larger than 8 MB.' : `Upload failed (${status})`));
   }
 };

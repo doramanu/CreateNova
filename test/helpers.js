@@ -34,27 +34,40 @@ export const pngDataUrl = (w = 1280, h = 720) => `data:image/png;base64,${makePn
 export const silentLog = { info() {}, warn() {}, error() {} };
 
 /** Boots a real HTTP server on a random port against a temp data dir. */
-export async function startTestServer({ dataDir, providers, seedDemo = false } = {}) {
+/** The header every state-changing request from the app carries (the server's CSRF guard). */
+export const APP = { 'X-CreateNova': '1' };
+
+export async function startTestServer({ dataDir, providers, seedDemo = false, env = {} } = {}) {
   const dir = dataDir || fs.mkdtempSync(path.join(os.tmpdir(), 'createnova-test-'));
-  const config = { ...loadConfig({}), dataDir: dir, seedDemo, generateLimitPerHour: 1000 };
+  const config = { ...loadConfig(env), dataDir: dir, seedDemo, generateLimitPerHour: 1000 };
   const ctx = createServer(config, { log: silentLog, providers, runner: { retryDelayMs: 1 } });
   const server = await new Promise((resolve) => { const s = ctx.app.listen(0, '127.0.0.1', () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
 
-  async function call(method, url, body) {
-    const res = await fetch(base + url, {
-      method,
-      headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
-      body: body !== undefined ? JSON.stringify(body) : undefined
-    });
-    const text = await res.text();
-    let json = null;
-    try { json = JSON.parse(text); } catch { /* binary or empty */ }
-    return { status: res.status, body: json, headers: res.headers, raw: text };
+  /** A client with its own cookie jar, so tests can act as different signed-in people. */
+  function client() {
+    let cookie = '';
+    async function call(method, url, body, { headers = {} } = {}) {
+      const res = await fetch(base + url, {
+        method,
+        headers: { ...APP, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { Cookie: cookie } : {}), ...headers },
+        body: body !== undefined ? JSON.stringify(body) : undefined
+      });
+      for (const c of res.headers.getSetCookie()) {
+        const [pair] = c.split(';');
+        cookie = pair.endsWith('=') ? '' : pair;
+      }
+      const text = await res.text();
+      let json = null;
+      try { json = JSON.parse(text); } catch { /* binary or empty */ }
+      return { status: res.status, body: json, headers: res.headers, raw: text };
+    }
+    return { call, get cookie() { return cookie; } };
   }
+  const { call } = client();
 
   return {
-    ...ctx, dir, base, call,
+    ...ctx, dir, base, call, client,
     async close() {
       await Promise.all([...ctx.runner.running.values()]);
       await new Promise((r) => server.close(r));

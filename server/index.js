@@ -6,6 +6,7 @@ import { JobRunner } from './jobs.js';
 import { createApp } from './app.js';
 import { createLogger } from './lib/log.js';
 import { createDemoProject } from './demo.js';
+import { LOCAL_USER_ID } from './db.js';
 import { createFixtureTextProvider } from './providers/fixtureText.js';
 import { createOpenAITextProvider } from './providers/openaiText.js';
 import { createFixtureImageProvider, createPollinationsImageProvider } from './providers/images.js';
@@ -24,13 +25,29 @@ export function createProviders(config) {
 }
 
 /** Wires everything together. Tests call this with injected providers and a temp data dir. */
+/** Settings that would leave a shared deployment open are refused at startup, not discovered later. */
+export function checkConfig(config) {
+  const problems = [];
+  if (config.auth && config.signup === 'invite' && config.inviteCode.length < 12) problems.push('AUTH=on with SIGNUP=invite needs an INVITE_CODE of at least 12 characters');
+  if (!config.auth && !['127.0.0.1', 'localhost', '::1'].includes(config.host) && !config.allowedHosts.length && config.checkHost) {
+    problems.push(`HOST=${config.host} without AUTH=on: other machines would be refused anyway. Set AUTH=on for a shared deployment, or ALLOWED_HOSTS for a trusted network`);
+  }
+  return problems;
+}
+
 export function createServer(config, overrides = {}) {
   const log = overrides.log || createLogger();
+  const problems = checkConfig(config).filter((p) => config.auth || !p.startsWith('HOST='));
+  if (problems.length) throw new Error(`Configuration: ${problems.join('; ')}`);
+  for (const p of checkConfig(config).filter((x) => x.startsWith('HOST='))) log.warn(p);
   const db = openDb(path.join(config.dataDir, 'createnova.db'));
   const store = new Store(db);
   const interrupted = store.interruptStaleJobs();
   if (interrupted) log.warn('marked interrupted jobs', { count: interrupted });
-  if (config.seedDemo && store.listProjects().length === 0) createDemoProject(store);
+  // Accounts get their own demo project when they sign up; the local user gets one on first start.
+  if (config.seedDemo && !config.auth && store.listProjects(LOCAL_USER_ID).length === 0) createDemoProject(store, LOCAL_USER_ID);
+  const expired = store.deleteExpiredSessions();
+  if (expired) log.info('expired sessions removed', { count: expired });
 
   const providers = { ...createProviders(config), ...overrides.providers };
   const runner = new JobRunner({ store, textProvider: providers.text, imageProvider: providers.image, log, ...overrides.runner });

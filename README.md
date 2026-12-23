@@ -25,7 +25,7 @@ A sample project is created on first start. Open it from the sidebar to see a fl
 npm test             # 80 tests: checker, API flow, uploads, exports, research, test results, statistics, CSV import, eval maths
 npm run check        # tests + parse and import check of every browser module
 npm run e2e          # drives the whole app in headless Chrome/Edge over CDP; screenshots in e2e-artifacts/
-npm run eval         # checker accuracy on 90 labelled cases + groundedness of generated options
+npm run eval         # checker accuracy on 150 labelled cases + groundedness of generated options
 npm run dev          # restart on file changes
 ```
 
@@ -88,14 +88,14 @@ The checker is rule-based on purpose. It runs identically in the browser (live f
 
 ### How accurate it is
 
-Measured by [`npm run eval`](eval/README.md) on 90 hand-labelled cases across six transcripts (microphones, sourdough, Excel, Python, running, Wi-Fi). Two transcripts are held out and were never used to tune the rules:
+Measured by [`npm run eval`](eval/README.md) on 150 hand-labelled cases across ten transcripts in ten niches. Six transcripts are held out and were never used to tune the rules; four of those were added in v0.7 and committed with their labels before the checker first ran on them:
 
-| | Dev (62 cases) | Held out (28 cases) |
+| | Dev (62 cases) | Held out (88 cases) |
 |---|--:|--:|
-| All rules: precision / recall | 100% / 88% | 72% / 93% |
-| Blocks export when it should: precision / recall | 100% / 100% | 100% / 63% |
+| All rules: precision / recall | 100% / 88% | 74% / 80% |
+| Blocks export when it should: precision / recall | 100% / 100% | 87% / 52% |
 
-The held-out column is the honest estimate. Off-topic detection is the weak rule (29% recall): a word-overlap check can't tell a passing mention from the subject. [eval/README.md](eval/README.md) lists every miss.
+The held-out column is the honest estimate: about four in five problems caught, and half of the exports that should be blocked are. The main weakness is that numbers are matched by value and unit, not by what they measure, so "$4 a pound" can vouch for "a week for under $15". Off-topic detection is the other weak rule: word overlap can't tell a passing mention from the subject. One person wrote the cases, the labels and the checker, so these numbers share that person's blind spots. [eval/README.md](eval/README.md) lists every miss and what would fix it.
 
 ## Architecture
 
@@ -151,19 +151,31 @@ Every push and pull request runs [CI](.github/workflows/ci.yml):
 3. **Eval**: scores the checker and the offline generator against the labelled sets and fails if any per-rule precision or recall, or any groundedness rate, drops below [`eval/baseline.json`](eval/baseline.json). The report is shown in the job summary.
 4. **Docker**: builds the image, runs it, and checks `/api/health`.
 
+The browser end-to-end step also signs up, signs out and signs back in on a second server with accounts on, and audits every screen it photographs for accessibility (names, alt text, headings, WCAG AA contrast, visible keyboard focus). A test sweeps all 56 API routes as a second account to check that no route reaches another account's data.
+
 ## Status
 
-**Done:** Phase 1 (core flow), Phase 2 (design studio, CI, Docker, metrics, evaluation), Phase 3 (research board, YouTube metadata, reference lineage, calendar, keyword groups) and Phase 4 (test results, lessons, insights, Studio CSV import) of the [roadmap](docs/ROADMAP.md).
+**Done:** Phases 1–5 of the [roadmap](docs/ROADMAP.md):
+- **Phase 1:** the core flow.
+- **Phase 2:** the design studio, CI, Docker, metrics and the eval.
+- **Phase 3:** the research board, YouTube metadata, reference lineage, the calendar and keyword groups.
+- **Phase 4:** test results, lessons, insights and the Studio CSV import.
+- **Phase 5:** optional accounts with per-account data, verified backups, a load benchmark, an accessibility audit, 150 labelled eval cases and an opt-in pilot report.
 
-**Next:** Phase 5: accounts and access control, a public deployment, a creator pilot and a larger held-out checker set. A semantic off-topic check is the next checker improvement.
+**Next:** running the creator pilot ([PILOT.md](docs/PILOT.md)) and a public demo. On the checker side, numbers need to be tied to what they measure (the largest held-out miss), and off-topic detection needs a semantic check.
 
-Not built yet: accounts and multi-user access, and a direct YouTube Analytics connection ([designed](docs/ANALYTICS_OAUTH.md), waiting for accounts). CreateNova only reads public video metadata and the files you give it, and never writes to YouTube.
+Not built yet: a direct YouTube Analytics connection ([designed](docs/ANALYTICS_OAUTH.md)). CreateNova only reads public video metadata and the files you give it, and never writes to YouTube.
+
+Read more:
+- [WALKTHROUGH.md](docs/WALKTHROUGH.md): a 3-minute demo.
+- [CASE_STUDY.md](docs/CASE_STUDY.md): what broke while building it.
+- [OPERATIONS.md](docs/OPERATIONS.md): deployment, backups and performance.
 
 Known limits:
 
 - The checker understands counts, prices, durations, first-person claims and a set of strong words, not general meaning. A title can be misleading in ways it won't catch; the eval shows which.
 - The offline fixture provider fills templates from facts in the transcript. It is reliable for demos, but it is not a writer.
-- This is a single-user local app with no authentication. Don't expose it to the internet as is.
+- By default this is a single-user local app that only answers to localhost. To share one server, turn on accounts and put HTTPS in front ([OPERATIONS.md](docs/OPERATIONS.md)).
 
 ## Author
 
