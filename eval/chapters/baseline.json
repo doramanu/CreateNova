@@ -1,5 +1,5 @@
 {
-  "note": "Chapter drafter v0 (untuned), measured before any tuning on dev. Held out is measured once per change and never tuned on.",
+  "note": "v0 is the untuned drafter, measured before any tuning on dev. v1 was tuned on dev only, then measured once on held out. --check fails if a split drops below \"current\".",
   "tolerance": 15,
   "v0": {
     "dev": {
@@ -11,6 +11,30 @@
       "precision": 0.619,
       "recall": 0.65,
       "f1": 0.634
+    }
+  },
+  "v1": {
+    "dev": {
+      "precision": 0.75,
+      "recall": 0.789,
+      "f1": 0.769
+    },
+    "heldout": {
+      "precision": 0.684,
+      "recall": 0.65,
+      "f1": 0.667
+    }
+  },
+  "current": {
+    "dev": {
+      "precision": 0.75,
+      "recall": 0.789,
+      "f1": 0.769
+    },
+    "heldout": {
+      "precision": 0.684,
+      "recall": 0.65,
+      "f1": 0.667
     }
   }
 }

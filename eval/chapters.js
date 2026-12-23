@@ -9,7 +9,7 @@
 // every chapter list starts there. Reported per split: precision, recall and F1 over starts, and the mean
 // difference in chapter count.
 //
-//   npm run eval:chapters [-- --split dev|heldout] [--verbose]
+//   npm run eval:chapters [-- --split dev|heldout] [--verbose] [--check]
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -77,6 +77,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   console.log(`Chapter starts within ±${TOLERANCE}s of the creator's (0:00 excluded)\n`);
   for (const [name, s] of Object.entries(bySplit)) {
     console.log(`  ${name.padEnd(8)} ${s.sets} videos · precision ${pct(s.precision)} · recall ${pct(s.recall)} · F1 ${pct(s.f1)} · chapters vs creator ${s.meanCountDiff >= 0 ? '+' : ''}${s.meanCountDiff.toFixed(1)} per video`);
+  }
+  if (args.includes('--check')) {
+    const base = JSON.parse(fs.readFileSync(path.join(root, 'chapters', 'baseline.json'), 'utf8')).current;
+    const worse = Object.entries(bySplit).filter(([name, s]) => base[name] && s.f1 + 1e-3 < base[name].f1);
+    for (const [name, s] of worse) console.error(`  ${name} F1 ${pct(s.f1)} is below the baseline's ${pct(base[name].f1)}`);
+    if (worse.length) process.exitCode = 1;
+    else console.log('\n  No split is worse than eval/chapters/baseline.json.');
   }
   if (args.includes('--verbose')) {
     for (const r of rows) {
