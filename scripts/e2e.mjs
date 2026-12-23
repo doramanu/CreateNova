@@ -52,14 +52,11 @@ async function waitHttp(url, timeout = 15000) {
 }
 
 // ---------- boot ----------
-const appPort = await freePort();
-const cdpPort = await freePort();
-
 // A stand-in for Google, so the YouTube Analytics connection runs its real flow in the browser: the consent screen
 // sends straight back with a code, the token endpoint checks the PKCE verifier, and the APIs answer for a
 // fictional channel whose newest upload is the demo video the project gets linked to.
 const google = { challenge: null, revoked: 0 };
-const googlePort = await freePort();
+let googlePort = 0; // set once the stand-in is listening; it starts before the other ports are picked, so none can collide with it
 const HOUR = 3_600_000;
 const googleUploads = [['cnDemoOwn01', 30 * HOUR], ['cnE2eOld0001', 9 * 24 * HOUR], ['cnE2eOld0002', 16 * 24 * HOUR], ['cnE2eOld0003', 23 * 24 * HOUR]]
   .map(([videoId, age], i) => ({ videoId, title: `E2E upload ${i + 1}`, publishedAt: new Date(Date.now() - age).toISOString() }));
@@ -100,8 +97,11 @@ const googleServer = http.createServer((req, res) => {
     send(404, { error: { message: 'no route' } });
   });
 });
-await new Promise((r) => googleServer.listen(googlePort, '127.0.0.1', r));
+await new Promise((r) => googleServer.listen(0, '127.0.0.1', r));
+googlePort = googleServer.address().port;
 googleServer.unref();
+const appPort = await freePort();
+const cdpPort = await freePort();
 const g = `http://127.0.0.1:${googlePort}`;
 const googleEnv = { GOOGLE_CLIENT_ID: 'e2e-client', GOOGLE_CLIENT_SECRET: 'e2e-secret', GOOGLE_TOKEN_KEY: crypto.randomBytes(32).toString('base64'),
   GOOGLE_AUTH_URL: `${g}/auth`, GOOGLE_TOKEN_URL: `${g}/token`, GOOGLE_REVOKE_URL: `${g}/revoke`, GOOGLE_DATA_URL: `${g}/data`, GOOGLE_ANALYTICS_URL: `${g}/analytics` };
