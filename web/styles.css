@@ -5,7 +5,7 @@
   --sunken: #efede7;
   --ink: #1b1d22;
   --muted: #5b616e;
-  --faint: #8a8f99;
+  --faint: #666b77; /* 4.5:1 or better on every light background (the e2e audit checks) */
   --line: #e3e1da;
   --line-strong: #cfccc2;
   --accent: #c2410c;

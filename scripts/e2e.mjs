@@ -102,6 +102,96 @@ async function waitFor(expression, label, timeout = 10000) {
 async function shot(name) {
   const { data } = await send('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync(path.join(outDir, `${name}.png`), Buffer.from(data, 'base64'));
+  if (!name.startsWith('FAILED')) await audit(name);
+}
+
+// ---------- accessibility audit ----------
+// Runs in the page on every screen the scenario photographs. Checks what can be checked mechanically
+// and reliably: names for controls, alt text, labelled canvases, unique ids, one h1 and no skipped
+// heading levels, and WCAG AA text contrast against the actual composited background. It is not a
+// substitute for testing with a screen reader, and the docs say so.
+const AUDIT = `(() => {
+  const issues = [];
+  const visible = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[aria-hidden="true"], [hidden], dialog:not([open])');
+  const describe = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\\s+/).slice(0, 2).join('.') : '') + ' "' + (el.textContent || el.value || '').trim().slice(0, 30) + '"';
+  const byIds = (ids) => (ids || '').split(/\\s+/).map((id) => document.getElementById(id)?.textContent.trim() || '').join(' ').trim();
+  const name = (el) => (el.getAttribute('aria-label') || '').trim() || byIds(el.getAttribute('aria-labelledby'))
+    || (el.labels && [...el.labels].map((l) => l.textContent.trim()).join(' ').trim()) || (el.getAttribute('title') || '').trim()
+    || (['BUTTON', 'A', 'SUMMARY', 'OPTION'].includes(el.tagName) ? (el.textContent.trim() || [...el.querySelectorAll('img[alt]')].map((i) => i.alt).join(' ').trim()) : '');
+
+  for (const el of document.querySelectorAll('input:not([type=hidden]), select, textarea, button, a[href], [role=button], [role=tab], [role=switch], summary')) {
+    if (visible(el) && !name(el)) issues.push('no accessible name: ' + describe(el));
+  }
+  for (const img of document.querySelectorAll('img')) if (visible(img) && !img.hasAttribute('alt')) issues.push('img without alt: ' + img.src.slice(-40));
+  for (const c of document.querySelectorAll('canvas')) if (visible(c) && !name(c) && c.getAttribute('aria-hidden') !== 'true') issues.push('canvas without a label: ' + describe(c));
+  const ids = {};
+  for (const el of document.querySelectorAll('[id]')) ids[el.id] = (ids[el.id] || 0) + 1;
+  for (const [id, n] of Object.entries(ids)) if (n > 1) issues.push('duplicate id #' + id + ' x' + n);
+
+  const heads = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(visible);
+  const h1s = heads.filter((x) => x.tagName === 'H1').length;
+  if (h1s !== 1) issues.push(h1s + ' visible h1 elements (want exactly 1)');
+  let last = 0;
+  for (const hd of heads) {
+    const lvl = Number(hd.tagName[1]);
+    if (last && lvl > last + 1) issues.push('heading skips a level: h' + last + ' -> ' + describe(hd));
+    last = lvl;
+  }
+
+  const rgba = (s) => { const m = s.match(/rgba?\\(([^)]+)\\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p[3] ?? 1]; };
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const over = (top, under) => { const a = top[3]; return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)).concat(1); };
+  const background = (el) => {
+    const layers = [];
+    for (let n = el; n; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.backgroundImage !== 'none') return null; // gradient or image: can't judge reliably
+      const c = rgba(cs.backgroundColor);
+      if (c && c[3] > 0) { layers.push(c); if (c[3] === 1) break; }
+    }
+    return layers.reduceRight((acc, c) => over(c, acc), [255, 255, 255, 1]);
+  };
+  const seen = new Set();
+  for (const el of document.querySelectorAll('body *')) {
+    if (!visible(el) || el.closest('canvas, svg, option')) continue;
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    if (el.disabled || el.closest('[disabled], [aria-disabled="true"]')) continue; // WCAG exempts inactive controls
+    const cs = getComputedStyle(el);
+    if (Number(cs.opacity) < 1) continue;
+    const bg = background(el);
+    const fg = rgba(cs.color);
+    if (!bg || !fg) continue;
+    const L1 = lum(over(fg, bg)), L2 = lum(bg);
+    const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+    const size = parseFloat(cs.fontSize), bold = Number(cs.fontWeight) >= 700;
+    const need = size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
+    if (ratio < need) {
+      const key = cs.color + '|' + bg.join(',') + '|' + need;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      issues.push('contrast ' + ratio.toFixed(2) + ' < ' + need + ': ' + describe(el) + ' (' + cs.color + ' on rgb(' + bg.slice(0, 3).map(Math.round).join(',') + '))');
+    }
+  }
+  return issues;
+})()`;
+const a11y = [];
+async function audit(screen) {
+  for (const issue of await ev(AUDIT)) a11y.push(`${screen}: ${issue}`);
+}
+async function tabThrough(screen, presses = 25) {
+  const seen = [];
+  for (let i = 0; i < presses; i++) {
+    for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    const f = await ev(`(() => { const el = document.activeElement; if (!el || el === document.body) return null;
+      const cs = getComputedStyle(el); const r = el.getBoundingClientRect();
+      return { what: el.tagName.toLowerCase() + ' "' + (el.getAttribute('aria-label') || el.textContent || el.value || '').trim().slice(0, 30) + '"',
+        ring: (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || cs.boxShadow !== 'none', onScreen: r.width > 0 && r.height > 0 }; })()`);
+    if (!f) continue;
+    seen.push(f.what);
+    if (!f.ring) a11y.push(`${screen}: focus not visible on ${f.what}`);
+    if (!f.onScreen) a11y.push(`${screen}: focus went to something invisible: ${f.what}`);
+  }
+  return seen;
 }
 const click = (selector, text) => ev(`(() => { const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find(e => ${text ? `e.textContent.includes(${JSON.stringify(text)})` : 'true'}); if (!el) throw new Error('not found: ' + ${JSON.stringify(`${selector} ${text || ''}`)}); el.click(); return true; })()`);
 const projectJson = () => ev(`(async () => (await (await fetch('/api/projects/' + location.hash.split('/')[2])).json()))()`);
@@ -124,7 +214,9 @@ try {
   await send('Page.navigate', { url: appUrl });
   await waitFor(`document.querySelector('.hero') && document.getElementById('mode-badge').textContent.includes('Demo mode')`, 'home');
   await shot('01-home');
-  ok('home renders in demo mode');
+  const homeTabs = await tabThrough('01-home', 12);
+  ok(`home renders in demo mode; keyboard reaches ${homeTabs.length} controls, each with a visible focus ring`);
+  await ev(`document.activeElement?.blur()`);
 
   await waitFor(`document.querySelectorAll('#project-list a').length >= 1`, 'seeded project');
   await ev(`document.querySelector('#project-list a').click()`);
@@ -448,6 +540,12 @@ try {
 
 // The account scenario provokes 401s and 403s on purpose (wrong password, bad invite, API after sign-out);
 // Chrome logs each as "Failed to load resource". Only those, from that server, are expected.
+if (a11y.length) {
+  console.error(`\n✖ accessibility (${a11y.length}):\n  ${[...new Set(a11y)].join('\n  ')}`);
+  process.exitCode = 1;
+} else if (!process.exitCode) {
+  console.log('\n✔ accessibility audit clean on every screen photographed');
+}
 const real = problems.filter((p) => !/suggestqueries|wikipedia/.test(p) && !(authUrl && p.includes(authUrl) && /status of 40[13]/.test(p)));
 if (real.length) {
   console.error(`\n✖ browser problems:\n${real.join('\n')}`);
