@@ -45,13 +45,16 @@ Phase 2 was widened from "design studio" to three parts. A creator tool is only 
 
 **Exit gate (met):** a creator uploads their face, applies the brand, edits an option with an image layer and a photo background, reloads, and exports. This is verified end to end in CI.
 
-### 2C. Evaluation (next, about 1–2 weeks)
+### 2C. Evaluation (done)
 
-- A labelled set of title/transcript pairs: supported, overstated, unsupported and borderline, across several niches.
-- `npm run eval`: precision and recall per rule, a confusion table, and every miss listed. Run in CI so a checker change can't silently get worse.
-- A groundedness eval for generation: the share of generated titles with zero unsupported promises, per provider.
+- 90 hand-labelled title and thumbnail cases over six transcripts in six niches, written against a [labelling guide](../eval/README.md) before the checker was run. Four transcripts are for development and two are held out.
+- `npm run eval`: a confusion table and precision, recall and F1 per rule, the export-blocking decision, rewrite accuracy, and every miss with what the checker said. CI fails if any gated number drops below `eval/baseline.json`; changing the labels requires an explicit baseline update.
+- A groundedness eval for generation: validity, blocking-free and warning-free rates, title coverage, evidence agreement and angle distinctness, per provider (`--provider openai` for the model).
+- Eval-driven fixes: eight checker rules from dev misses, and five generator template bugs the groundedness eval exposed.
 
-**Exit gate:** a published accuracy figure for the checker, including what it misses.
+**Exit gate (met):** the published accuracy figures are dev 94% F1 and held out 81% F1. Export-blocking recall on held-out cases is 63% at 100% precision. Off-topic recall is 29% and is the known gap. Full numbers and misses are in [eval/README.md](../eval/README.md).
+
+**Follow-ups:** a semantic off-topic judge (embeddings or a model) scored on the same sets; verb synonyms for experience claims ("tested" and "tried"); more held-out transcripts, ideally real ones from pilot creators.
 
 ### Deferred from the original Phase 2
 

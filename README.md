@@ -22,9 +22,10 @@ npm start            # http://127.0.0.1:3000
 A sample project is created on first start. Open it from the sidebar to see a flagged option straight away.
 
 ```bash
-npm test             # 34 tests: checker, API flow, failures, uploads, brand kit, exports, restart recovery
+npm test             # 50 tests: checker, API flow, failures, uploads, brand kit, exports, eval maths
 npm run check        # tests + parse and import check of every browser module
 npm run e2e          # drives the whole app in headless Chrome/Edge over CDP; screenshots in e2e-artifacts/
+npm run eval         # checker accuracy on 90 labelled cases + groundedness of generated options
 npm run dev          # restart on file changes
 ```
 
@@ -68,11 +69,23 @@ To rehearse failure handling, start with `FIXTURE_FAIL_SLOTS=1 npm start`. Optio
 | Overstated quantity | "10 mics" when the video counts 3 (from "three microphones", "the third mic") | Unsupported, with a rewrite |
 | Quantity of something never mentioned | "5 webcams" in a microphone video | Unsupported |
 | Price outside what the video says | "Under $20" when the mics cost $25–$45 | Unsupported |
-| Unverifiable duration or first-person claim | "in 2 days", "I built…" | Check this |
-| Absolute claims | "best", "ultimate", "never" (noted with evidence if the video says it too) | Check this |
+| Duration the video contradicts | "in 2 hours" when the video says "it takes about two days" | Unsupported |
+| Unverifiable duration, rate or first-person claim | "in 30 seconds", "10 minutes a day", "I built…" when nothing in the video says so | Check this |
+| Absolute claims | "best", "ultimate", "never"; "Perfect" when the video says "it's not perfect"; "every analyst" when the video says "every day" | Check this |
 | Packaging | Near-duplicate options, text too small at phone size, low contrast, thumbnail repeating the title, truncation | Check this / note |
 
 The checker is rule-based on purpose. It runs identically in the browser (live feedback) and on the server (the export gate), every flag can be traced to a rule and a passage, and it is cheap to test. Generation can be swapped between providers, but the checks stay the same.
+
+### How accurate it is
+
+Measured by [`npm run eval`](eval/README.md) on 90 hand-labelled cases across six transcripts (microphones, sourdough, Excel, Python, running, Wi-Fi). Two transcripts are held out and were never used to tune the rules:
+
+| | Dev (62 cases) | Held out (28 cases) |
+|---|--:|--:|
+| All rules: precision / recall | 100% / 88% | 72% / 93% |
+| Blocks export when it should: precision / recall | 100% / 100% | 100% / 63% |
+
+The held-out column is the honest estimate. Off-topic detection is the weak rule (29% recall): a word-overlap check can't tell a passing mention from the subject. [eval/README.md](eval/README.md) lists every miss.
 
 ## Architecture
 
@@ -99,6 +112,8 @@ shared/          Code that runs in both browser and server: transcript parsing, 
 web/             The workspace UI (no build step) and the canvas thumbnail editor
 fixtures/        Sample transcript and seeded options for keyless demos
 test/            node:test suites, including real HTTP round trips
+eval/            Labelled sets, scoring, baseline and results for the checker and generation
+scripts/         Browser end-to-end run and client module check
 docs/            Roadmap and design notes
 ```
 
@@ -109,7 +124,7 @@ Key decisions are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). In short:
 - **The thumbnail is a layer document, not a picture.** It stays editable, and the browser renders it with the same code for previews and the export.
 - **Nothing from a client or a model is trusted.** Model output is schema-validated, layer documents are validated, export images are checked from their bytes, and the checks are re-run on the server.
 - **Privacy by default.** Logs carry metadata only, never transcripts or images. API keys stay server-side.
-- **Measured, not guessed.** `GET /api/metrics` reports p50/p95 generation latency, failure rate and retry rate from real jobs.
+- **Measured, not guessed.** `GET /api/metrics` reports p50/p95 generation latency, failure rate and retry rate from real jobs, and `npm run eval` reports checker accuracy against labelled cases, with a held-out split.
 
 ## Quality gates
 
@@ -117,19 +132,20 @@ Every push and pull request runs [CI](.github/workflows/ci.yml):
 
 1. **Tests** on Node 22 and 24: unit tests for the checker and parsers, plus API tests over real HTTP (failure injection, concurrency, upload validation, export validation, restart recovery).
 2. **Browser end-to-end**: [`scripts/e2e.mjs`](scripts/e2e.mjs) starts the app and headless Chrome, then walks the full flow, including uploads through the file picker, canvas drag and undo, brand kit, export, and ZIP validation. It fails on any console error and uploads screenshots as an artifact. It speaks the DevTools Protocol directly, with no Puppeteer or Playwright.
-3. **Docker**: builds the image, runs it, and checks `/api/health`.
+3. **Eval**: scores the checker and the offline generator against the labelled sets and fails if any per-rule precision or recall, or any groundedness rate, drops below [`eval/baseline.json`](eval/baseline.json). The report is shown in the job summary.
+4. **Docker**: builds the image, runs it, and checks `/api/health`.
 
 ## Status
 
-**Done:** Phase 1 (core flow) and Phase 2A/2B (design studio, CI, Docker, metrics) of the [roadmap](docs/ROADMAP.md).
+**Done:** Phase 1 (core flow) and Phase 2 (design studio, CI, Docker, metrics, evaluation) of the [roadmap](docs/ROADMAP.md).
 
-**Next:** Phase 2C, a labelled evaluation set that measures how many unsupported promises the checker catches and how many valid claims it wrongly flags. Then accounts, deployment and YouTube data.
+**Next:** Phase 3: accounts, a public deployment and a YouTube research board. A semantic off-topic check is the next checker improvement.
 
 Not built yet: research board, content calendar, recording A/B test results, accounts and multi-user access. CreateNova never writes to YouTube.
 
 Known limits:
 
-- The checker is deliberately conservative. It understands counts, prices, durations and a set of strong words, not general meaning. A title can be misleading in ways it won't catch.
+- The checker understands counts, prices, durations, first-person claims and a set of strong words, not general meaning. A title can be misleading in ways it won't catch; the eval shows which.
 - The offline fixture provider fills templates from facts in the transcript. It is reliable for demos, but it is not a writer.
 - This is a single-user local app with no authentication. Don't expose it to the internet as is.
 

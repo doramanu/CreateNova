@@ -3,22 +3,43 @@
 // and repeatable. It is a stand-in for a model, not a replacement for one.
 
 import { tokenize, stem, parseNumber, isContentToken, looksPlural, titleCase, STOPWORDS } from '../../shared/text.js';
-import { indexTranscript, rankEvidence } from '../../shared/claims.js';
+import { indexTranscript, rankEvidence, quantitiesFor } from '../../shared/claims.js';
 import { ProviderError } from '../lib/errors.js';
 
-function topBigram(segments) {
-  const counts = new Map();
+// Words that make poor topics on their own: verbs and fillers a transcript uses for everything.
+const WEAK_TOPIC = new Set(['make', 'made', 'want', 'need', 'take', 'takes', 'use', 'try', 'know', 'show', 'today', 'video',
+  'thing', 'anything', 'something', 'everything', 'probably', 'still', 'start', 'pick', 'grab', 'leave', 'let', 'put',
+  'change', 'changes', 'fix', 'fixes', 'help', 'works', 'work']);
+
+const topicWord = (t) => isContentToken(t) && !WEAK_TOPIC.has(t) && !NOT_A_THING.has(stem(t)) && t.length > 2;
+
+/** The video's subject when the brief leaves the topic empty: its most repeated two-word phrase, else word. */
+function inferTopic(segments) {
+  const pairs = new Map();
+  const words = new Map();
   for (const s of segments) {
-    const toks = tokenize(s.text);
-    for (let i = 0; i < toks.length - 1; i++) {
-      if (isContentToken(toks[i]) && isContentToken(toks[i + 1])) {
-        const key = `${toks[i]} ${toks[i + 1]}`;
-        counts.set(key, (counts.get(key) || 0) + 1);
-      }
+    // Phrases never span a clause: "spend anything, try these" is not a topic.
+    for (const clause of s.text.split(/[.,;:!?()]+/)) {
+      const toks = tokenize(clause);
+      toks.forEach((t, i) => {
+        if (!topicWord(t)) return;
+        words.set(stem(t), { word: t, n: (words.get(stem(t))?.n || 0) + 1 });
+        if (i + 1 < toks.length && topicWord(toks[i + 1])) {
+          const key = `${t} ${toks[i + 1]}`;
+          pairs.set(key, (pairs.get(key) || 0) + 1);
+        }
+      });
     }
   }
-  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] || 'your video';
+  const best = (m, score) => [...m.entries()].sort((a, b) => score(b[1]) - score(a[1]) || a[0].localeCompare(b[0]))[0];
+  const pair = best(pairs, (n) => n);
+  if (pair && pair[1] >= 2) return pair[0];
+  return best(words, (w) => w.n)?.[1].word || 'your video';
 }
+
+// Numbers a creator measures with rather than counts ("20 minutes", "100 grams", "four sets of").
+const NOT_A_THING = new Set(['second', 'minute', 'hour', 'day', 'week', 'month', 'year', 'time', 'gram', 'pound', 'degree',
+  'percent', 'dollar', 'set', 'round', 'step', 'way', 'kind', 'type']);
 
 export function analyzeTranscript(segments, project) {
   const text = segments.map((s) => s.text).join(' ');
@@ -39,14 +60,19 @@ export function analyzeTranscript(segments, project) {
     }
   });
   const nounFreq = (st) => tokenize(text).filter((t) => stem(t) === st).length;
-  const fact = facts.filter((f) => nounFreq(f.nounStem) >= 2).sort((a, b) => b.n - a.n)[0] || null;
+  const fact = facts.filter((f) => !NOT_A_THING.has(f.nounStem) && nounFreq(f.nounStem) >= 2).sort((a, b) => b.n - a.n)[0] || null;
+  // A "which one?" comparison only fits when the video walks through the items one by one ("the first mic").
+  const enumerated = fact ? quantitiesFor(indexTranscript(segments), fact.nounStem).some((q) => q.kind === 'ordinal') : false;
 
+  // Only claim "I tested" when the creator says so in the first person.
+  const did = (re) => new RegExp(`\\b(?:i|i'm|i've|we|we're|we've)\\s+(?:\\w+\\s+)?${re.source}`).test(lower);
   return {
-    topic: titleCase(project.topic?.trim() || topBigram(segments)),
+    topic: titleCase(project.topic?.trim() || inferTopic(segments)),
     priceCeiling: prices.length ? Math.ceil(Math.max(...prices) / 10) * 10 : null,
     fact,
+    enumerated,
     hasMistake: /\b(mistake|mistakes|wrong|avoid)\b/.test(lower),
-    verb: /\btest(ed|ing)?\b/.test(lower) ? 'Tested' : /\bcompar(e|ed|ing)\b/.test(lower) ? 'Compared' : /\b(tried|try)\b/.test(lower) ? 'Tried' : null
+    verb: did(/test(ed|ing)\b/) ? 'Tested' : did(/compar(ed|ing)\b/) ? 'Compared' : did(/(tried|trying)\b/) ? 'Tried' : null
   };
 }
 
@@ -59,12 +85,12 @@ const TEMPLATES = {
       rationale: 'Frames the video as one achievable change, which suits viewers who feel overwhelmed.' })
   ],
   problem: [
-    (a) => ({ title: a.hasMistake ? `The ${a.topic} Mistake Most Beginners Make` : `What's Really Holding Back Your ${a.topic}`,
+    (a) => ({ title: a.hasMistake ? `The ${a.topic} Mistake Most Beginners Make` : `Fix This First: Your ${a.topic} Checklist`,
       thumbnailText: a.hasMistake ? 'STOP DOING THIS' : 'FIX THIS FIRST',
       rationale: 'Opens with the pain point the video actually fixes, which pulls in viewers who have the problem now.' }),
-    (a) => ({ title: a.hasMistake ? `Stop Making This ${a.topic} Mistake` : `The Real Reason Your ${a.topic} Isn't Better`,
-      thumbnailText: 'NOT YOUR FAULT',
-      rationale: 'Takes the blame off the viewer, which is a softer way into the same problem.' })
+    (a) => ({ title: a.hasMistake ? `Stop Making This ${a.topic} Mistake` : `Why Your ${a.topic} Could Be Better`,
+      thumbnailText: 'EASY FIX',
+      rationale: 'Frames the problem as easy to fix, which is a softer way into the same pain point.' })
   ],
   proof: [
     (a) => (a.fact && a.verb
@@ -73,11 +99,11 @@ const TEMPLATES = {
         rationale: 'Leads with what you actually did on camera, which is a concrete, checkable promise.' }
       : { title: `My Step-by-Step ${a.topic} Setup`, thumbnailText: 'MY SETUP',
         rationale: 'Shows the process itself, which works when the video is a walkthrough.' }),
-    (a) => (a.fact
-      ? { title: `${a.fact.n} ${titleCase(a.fact.phrase)}, One Room: Which Is Worth It?`, thumbnailText: 'WHICH ONE?',
+    (a) => (a.fact && a.enumerated
+      ? { title: `${a.fact.n} ${titleCase(a.fact.phrase)}: Which One Is Worth It?`, thumbnailText: 'WHICH ONE?',
         rationale: 'Turns the comparison into a question the viewer wants answered.' }
-      : { title: `What I Changed in My ${a.topic} Setup`, thumbnailText: 'WHAT CHANGED',
-        rationale: 'A personal before-and-after, grounded in what the video shows.' })
+      : { title: `${a.topic}: My Step-by-Step Guide`, thumbnailText: 'STEP BY STEP',
+        rationale: 'Promises the walkthrough itself, which is exactly what the video delivers.' })
   ]
 };
 

@@ -52,13 +52,17 @@ Text and image providers share one small interface (`generate()` and `background
 `shared/claims.js` indexes the transcript once (tokens and stems per passage, plus a copy with prices stripped so "$39 mic" is not read as 39 mics), then runs ordered rules over the copy:
 
 1. Prices are compared with the amounts in the transcript, treating "under" as a ceiling.
-2. Durations are compared with the transcript and the video's length.
-3. Quantities ("10 microphones") are matched against counts and ordinals near the same noun ("three microphones", "the third mic"). An overstated number gets a rewrite that swaps exactly that word.
-4. First-person claims ("I tested") require the matching verb somewhere in the transcript.
-5. Absolute words are warnings, or notes with evidence if the creator says them too.
-6. Coverage measures how many of the title's key words appear in the video.
+2. Durations ("in 2 hours", "5-minute", "10 minutes a day") must be said in the transcript. A shorter time than the transcript states for the same subject ("it takes about two days") is an error. Rates must match as rates.
+3. Quantities ("10 microphones") are matched against counts and ordinals near the same noun ("three microphones", "the third mic", "four sets of stretch and folds"). Numbers on units ("5 MIN", "250°C") are checked as measurements, and a singular "one" is not a count. An overstated number gets a rewrite that swaps exactly that word.
+4. First-person claims ("I tested") need a first-person statement with the matching verb, not just the verb ("built into VS Code" doesn't count).
+5. Absolute words are warnings, or notes with evidence if the creator says them too. A negated use ("not perfect") contradicts the claim, and "every" must quantify over the same thing.
+6. Coverage measures how many of the title's subject words appear in the video. Packaging and evaluative words ("guide", "winner") are left out.
 
-Evidence is ranked by IDF-weighted term overlap. The rules favour precision: a flag should be worth reading. The Phase 5 evaluation set will measure how many unsupported promises the checker catches and how many valid claims it wrongly flags.
+Evidence is ranked by IDF-weighted term overlap.
+
+## Evaluation
+
+`eval/` holds labelled sets (one JSON file per transcript, tagged `dev` or `heldout`), a scoring library and a CLI. The checker is scored per rule family. Only warnings and errors count as detections. The export-blocking decision is scored separately, because that is the one with consequences. Generation is scored by running a provider over every set and putting each option through the same checker. `eval/baseline.json` stores the gated numbers and a fingerprint of the labelled sets. CI fails on any regression, and on any label change that wasn't accepted with `--update-baseline`, so the numbers in the README can't silently drift. A unit test runs the same gate, so `npm test` catches regressions before CI does.
 
 ## Export pipeline
 
@@ -85,6 +89,7 @@ Evidence is ranked by IDF-weighted term overlap. The rules favour precision: a f
 | Unit | `node:test` | Checker rules, parsers, layer validation, metrics maths |
 | API | `node:test` + real HTTP on a random port | Flows, failure injection, concurrency, limits, restart recovery |
 | Browser | `scripts/e2e.mjs` over raw CDP | The UI works end to end with no console errors, including file uploads and canvas drag |
+| Eval | `eval/run.js` on labelled sets | The checker's precision and recall per rule, and the groundedness of generated options, are no worse than the baseline |
 | Container | CI `docker` job | The image builds, starts as non-root, and passes its health check |
 
 ## Security posture (single-user, local)
