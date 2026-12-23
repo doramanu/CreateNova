@@ -2,15 +2,18 @@ import { loadConfig } from './config.js';
 import { createServer } from './index.js';
 
 const config = loadConfig();
-const { app, log, runner, db, early } = createServer(config);
+const { app, log, runner, db, early, connection } = createServer(config);
 // Public view counts for linked videos in their first three days, read hourly while the server runs.
 const stopSampling = config.earlySampleMinutes > 0 ? early.start(config.earlySampleMinutes * 60 * 1000) : () => {};
+// The connected YouTube Analytics accounts, synced daily (only when a Google client is configured).
+const stopSync = connection.startDaily();
 const server = app.listen(config.port, config.host, () => {
   log.info('CreateNova ready', { url: `http://${config.host}:${config.port}`, text: runner.textProvider.name, image: runner.imageProvider.name });
 });
 
 async function shutdown() {
   stopSampling();
+  stopSync();
   server.close();
   await Promise.all([...runner.running.values()]);
   db.close();

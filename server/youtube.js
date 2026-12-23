@@ -23,7 +23,9 @@ export function toHttpError(err) {
   if (err instanceof HttpError) return err;
   const map = {
     quota_exceeded: [429, 'quota_exceeded'], key_invalid: [502, 'youtube_key'], forbidden: [502, 'youtube_forbidden'],
-    youtube_unavailable: [503, 'youtube_unavailable']
+    youtube_unavailable: [503, 'youtube_unavailable'],
+    google_revoked: [409, 'google_revoked'], google_unauthorized: [502, 'google_unauthorized'], google_forbidden: [502, 'google_forbidden'],
+    google_unavailable: [503, 'google_unavailable']
   };
   const [status, code] = map[err.code] || [502, 'youtube_error'];
   return new HttpError(status, code, err.message);

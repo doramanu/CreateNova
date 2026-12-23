@@ -703,6 +703,74 @@ export class Store {
       .map((r) => ({ at: r.at, views: r.views, source: r.source }));
   }
 
+  // ---- YouTube Analytics connection ----
+  #connection(r) {
+    return r ? { ownerId: r.owner_id, channelId: r.channel_id, channelTitle: r.channel_title, token: r.token, scopes: r.scopes ? r.scopes.split(' ') : [],
+      status: r.status, connectedAt: r.connected_at, lastSyncAt: r.last_sync_at, lastError: r.last_error } : null;
+  }
+
+  getConnection(ownerId) {
+    return this.#connection(this.db.prepare('SELECT * FROM google_connections WHERE owner_id = ?').get(owner(ownerId)));
+  }
+
+  saveConnection(ownerId, c) {
+    this.db.prepare(`INSERT INTO google_connections (owner_id, channel_id, channel_title, token, scopes, status, connected_at) VALUES (?, ?, ?, ?, ?, 'active', ?)
+      ON CONFLICT (owner_id) DO UPDATE SET channel_id = excluded.channel_id, channel_title = excluded.channel_title, token = excluded.token,
+        scopes = excluded.scopes, status = 'active', connected_at = excluded.connected_at, last_sync_at = NULL, last_error = NULL`)
+      .run(owner(ownerId), c.channelId, c.channelTitle || '', c.token, (c.scopes || []).join(' '), now());
+    return this.getConnection(ownerId);
+  }
+
+  updateConnection(ownerId, fields) {
+    const cols = { status: 'status', token: 'token', lastSyncAt: 'last_sync_at', lastError: 'last_error' };
+    const keys = Object.keys(fields).filter((k) => k in cols);
+    if (!keys.length) return this.getConnection(ownerId);
+    this.db.prepare(`UPDATE google_connections SET ${keys.map((k) => `${cols[k]} = ?`).join(', ')} WHERE owner_id = ?`).run(...keys.map((k) => fields[k] ?? null), owner(ownerId));
+    return this.getConnection(ownerId);
+  }
+
+  deleteConnection(ownerId) {
+    return this.db.prepare('DELETE FROM google_connections WHERE owner_id = ?').run(owner(ownerId)).changes > 0;
+  }
+
+  activeConnections() {
+    return this.db.prepare("SELECT * FROM google_connections WHERE status = 'active'").all().map((r) => this.#connection(r));
+  }
+
+  addOauthState(stateHash, ownerId, verifier) {
+    this.db.prepare("DELETE FROM oauth_states WHERE created_at < ?").run(new Date(Date.now() - 15 * 60 * 1000).toISOString());
+    this.db.prepare('INSERT INTO oauth_states (state_hash, owner_id, verifier, created_at) VALUES (?, ?, ?, ?)').run(stateHash, owner(ownerId), verifier, now());
+  }
+
+  /** Takes a pending sign-in (one use only); null when unknown or older than ten minutes. */
+  takeOauthState(stateHash) {
+    const r = this.db.prepare('SELECT * FROM oauth_states WHERE state_hash = ?').get(stateHash);
+    if (!r) return null;
+    this.db.prepare('DELETE FROM oauth_states WHERE state_hash = ?').run(stateHash);
+    return Date.now() - Date.parse(r.created_at) > 10 * 60 * 1000 ? null : { ownerId: r.owner_id, verifier: r.verifier };
+  }
+
+  /** Projects with a published video, for syncing their numbers. */
+  publishedProjects(ownerId) {
+    return this.db.prepare('SELECT * FROM projects WHERE owner_id = ? AND published_video_id IS NOT NULL').all(owner(ownerId)).map((r) => this.#project(r));
+  }
+
+  /**
+   * Deletes what came from the Analytics connection: snapshots and daily view counts, for all videos or the ones
+   * given. CSV imports and typed-in snapshots are the creator's own and stay.
+   */
+  deleteAnalyticsData(ownerId, videoIds = null) {
+    const o = owner(ownerId);
+    const only = videoIds ? ` AND video_id IN (${videoIds.map(() => '?').join(',') || "''"})` : '';
+    const ids = videoIds || [];
+    const stats = this.db.prepare(`DELETE FROM video_stats WHERE source = 'youtube-analytics' AND project_id IN (SELECT id FROM projects WHERE owner_id = ?)${only}`).run(o, ...ids).changes;
+    const samples = this.db.prepare(`DELETE FROM view_samples WHERE source = 'youtube-analytics' AND owner_id = ?${only}`).run(o, ...ids).changes;
+    this.db.prepare(`DELETE FROM tracked_videos WHERE owner_id = ? AND NOT EXISTS
+      (SELECT 1 FROM view_samples s WHERE s.owner_id = tracked_videos.owner_id AND s.video_id = tracked_videos.video_id)
+      AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.owner_id = tracked_videos.owner_id AND p.published_video_id = tracked_videos.video_id)`).run(o);
+    return { stats, samples };
+  }
+
   // ---- accounts and sessions ----
   #user(r) {
     return r ? { id: r.id, email: r.email, name: r.name, isLocal: Boolean(r.is_local), pilotOptIn: Boolean(r.pilot_opt_in), createdAt: r.created_at, lastLoginAt: r.last_login_at } : null;

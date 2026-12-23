@@ -318,6 +318,27 @@ const MIGRATIONS = [
      source TEXT NOT NULL,
      PRIMARY KEY (owner_id, video_id, at),
      FOREIGN KEY (owner_id, video_id) REFERENCES tracked_videos (owner_id, video_id) ON DELETE CASCADE
+   );`,
+
+  // 14: the YouTube Analytics connection. One per account. The refresh token is sealed with GOOGLE_TOKEN_KEY
+  // (AES-256-GCM), so the database alone holds nothing usable; it is cleared when the connection is revoked.
+  // oauth_states holds the few minutes between "Connect" and Google's redirect back (state hash, PKCE verifier).
+  `CREATE TABLE google_connections (
+     owner_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+     channel_id TEXT,
+     channel_title TEXT NOT NULL DEFAULT '',
+     token TEXT,
+     scopes TEXT NOT NULL DEFAULT '',
+     status TEXT NOT NULL CHECK (status IN ('active', 'revoked')),
+     connected_at TEXT NOT NULL,
+     last_sync_at TEXT,
+     last_error TEXT
+   );
+   CREATE TABLE oauth_states (
+     state_hash TEXT PRIMARY KEY,
+     owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     verifier TEXT NOT NULL,
+     created_at TEXT NOT NULL
    );`
 ];
 

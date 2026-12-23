@@ -119,6 +119,10 @@ export const api = {
   insights: () => request('GET', '/insights'),
 
   // published performance
+  googleStatus: () => request('GET', '/google/status'),
+  googleConnect: () => request('POST', '/google/connect'),
+  googleSync: () => request('POST', '/google/sync'),
+  googleDisconnect: () => request('POST', '/google/disconnect'),
   earlyPerformance: (projectId) => request('GET', `/projects/${projectId}/early`),
   setPublishedVideo: (projectId, video) => request('PUT', `/projects/${projectId}/published-video`, { video }),
   addStat: (projectId, body) => request('POST', `/projects/${projectId}/stats`, body),

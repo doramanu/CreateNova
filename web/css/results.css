@@ -153,3 +153,8 @@ table.data.snap-table th { font-size: 12.5px; }
 .early-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .early-legend .key { display: inline-block; width: 22px; height: 0; border-top: 3px solid var(--chart-line); }
 .early-legend .key.usual { border-top: 2px dashed var(--muted); margin-left: 10px; }
+
+/* ---------- YouTube Analytics connection (Insights) ---------- */
+.google-card .data-pill.google-on { gap: 6px; }
+.google-card .data-pill .ico { width: 15px; height: 15px; color: var(--ok); }
+.google-card .row.wrap { flex-wrap: wrap; gap: 8px; }

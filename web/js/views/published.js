@@ -7,7 +7,7 @@ import { OUTCOMES } from '/shared/experiments.js';
 import { WINDOW_HOURS, TRACK_HOURS } from '/shared/early.js';
 import { SOURCE_LABEL } from './research.js';
 
-const SOURCE = { 'studio-csv': 'Studio CSV', manual: 'Typed in' };
+const SOURCE = { 'studio-csv': 'Studio CSV', manual: 'Typed in', 'youtube-analytics': 'YouTube Analytics' };
 const int = (n) => (n == null ? '–' : Math.round(n).toLocaleString());
 const mmss = (s) => (s == null ? '–' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
 const shortDay = (ymd) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
