@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/doramanu/CreateNova/actions/workflows/ci.yml/badge.svg)](https://github.com/doramanu/CreateNova/actions/workflows/ci.yml)
 
-**A packaging studio for educational YouTube creators.** Paste a transcript, get three differently framed title and thumbnail options, see which promises the video actually backs up, fix the ones it doesn't, and export files ready for YouTube Studio.
+**A packaging studio for educational YouTube creators.** Paste a transcript, get three differently framed title and thumbnail options, see which promises the video actually backs up, fix the ones it doesn't, and export files ready for YouTube Studio. Then record how Studio's test went, and carry the lesson into the next video.
 
 > If a title says *"I Tested 10 Budget Microphones"* and the video covers three, CreateNova flags it, shows the lines at 0:00 and 0:51 that say three, and offers *"I Tested 3 Budget Microphones"* as a one-click fix.
 
@@ -22,7 +22,7 @@ npm start            # http://127.0.0.1:3000
 A sample project is created on first start. Open it from the sidebar to see a flagged option straight away.
 
 ```bash
-npm test             # 67 tests: checker, API flow, failures, uploads, brand kit, exports, research, eval maths
+npm test             # 80 tests: checker, API flow, uploads, exports, research, test results, statistics, CSV import, eval maths
 npm run check        # tests + parse and import check of every browser module
 npm run e2e          # drives the whole app in headless Chrome/Edge over CDP; screenshots in e2e-artifacts/
 npm run eval         # checker accuracy on 90 labelled cases + groundedness of generated options
@@ -38,7 +38,7 @@ docker run -p 3000:3000 -v createnova-data:/data createnova
 
 Configuration is optional and lives in `.env` (see [.env.example](.env.example)). Set `OPENAI_API_KEY` for live text generation, `IMAGE_PROVIDER=pollinations` for generated background images, and `YOUTUBE_API_KEY` to look up real public videos on the research board (otherwise it uses three fictional demo channels).
 
-## The demo path (about 5 minutes)
+## The demo path (about 6 minutes)
 
 1. **Open "Budget mic audio upgrade"** in the sidebar. Option 3 is marked *2 unsupported promises*.
 2. **Select option 3.** The inspector explains that "10 Budget Microphones" promises 10 while the video covers 3. Click a timestamp to see the exact transcript passage.
@@ -48,10 +48,12 @@ Configuration is optional and lives in `.env` (see [.env.example](.env.example))
 6. **Go to Export.** Check the phone-size previews, then export. You get a ZIP with 1280×720 images, `titles.txt`, and a `manifest.json` linking each file to the exact version exported.
 7. **Open the Brand tab.** Upload your photo, pick brand colours and a text style. The preview shows all three framings at once. Click **Apply to existing options**: colours, font and your face are applied, and the wording is left alone.
 8. **Back in Package**, use **Add image**, **Background** and the layer list to build the thumbnail from your own assets.
-9. **Open the Research board** and add `https://youtu.be/cnDemoAud03`, or browse `@demo.crumbandcrust` and save a video. Write what you'd borrow in the note. The board shows the title patterns it detects across your references.
-10. **Click "Start a brief"** on a reference, paste a transcript and pick a publish date. Generate: the rationale says how the reference shaped each option, and the inspector lists it under *Shaped by*. Paste the reference's own title into an option and it is flagged as too close.
-11. **Back on the board**, select the reference: it lists the brief, the options generated with it, and any export they reached. **Calendar** shows the project on its date.
-12. **Start a new project** and paste any transcript (plain text, `[mm:ss]` lines, `.srt` or `.vtt`).
+9. **Open the Results tab.** Click **Record a test** on the export, enter each option's watch time share from Studio, pick the result (including *Performed the same*), and optionally impressions and clicks. CreateNova adds its own click-through read and says when it disagrees with Studio. Click **Save as a lesson**.
+10. **Link the published video** at the bottom of Results (try `https://youtu.be/cnDemoOwn01`), then on **Insights** import [`fixtures/studio-table-data.csv`](fixtures/studio-table-data.csv), a fictional Studio export.
+11. **Open the Research board** and add `https://youtu.be/cnDemoAud03`, or browse `@demo.crumbandcrust` and save a video. Write what you'd borrow in the note. The board shows the title patterns it detects across your references.
+12. **Click "Start a brief"** on a reference, add your lesson under **Lessons**, paste a transcript and pick a publish date. Generate: the rationale says how the reference and the lesson shaped each option, and the inspector lists both. Paste the reference's own title into an option and it is flagged as too close.
+13. **Back on the board**, select the reference: it lists the brief, the options generated with it, and any export they reached. **Calendar** shows the project on its date, and **Insights** shows the test against chance and where the lesson was used.
+14. **Start a new project** and paste any transcript (plain text, `[mm:ss]` lines, `.srt` or `.vtt`).
 
 To rehearse failure handling, start with `FIXTURE_FAIL_SLOTS=1 npm start`. Option 2 then fails while options 1 and 3 are kept, and the UI offers a retry for option 2 only.
 
@@ -65,6 +67,8 @@ To rehearse failure handling, start with `FIXTURE_FAIL_SLOTS=1 npm start`. Optio
 | **Check** | Each title and thumbnail is checked against the transcript as you type. The inspector shows every flag with its evidence and a fix where one is possible. |
 | **Export** | Phone-feed preview. Images are validated server-side: 1280×720, PNG or JPEG, under 2 MB. Unsupported promises have to be acknowledged before export, and the manifest records that they were, along with the references each option was generated from. |
 | **Research** | A board of reference videos with your note on what to borrow, tags, and the title patterns detected across them (questions, numbers, comparisons…). Public metadata comes from the YouTube Data API, with the source and fetch time shown, a daily quota budget and a cache; or enter a video by hand. Link references to a brief and they steer structure, never wording or facts. |
+| **Results** | Record YouTube Studio's title and thumbnail test against the export it used, so each option is pinned to the exact version tested. Studio's verdict is kept as given (winner, preferred, performed the same, stopped early). Optional impressions and clicks add a 95% range per option and the chance each is best, with a note when that disagrees with Studio. Link the published video and import Studio's analytics CSV for dated snapshots. |
+| **Learn** | A dated lessons log in your words, drafted from a test or written freely. Link lessons to a brief and generation leans on them, and the options cite them. Insights totals wins by framing and title pattern next to what chance would give, and calls fewer than five decisive tests anecdotes. |
 | **Plan** | A month calendar of planned publish dates with what's coming up in the next two weeks, and keyword phrasing ideas grouped by intent (compare, buy, learn, fix, question). They are phrasings, not search volumes. |
 
 ### What the promise checker looks for
@@ -118,7 +122,7 @@ server/          Express app, SQLite store, job runner, providers, export pipeli
 shared/          Code that runs in both browser and server: transcript parsing, promise checks, layer model,
                  title patterns, calendar and keyword grouping
 web/             The workspace UI (no build step) and the canvas thumbnail editor
-fixtures/        Sample transcript, seeded options and fictional YouTube channels for keyless demos
+fixtures/        Sample transcript, seeded options, fictional YouTube channels and a fictional Studio CSV export
 test/            node:test suites, including real HTTP round trips
 eval/            Labelled sets, scoring, baseline and results for the checker and generation
 scripts/         Browser end-to-end run and client module check
@@ -134,6 +138,8 @@ Key decisions are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). In short:
 - **Privacy by default.** Logs carry metadata only, never transcripts or images. API keys stay server-side.
 - **Lineage you can follow.** Each generated version stores a snapshot of the references it was generated from, so a reference shows the briefs, options and exports it fed, even after the brief is edited or the link is removed.
 - **Third-party data is labelled.** Every reference says whether it came from the YouTube API, demo data or the creator, and when. View counts are shown "as of" that time. Reference titles reach the model as quoted data, with instructions not to copy them.
+- **Results are mapped, not matched.** A test copies the option, version, file and checksum from the export manifest, so later edits never move a result off what was tested. Inconclusive results are stored as results.
+- **Honest numbers.** Every insight is shown with its sample size and the count chance would give. The CTR read uses a seeded Monte Carlo, so the same inputs always give the same answer in the browser and on the server.
 - **Measured, not guessed.** `GET /api/metrics` reports p50/p95 generation latency, failure rate and retry rate from real jobs, and `npm run eval` reports checker accuracy against labelled cases, with a held-out split.
 
 ## Quality gates
@@ -141,17 +147,17 @@ Key decisions are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). In short:
 Every push and pull request runs [CI](.github/workflows/ci.yml):
 
 1. **Tests** on Node 22 and 24: unit tests for the checker and parsers, plus API tests over real HTTP (failure injection, concurrency, upload validation, export validation, restart recovery).
-2. **Browser end-to-end**: [`scripts/e2e.mjs`](scripts/e2e.mjs) starts the app and headless Chrome, then walks the full flow, including uploads through the file picker, canvas drag and undo, brand kit, export, ZIP validation, and a reference followed from the research board through a brief and generation back to the board, then onto the calendar. It fails on any console error and uploads screenshots as an artifact. It speaks the DevTools Protocol directly, with no Puppeteer or Playwright.
+2. **Browser end-to-end**: [`scripts/e2e.mjs`](scripts/e2e.mjs) starts the app and headless Chrome, then walks the full flow, including uploads through the file picker, canvas drag and undo, brand kit, export, ZIP validation, a test result recorded against the export, a lesson saved from it and applied to the next brief, a Studio CSV imported, and a reference followed from the research board through a brief and generation back to the board, then onto the calendar. It fails on any console error and uploads screenshots as an artifact. It speaks the DevTools Protocol directly, with no Puppeteer or Playwright.
 3. **Eval**: scores the checker and the offline generator against the labelled sets and fails if any per-rule precision or recall, or any groundedness rate, drops below [`eval/baseline.json`](eval/baseline.json). The report is shown in the job summary.
 4. **Docker**: builds the image, runs it, and checks `/api/health`.
 
 ## Status
 
-**Done:** Phase 1 (core flow), Phase 2 (design studio, CI, Docker, metrics, evaluation) and Phase 3 (research board, YouTube metadata, reference lineage, calendar, keyword groups) of the [roadmap](docs/ROADMAP.md).
+**Done:** Phase 1 (core flow), Phase 2 (design studio, CI, Docker, metrics, evaluation), Phase 3 (research board, YouTube metadata, reference lineage, calendar, keyword groups) and Phase 4 (test results, lessons, insights, Studio CSV import) of the [roadmap](docs/ROADMAP.md).
 
-**Next:** Phase 4: recording A/B test results against the exact exported versions, and a lessons log that feeds the next brief. A semantic off-topic check is the next checker improvement.
+**Next:** Phase 5: accounts and access control, a public deployment, a creator pilot and a larger held-out checker set. A semantic off-topic check is the next checker improvement.
 
-Not built yet: A/B test results, analytics, accounts and multi-user access. CreateNova only reads public video metadata and never writes to YouTube.
+Not built yet: accounts and multi-user access, and a direct YouTube Analytics connection ([designed](docs/ANALYTICS_OAUTH.md), waiting for accounts). CreateNova only reads public video metadata and the files you give it, and never writes to YouTube.
 
 Known limits:
 
