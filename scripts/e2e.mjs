@@ -101,7 +101,6 @@ await new Promise((r) => googleServer.listen(0, '127.0.0.1', r));
 googlePort = googleServer.address().port;
 googleServer.unref();
 const appPort = await freePort();
-const cdpPort = await freePort();
 const g = `http://127.0.0.1:${googlePort}`;
 const googleEnv = { GOOGLE_CLIENT_ID: 'e2e-client', GOOGLE_CLIENT_SECRET: 'e2e-secret', GOOGLE_TOKEN_KEY: crypto.randomBytes(32).toString('base64'),
   GOOGLE_AUTH_URL: `${g}/auth`, GOOGLE_TOKEN_URL: `${g}/token`, GOOGLE_REVOKE_URL: `${g}/revoke`, GOOGLE_DATA_URL: `${g}/data`, GOOGLE_ANALYTICS_URL: `${g}/analytics` };
@@ -115,9 +114,21 @@ const appUrl = `http://127.0.0.1:${appPort}/`;
 let authUrl = null;
 await waitHttp(`${appUrl}api/health`);
 
-const browser = spawn(findBrowser(), ['--headless=new', `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${path.join(tmp, 'profile')}`,
+// The browser picks its own debugging port (0) and writes it to DevToolsActivePort in the profile: a port picked
+// here and released could be handed to something else before the browser binds it, which is what happened on CI.
+const profile = path.join(tmp, 'profile');
+const browser = spawn(findBrowser(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
   '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-gpu', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
 children.push(browser);
+async function devToolsPort(timeout = 15000) {
+  const file = path.join(profile, 'DevToolsActivePort');
+  for (const end = Date.now() + timeout; Date.now() < end; await sleep(150)) {
+    const port = Number(fs.existsSync(file) && fs.readFileSync(file, 'utf8').split('\n')[0]);
+    if (port > 0) return port;
+  }
+  throw new Error('timed out waiting for the browser to open its debugging port');
+}
+const cdpPort = await devToolsPort();
 await waitHttp(`http://127.0.0.1:${cdpPort}/json/version`);
 
 // ---------- CDP client ----------
