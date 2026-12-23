@@ -109,6 +109,71 @@ const MIGRATIONS = [
      key TEXT PRIMARY KEY,
      body TEXT NOT NULL,
      fetched_at TEXT NOT NULL
+   );`,
+  // 4: test results. One Studio test per export; each arm is pinned to the exact exported version.
+  `CREATE TABLE experiments (
+     id TEXT PRIMARY KEY,
+     project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+     export_id TEXT NOT NULL UNIQUE REFERENCES exports(id) ON DELETE CASCADE,
+     started_on TEXT,
+     ended_on TEXT,
+     outcome TEXT,
+     winner_option INTEGER,
+     notes TEXT NOT NULL DEFAULT '',
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+   CREATE INDEX experiments_project ON experiments(project_id, created_at);
+   CREATE TABLE experiment_arms (
+     experiment_id TEXT NOT NULL REFERENCES experiments(id) ON DELETE CASCADE,
+     option INTEGER NOT NULL,
+     variant_id TEXT NOT NULL,
+     version INTEGER NOT NULL,
+     angle TEXT NOT NULL,
+     title TEXT NOT NULL,
+     thumbnail_text TEXT NOT NULL DEFAULT '',
+     file TEXT NOT NULL,
+     sha256 TEXT NOT NULL,
+     watch_share REAL,
+     impressions INTEGER,
+     clicks INTEGER,
+     PRIMARY KEY (experiment_id, option)
+   );`,
+  // 5: lessons log. Dated observations in the creator's words, optionally from a test, linked to briefs.
+  `CREATE TABLE lessons (
+     id TEXT PRIMARY KEY,
+     text TEXT NOT NULL,
+     observed_on TEXT NOT NULL,
+     experiment_id TEXT REFERENCES experiments(id) ON DELETE SET NULL,
+     favours TEXT,
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+   CREATE TABLE project_lessons (
+     project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+     lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+     created_at TEXT NOT NULL,
+     PRIMARY KEY (project_id, lesson_id)
+   );
+   CREATE INDEX project_lessons_lesson ON project_lessons(lesson_id);`,
+  // 6: published performance. The video a project became, and dated metric snapshots imported from a Studio
+  // CSV export or typed in. Re-importing the same period on the same day replaces that snapshot.
+  `ALTER TABLE projects ADD COLUMN published_video_id TEXT;
+   CREATE UNIQUE INDEX projects_published_video ON projects(published_video_id) WHERE published_video_id IS NOT NULL;
+   CREATE TABLE video_stats (
+     id TEXT PRIMARY KEY,
+     project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+     video_id TEXT NOT NULL,
+     captured_on TEXT NOT NULL,
+     period TEXT NOT NULL DEFAULT '',
+     source TEXT NOT NULL,
+     views INTEGER,
+     impressions INTEGER,
+     ctr REAL,
+     watch_hours REAL,
+     avg_view_seconds INTEGER,
+     created_at TEXT NOT NULL,
+     UNIQUE (project_id, captured_on, period)
    );`
 ];
 

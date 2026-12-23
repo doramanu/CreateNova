@@ -20,8 +20,13 @@ One Node process serves the API and the static workspace. Two runtime dependenci
 | `project_references` | which references a brief draws on | With a per-brief note. Cascades on either side |
 | `api_usage` | YouTube units spent per Pacific day | The budget check reads it before every call |
 | `api_cache` | cached YouTube responses | Keyed by provider and request |
+| `experiments` | a Studio test of one export | Outcome, winner, dates and notes. One per export |
+| `experiment_arms` | each option in a test | Copied from the export manifest (version, file, SHA-256), plus watch share, impressions and clicks |
+| `lessons` | the lessons log | Text, date, what it favours, and the test it came from (kept if the test is deleted) |
+| `project_lessons` | which lessons a brief draws on | Up to five |
+| `video_stats` | dated performance snapshots | From a Studio CSV or typed in. One per project, day and period |
 
-`projects.brand` holds the brand kit as JSON (colours, text style, face asset). `projects.planned_for` is the planned publish date (YYYY-MM-DD).
+`projects.brand` holds the brand kit as JSON (colours, text style, face asset). `projects.planned_for` is the planned publish date (YYYY-MM-DD), and `projects.published_video_id` the video the project became (unique).
 
 Migrations are append-only and tracked with `PRAGMA user_version`.
 
@@ -74,6 +79,26 @@ The OpenAI prompt passes reference titles as JSON-quoted, length-capped data and
 
 `shared/calendar.js` builds a Monday-first month grid in UTC (so a date never shifts with the time zone) and lists projects due in the next 14 days, skipping exported ones. `shared/keywords.js` groups suggestion phrases by the intent of the words they add to the seed, so a seed like "budget mic" doesn't put every phrase under *buy*.
 
+## Test results and statistics
+
+A test is recorded against one export, never against the live options: `createExperiment` copies the arms out of the manifest, so editing an option later changes nothing about what was tested. A result is validated as a whole after merging the patch (a decisive outcome needs a winner from the tested options; shares total 100% within two points; clicks never exceed impressions).
+
+Studio's verdict is stored as given, because Studio does not publish its method. `shared/stats.js` adds an independent read when impressions and clicks are entered:
+
+- **Wilson score interval** per option for click-through rate (stays inside 0–1 and behaves at small counts, unlike the normal approximation).
+- **Probability best**: each option's CTR gets a Beta(1 + clicks, 1 + misses) posterior, and 20,000 joint draws count how often each is highest. Gamma variates use Marsaglia and Tsang. The PRNG is seeded (mulberry32), so the browser and server produce identical numbers.
+- **Verdict**: clear at 95%, leaning at 80%, otherwise none, plus a low-volume warning under 1,000 impressions per option. When this read and Studio's verdict point at different options, the UI says so and explains why it happens.
+
+## Lessons and insights
+
+Lessons follow the same lineage pattern as references: linked to a brief, passed to the provider as quoted data, snapshotted on every generated version (`data.lessons`), and traced back with `json_each`. A lesson can favour one framing or one title pattern. The offline provider uses that to cite the lesson on the matching option, and the OpenAI prompt says lessons guide framing but never override the transcript.
+
+`shared/insights.js` summarises finished tests. For framings it counts wins against the expected wins under chance (1/k per k-way test the framing was in). For title patterns it uses only tests where the options differed on that pattern, the only tests that say anything about it. Below five decisive tests, the page calls the numbers anecdotes.
+
+## Published performance
+
+`shared/studioCsv.js` parses RFC 4180 CSV (quoted fields, doubled quotes, embedded newlines, CRLF, BOM) and maps Studio's Content table by column name, so exports with added, removed or reordered metrics still work. The Total row is set apart, and unreadable rows are skipped and reported. Rows are matched to projects by `published_video_id`. Snapshots are upserted on (project, day, period), so importing the same file twice doesn't double-count. The direct OAuth connection is designed in [ANALYTICS_OAUTH.md](ANALYTICS_OAUTH.md).
+
 ## Promise checker
 
 `shared/claims.js` indexes the transcript once (tokens and stems per passage, plus a copy with prices stripped so "$39 mic" is not read as 39 mics), then runs ordered rules over the copy:
@@ -115,7 +140,7 @@ Evidence is ranked by IDF-weighted term overlap.
 |---|---|---|
 | Unit | `node:test` | Checker rules, parsers, layer validation, metrics maths |
 | API | `node:test` + real HTTP on a random port | Flows, failure injection, concurrency, limits, restart recovery |
-| Browser | `scripts/e2e.mjs` over raw CDP | The UI works end to end with no console errors, including file uploads, canvas drag, and a reference followed from the board to generated options and back |
+| Browser | `scripts/e2e.mjs` over raw CDP | The UI works end to end with no console errors, including file uploads, canvas drag, a test result and its lesson applied to the next brief, a CSV import, and a reference followed from the board to generated options and back |
 | Eval | `eval/run.js` on labelled sets | The checker's precision and recall per rule, and the groundedness of generated options, are no worse than the baseline |
 | Container | CI `docker` job | The image builds, starts as non-root, and passes its health check |
 
@@ -123,7 +148,7 @@ Evidence is ranked by IDF-weighted term overlap.
 
 - Content-Security-Policy with no inline scripts or styles. The UI builds DOM nodes instead of HTML strings, and user text is only ever inserted as text.
 - Request size limits (1 MB, or 12 MB for exports), a transcript length limit, UUID-validated ids, and file downloads restricted to names listed in the manifest.
-- Generation is rate-limited per hour. YouTube lookups are capped by a daily unit budget.
+- Generation is rate-limited per hour. YouTube lookups are capped by a daily unit budget. CSV imports are capped at 2 MB and parsed as text, never evaluated.
 - The CSP allows images from `i.ytimg.com` only, for reference thumbnails. The YouTube key never leaves the server.
 - Logs carry metadata only, never transcripts, images or keys.
 - **Not yet:** authentication or access control. Required before any shared deployment (Phase 5).

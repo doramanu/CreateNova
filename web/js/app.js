@@ -8,6 +8,8 @@ import * as exporting from './views/export.js';
 import * as tools from './views/tools.js';
 import * as research from './views/research.js';
 import * as calendar from './views/calendar.js';
+import * as results from './views/results.js';
+import * as insights from './views/insights.js';
 
 const els = {
   app: document.getElementById('app'),
@@ -17,10 +19,11 @@ const els = {
   badge: document.getElementById('mode-badge'),
   toolsLink: document.getElementById('tools-link'),
   researchLink: document.getElementById('research-link'),
-  calendarLink: document.getElementById('calendar-link')
+  calendarLink: document.getElementById('calendar-link'),
+  insightsLink: document.getElementById('insights-link')
 };
 
-const STAGE_LABEL = { brief: 'Brief', 'ready to generate': 'Ready to generate', packaging: 'Packaging', exported: 'Exported' };
+const STAGE_LABEL = { brief: 'Brief', 'ready to generate': 'Ready to generate', packaging: 'Packaging', exported: 'Exported', tested: 'Tested' };
 
 /** Shared context handed to every view. */
 export const ctx = {
@@ -70,7 +73,8 @@ export const ctx = {
         tab('brief', 1, 'Brief'),
         tab('brand', 2, 'Brand', project.brand?.palette || project.brand?.face ? 'set' : null),
         tab('package', 3, 'Package', ready ? `${ready}/3` : null),
-        tab('export', 4, 'Export', exports.length ? `${exports.length}` : null))
+        tab('export', 4, 'Export', exports.length ? `${exports.length}` : null),
+        tab('results', 5, 'Results', ctx.bundle.experiments.length ? `${ctx.bundle.experiments.filter((e) => e.outcome).length}/${ctx.bundle.experiments.length}` : null))
     ];
   }
 };
@@ -86,6 +90,7 @@ function renderRail() {
   els.toolsLink.setAttribute('aria-current', page === '#/tools' ? 'page' : 'false');
   els.researchLink.setAttribute('aria-current', page === '#/research' ? 'page' : 'false');
   els.calendarLink.setAttribute('aria-current', page === '#/calendar' ? 'page' : 'false');
+  els.insightsLink.setAttribute('aria-current', page === '#/insights' ? 'page' : 'false');
 }
 
 let cleanup = null;
@@ -98,7 +103,7 @@ async function route() {
   renderRail();
 
   const hash = location.hash || '#/';
-  const project = hash.match(/^#\/p\/([0-9a-f-]{36})\/(brief|brand|package|export)$/);
+  const project = hash.match(/^#\/p\/([0-9a-f-]{36})\/(brief|brand|package|export|results)$/);
   ctx.showInspector(false);
   mount(els.inspector);
 
@@ -107,7 +112,7 @@ async function route() {
       const [, id, stage] = project;
       await ctx.loadBundle(id); // always fresh: another tab or a finished job may have changed it
       if (seq !== routeSeq) return;
-      const view = { brief, brand, package: packaging, export: exporting }[stage];
+      const view = { brief, brand, package: packaging, export: exporting, results }[stage];
       cleanup = await view.render(ctx);
     } else if (hash === '#/tools') {
       ctx.bundle = null;
@@ -115,6 +120,9 @@ async function route() {
     } else if (hash.split('?')[0] === '#/research') {
       ctx.bundle = null;
       cleanup = await research.render(ctx);
+    } else if (hash.split('?')[0] === '#/insights') {
+      ctx.bundle = null;
+      cleanup = await insights.render(ctx);
     } else if (hash === '#/calendar') {
       ctx.bundle = null;
       cleanup = await calendar.render(ctx);

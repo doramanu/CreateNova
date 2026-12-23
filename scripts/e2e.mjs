@@ -242,8 +242,45 @@ try {
   await shot('05-exported');
   ok(`export: ${manifest.variants.map((v) => `option ${v.option} v${v.version} ${v.format} ${Math.round(v.bytes / 1024)}KB`).join(', ')} + valid zip`);
 
+  // Record the Studio test against that export: Studio's verdict plus optional click numbers.
+  await ev(`location.hash = location.hash.replace('/export', '/results')`);
+  await waitFor(`[...document.querySelectorAll('.main button.primary')].some(b => b.textContent === 'Record a test')`, 'results view');
+  await click('.main button.primary', 'Record a test');
+  await waitFor(`document.querySelector('dialog[open]')`, 'record dialog');
+  await click('dialog[open] button.primary', 'Record');
+  await waitFor(`document.querySelectorAll('.experiment .arm').length === 3 && [...document.querySelectorAll('.arm-thumb')].every(i => i.naturalWidth === 1280)`, 'test arms with exported thumbnails');
+  await ev(`(() => {
+    const set = (label, value) => { const el = document.querySelector('[aria-label="' + label + '"]'); el.value = value; el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input')); };
+    [['31.5', '14200', '781'], ['42.1', '14050', '702'], ['26.4', '13980', '615']].forEach(([share, imp, clk], i) => {
+      set('Option ' + (i + 1) + ' watch time share (%)', share); set('Option ' + (i + 1) + ' impressions', imp); set('Option ' + (i + 1) + ' clicks', clk);
+    });
+    set('Studio result', 'winner'); set('Which option', '2');
+  })()`);
+  await click('.experiment button.primary', 'Save result');
+  await waitFor(`document.querySelector('.experiment .chip.ok')?.textContent === 'Winner: option 2 (Problem, 42.1% of watch time)' && document.querySelector('.experiment .notice.warn')`, 'result saved');
+  const tested = await projectJson();
+  const arms = tested.experiments[0].arms;
+  if (tested.project.stage !== 'tested' || arms.map((a) => `${a.option}:v${a.version}`).join() !== manifest.variants.map((v) => `${v.option}:v${v.version}`).join()) {
+    throw new Error(`test not mapped to the export: ${JSON.stringify(arms)}`);
+  }
+  await shot('10-results');
+  ok(`test recorded on the exact exported versions (${arms.map((a) => `v${a.version}`).join(', ')}); CTR read disagrees with Studio and says so`);
+
+  await click('.experiment button', 'Save as a lesson');
+  await waitFor(`document.querySelector('dialog[open] textarea')?.value.startsWith('The problem framing beat outcome and proof')`, 'lesson draft');
+  await click('dialog[open] button.primary', 'Save lesson');
+  await waitFor(`document.querySelector('.experiment')?.textContent.includes('Lessons from this test')`, 'lesson saved');
+  const lessonList = await ev(`(async () => (await (await fetch('/api/lessons')).json()))()`);
+  if (lessonList.length !== 1 || lessonList[0].favours?.angle !== 'problem' || lessonList[0].experimentId !== tested.experiments[0].id) throw new Error(`bad lesson ${JSON.stringify(lessonList)}`);
+  ok('lesson saved from the test: drafted from the result, favours the winning framing, linked to the test');
+
+  await ev(`(() => { const i = document.querySelector('[aria-label="Published video link"]'); i.value = 'https://www.youtube.com/watch?v=cnDemoOwn01'; })()`);
+  await click('[aria-label="Published video"] button', 'Link');
+  await waitFor(`document.querySelector('[aria-label="Published video"] a')?.textContent === 'Open on YouTube'`, 'video linked');
+  ok('project linked to its published video');
+
   // Brief autosave, a new project from scratch, tools, narrow viewport.
-  await ev(`location.hash = location.hash.replace('/export', '/brief')`);
+  await ev(`location.hash = location.hash.replace('/results', '/brief')`);
   await waitFor(`document.getElementById('f-audience')`, 'brief');
   await ev(`(() => { const a = document.getElementById('f-audience'); a.value += ' Mostly laptop users.'; a.dispatchEvent(new Event('input')); })()`);
   await waitFor(`document.querySelector('.main .status').textContent.startsWith('Saved')`, 'brief autosaved');
@@ -296,6 +333,12 @@ try {
   if (refBrief.project.plannedFor !== dueDay || refBrief.references[0]?.note !== 'Names both options, then asks') throw new Error(`brief not linked: ${JSON.stringify({ plannedFor: refBrief.project.plannedFor, refs: refBrief.references })}`);
   ok('brief started from a reference: linked with the note, publish date saved');
 
+  await click('.main button', 'Add from lessons log');
+  await waitFor(`document.querySelectorAll('dialog[open] input[type=checkbox]').length === 1`, 'lesson picker');
+  await ev(`document.querySelector('dialog[open] input[type=checkbox]').click()`);
+  await click('dialog[open] button.primary', 'Link selected');
+  await waitFor(`document.querySelector('.lesson-link')?.textContent.includes('The problem framing beat')`, 'lesson linked');
+
   await click('.main button.primary', 'Continue to package');
   await waitFor(`location.hash.endsWith('/package') && !document.querySelector('.main button.primary').disabled`, 'reference package');
   await click('.main button.primary', 'Generate 3 options');
@@ -305,7 +348,10 @@ try {
   await ev(`(() => { const t = document.querySelector('.option textarea'); t.value = 'Dynamic vs Condenser: Which Mic for a Bedroom?'; t.dispatchEvent(new Event('input')); })()`);
   await waitFor(`document.querySelector('.inspector')?.textContent.includes('reads a lot like')`, 'originality guard');
   await shot('08-lineage');
-  ok(`generation shaped by the reference ("${outcome}"); copying its title is flagged`);
+  const shaped = await projectJson();
+  const problemOpt = shaped.variants.find((v) => v.angle === 'problem');
+  if (!/Your lesson from \d{4}-\d{2}-\d{2} favours this framing/.test(problemOpt.rationale) || shaped.variants.some((v) => v.lessons?.length !== 1)) throw new Error(`lesson not applied: ${problemOpt.rationale}`);
+  ok(`generation shaped by the reference ("${outcome}") and the lesson (cited on the problem option); copying a reference title is flagged`);
 
   const refId = refBrief.references[0].id;
   await ev(`location.hash = '#/research?ref=${refId}'`);
@@ -317,6 +363,22 @@ try {
   await waitFor(`document.querySelector('.main')?.textContent.includes('in 3 days')`, 'coming up');
   await shot('09-calendar');
   ok('calendar places the project on its publish date and lists it as coming up');
+
+  await ev(`location.hash = '#/insights'`);
+  await waitFor(`document.querySelector('table.data') && document.querySelector('.main')?.textContent.includes('1 test recorded: 1 with a winner')`, 'insights');
+  await click('.lesson button', 'Where used');
+  await waitFor(`document.querySelector('.inspector')?.textContent.includes('Options that cite it') && document.querySelectorAll('.inspector .lineage li').length === 4`, 'lesson lineage');
+  await shot('11-insights');
+  ok('insights: the test counted against chance, with an anecdote warning; the lesson lists its brief and the 3 options that cite it');
+
+  await setFiles('[aria-label="Studio CSV file"]', [path.join(root, 'fixtures', 'studio-table-data.csv')]);
+  await click('.main button', 'Import');
+  await waitFor(`document.querySelector('.main .notice.ok')?.textContent.startsWith('4 videos read; 1 matched')`, 'csv imported');
+  await ev(`location.hash = '#/p/${tested.project.id}/results'`);
+  await waitFor(`[...document.querySelectorAll('[aria-label="Published video"] td')].some(td => td.textContent === '21,480')`, 'snapshot on results');
+  await ev(`document.querySelector('[aria-label="Published video"]').scrollIntoView({ block: 'center' })`);
+  await shot('12-published');
+  ok('Studio CSV imported: 4 rows read, matched to the project by its video, shown as a dated snapshot');
 
   await send('Emulation.setDeviceMetricsOverride', { width: 420, height: 900, deviceScaleFactor: 1, mobile: true });
   await ev(`location.hash = '#/'`);

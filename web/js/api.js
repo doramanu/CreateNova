@@ -56,6 +56,38 @@ export const api = {
   linkReference: (projectId, refId, note) => request('PUT', `/projects/${projectId}/references/${refId}`, { note }),
   unlinkReference: (projectId, refId) => request('DELETE', `/projects/${projectId}/references/${refId}`),
 
+  // test results
+  createExperiment: (projectId, body) => request('POST', `/projects/${projectId}/experiments`, body),
+  updateExperiment: (id, body) => request('PATCH', `/experiments/${id}`, body),
+  deleteExperiment: (id) => request('DELETE', `/experiments/${id}`),
+
+  // lessons and insights
+  lessons: () => request('GET', '/lessons'),
+  lesson: (id) => request('GET', `/lessons/${id}`),
+  addLesson: (body) => request('POST', '/lessons', body),
+  updateLesson: (id, body) => request('PATCH', `/lessons/${id}`, body),
+  deleteLesson: (id) => request('DELETE', `/lessons/${id}`),
+  linkLesson: (projectId, lessonId) => request('PUT', `/projects/${projectId}/lessons/${lessonId}`),
+  unlinkLesson: (projectId, lessonId) => request('DELETE', `/projects/${projectId}/lessons/${lessonId}`),
+  insights: () => request('GET', '/insights'),
+
+  // published performance
+  setPublishedVideo: (projectId, video) => request('PUT', `/projects/${projectId}/published-video`, { video }),
+  addStat: (projectId, body) => request('POST', `/projects/${projectId}/stats`, body),
+  deleteStat: (id) => request('DELETE', `/stats/${id}`),
+  async importStudioCsv(file, { period, capturedOn } = {}) {
+    const q = new URLSearchParams({ period: period || '', ...(capturedOn ? { capturedOn } : {}) });
+    let res;
+    try {
+      res = await fetch(`/api/analytics/import?${q}`, { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: file });
+    } catch {
+      throw new ApiError(0, { error: { message: 'Cannot reach the CreateNova server.' } });
+    }
+    const json = await res.json().catch(() => null);
+    if (!res.ok) throw new ApiError(res.status, json?.error ? json : { error: { message: res.status === 413 ? 'That file is larger than 2 MB. Export only the Content table.' : `Import failed (${res.status})` } });
+    return json;
+  },
+
   /** Uploads raw bytes; the server identifies the image from its content. */
   async uploadAsset(projectId, file) {
     let res;

@@ -82,17 +82,32 @@ Phase 2 was widened from "design studio" to three parts. A creator tool is only 
 - A planned publish date on the brief, a month calendar coloured by stage, a "coming up" list for the next 14 days, and quick scheduling for undated projects.
 - Keyword suggestions grouped by intent (compare, buy, learn, fix, question) and by shared modifiers, labelled as phrasing ideas, never as search volume.
 
-**Exit gate (met):** a saved reference feeds a brief and the package it influenced. Covered by an API test and by browser e2e steps 13–17: add a reference, start a brief from it, generate, see *Shaped by* on the options, then see those options listed on the reference.
+**Exit gate (met):** a saved reference feeds a brief and the package it influenced. Covered by an API test and by the browser e2e steps for the research board: add a reference, start a brief from it, generate, see *Shaped by* on the options, then see those options listed on the reference.
 
 **Follow-ups:** per-video notes on thumbnails (the API gives the image, not what works in it); a watchlist that refreshes saved channels on a schedule; calendar export (iCal).
 
-## Phase 4: Results and learning (about 2 weeks)
+## Phase 4: Results and learning (done)
 
-- Record A/B test outcomes from Studio against the exact exported versions, including "no clear winner".
-- A lessons log: dated observations that can be attached to the next brief and cited by suggestions.
-- Read-only analytics through OAuth, only after confirming scopes, retention and how disconnecting works. Manual entry comes first.
+### 4A. Test results (done)
 
-**Exit gate:** results, including inconclusive ones, map to exact exported variants.
+- A Results tab records a YouTube Studio title/thumbnail test against one export. Each arm copies option, version, file and SHA-256 from the manifest, so later edits never move a result.
+- Studio's verdict is stored as given: winner, preferred, performed the same, or stopped early. Watch time shares must total 100% (within rounding).
+- Optional impressions and clicks add an independent read: a Wilson 95% interval per option and the probability each is best (Beta-Binomial, seeded Monte Carlo). When it disagrees with Studio, the page explains why that can happen (Studio judges watch time, not clicks).
+
+### 4B. Lessons and insights (done)
+
+- A dated lessons log in the creator's words, drafted from a finished test or written freely, optionally favouring one framing or one title pattern.
+- Up to five lessons per brief. Generation receives them as quoted data and cites them; generated versions snapshot them, so a lesson lists the briefs and options it shaped.
+- Insights: wins per framing and per title pattern, each beside the count chance alone gives. Pattern rows use only tests where the options differed on that pattern. Fewer than five decisive tests are labelled anecdotes, and inconclusive tests stay in the totals.
+
+### 4C. Published performance (done)
+
+- Link a project to the video it became. Import the "Table data.csv" Studio exports from Analytics, matched by column name and video id, or type a snapshot in. Snapshots are dated, labelled with a period and a source, and replace a same-day re-import.
+- The direct YouTube Analytics connection is designed in [ANALYTICS_OAUTH.md](ANALYTICS_OAUTH.md) (read-only scopes, encrypted tokens, retention, disconnect) and waits for accounts in Phase 5.
+
+**Exit gate (met):** results, including inconclusive ones, map to exact exported variants. An API test records "performed the same" and then a winner against an export, edits an option afterwards, and checks the result still names the exported version and checksum. The browser e2e records a test, saves a lesson from it and sees that lesson cited by the next brief's options.
+
+**Follow-ups:** a per-angle chart once there are enough tests; using the published snapshots in insights (CTR by framing across videos, not only within a test); OAuth once accounts exist.
 
 ## Phase 5: Validate and ship (about 4 weeks)
 

@@ -36,6 +36,6 @@ export async function render(ctx) {
         h('strong', null, p.title),
         h('span', { class: 'muted small' }, p.topic || 'No topic yet'),
         h('div', { class: 'row' },
-          h('span', { class: `chip ${p.stage === 'exported' ? 'ok' : ''}` }, p.stage),
+          h('span', { class: `chip ${['exported', 'tested'].includes(p.stage) ? 'ok' : ''}` }, p.stage),
           h('span', { class: 'faint small' }, timeAgo(p.updatedAt))))))) : null));
 }

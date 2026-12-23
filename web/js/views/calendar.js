@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import { h, mount, toast } from '../dom.js';
 import { monthGrid, addMonths, localToday, upcoming } from '/shared/calendar.js';
 
-const STAGE = { brief: 'Brief', 'ready to generate': 'Ready to generate', packaging: 'Packaging', exported: 'Exported' };
+const STAGE = { brief: 'Brief', 'ready to generate': 'Ready to generate', packaging: 'Packaging', exported: 'Exported', tested: 'Tested' };
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export async function render(ctx) {

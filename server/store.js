@@ -31,7 +31,7 @@ export class Store {
     if (!row) return null;
     return {
       id: row.id, title: row.title, topic: row.topic, audience: row.audience, goal: row.goal,
-      transcript: row.transcript, isDemo: Boolean(row.is_demo), brand: { ...DEFAULT_BRAND, ...parse(row.brand || '{}') }, plannedFor: row.planned_for ?? null,
+      transcript: row.transcript, isDemo: Boolean(row.is_demo), brand: { ...DEFAULT_BRAND, ...parse(row.brand || '{}') }, plannedFor: row.planned_for ?? null, publishedVideoId: row.published_video_id ?? null,
       createdAt: row.created_at, updatedAt: row.updated_at
     };
   }
@@ -52,20 +52,21 @@ export class Store {
   listProjects() {
     const rows = this.db.prepare(`SELECT p.*,
         (SELECT COUNT(*) FROM variants v WHERE v.project_id = p.id AND v.status = 'ready') AS ready_variants,
-        (SELECT COUNT(*) FROM exports e WHERE e.project_id = p.id) AS export_count
+        (SELECT COUNT(*) FROM exports e WHERE e.project_id = p.id) AS export_count,
+        (SELECT COUNT(*) FROM experiments x WHERE x.project_id = p.id AND x.outcome IS NOT NULL) AS tested_count
       FROM projects p ORDER BY p.updated_at DESC`).all();
     return rows.map((r) => ({
       ...this.#project(r),
       transcript: undefined,
       readyVariants: r.ready_variants,
       exportCount: r.export_count,
-      stage: stageOf(r.transcript, r.ready_variants, r.export_count)
+      stage: stageOf(r.transcript, r.ready_variants, r.export_count, r.tested_count)
     }));
   }
 
   updateProject(id, fields) {
-    const allowed = ['title', 'topic', 'audience', 'goal', 'transcript', 'brand', 'plannedFor'];
-    const column = (k) => (k === 'plannedFor' ? 'planned_for' : k);
+    const allowed = ['title', 'topic', 'audience', 'goal', 'transcript', 'brand', 'plannedFor', 'publishedVideoId'];
+    const column = (k) => ({ plannedFor: 'planned_for', publishedVideoId: 'published_video_id' }[k] || k);
     const keys = allowed.filter((k) => fields[k] !== undefined);
     if (keys.length) {
       this.db.prepare(`UPDATE projects SET ${keys.map((k) => `${column(k)} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
@@ -350,6 +351,182 @@ export class Store {
     return { projects, versions, exports: exportsUsing };
   }
 
+  // ---- test results ----
+  #experiment(r) {
+    if (!r) return null;
+    const arms = this.db.prepare('SELECT * FROM experiment_arms WHERE experiment_id = ? ORDER BY option').all(r.id).map((a) => ({
+      option: a.option, variantId: a.variant_id, version: a.version, angle: a.angle, title: a.title, thumbnailText: a.thumbnail_text,
+      file: a.file, sha256: a.sha256, watchShare: a.watch_share, impressions: a.impressions, clicks: a.clicks
+    }));
+    return { id: r.id, projectId: r.project_id, exportId: r.export_id, startedOn: r.started_on, endedOn: r.ended_on,
+      outcome: r.outcome, winnerOption: r.winner_option, notes: r.notes, arms, createdAt: r.created_at, updatedAt: r.updated_at };
+  }
+
+  /** Arms are copied from the export manifest, so a result always names the exact versions that were tested. */
+  createExperiment(projectId, manifest, options, { startedOn = null } = {}) {
+    return this.tx(() => {
+      const id = randomUUID();
+      const t = now();
+      this.db.prepare(`INSERT INTO experiments (id, project_id, export_id, started_on, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`)
+        .run(id, projectId, manifest.exportId, startedOn, t, t);
+      const insert = this.db.prepare(`INSERT INTO experiment_arms (experiment_id, option, variant_id, version, angle, title, thumbnail_text, file, sha256)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+      for (const v of manifest.variants.filter((x) => options.includes(x.option))) {
+        insert.run(id, v.option, v.variantId, v.version, v.angle, v.title, v.thumbnailText || '', v.file, v.sha256);
+      }
+      this.touchProject(projectId);
+      return this.getExperiment(id);
+    });
+  }
+
+  getExperiment(id) {
+    return this.#experiment(this.db.prepare('SELECT * FROM experiments WHERE id = ?').get(id));
+  }
+
+  getExperimentByExport(exportId) {
+    return this.#experiment(this.db.prepare('SELECT * FROM experiments WHERE export_id = ?').get(exportId));
+  }
+
+  listExperiments(projectId) {
+    return this.db.prepare('SELECT * FROM experiments WHERE project_id = ? ORDER BY created_at DESC, rowid DESC').all(projectId).map((r) => this.#experiment(r));
+  }
+
+  /** Every experiment with a recorded outcome, newest first, with its project's title. */
+  finishedExperiments() {
+    return this.db.prepare(`SELECT e.*, p.title AS project_title FROM experiments e JOIN projects p ON p.id = e.project_id
+      WHERE e.outcome IS NOT NULL ORDER BY COALESCE(e.ended_on, e.updated_at) DESC`).all()
+      .map((r) => ({ ...this.#experiment(r), projectTitle: r.project_title }));
+  }
+
+  updateExperiment(id, fields) {
+    return this.tx(() => {
+      const columns = { startedOn: 'started_on', endedOn: 'ended_on', outcome: 'outcome', winnerOption: 'winner_option', notes: 'notes' };
+      const keys = Object.keys(columns).filter((k) => fields[k] !== undefined);
+      this.db.prepare(`UPDATE experiments SET ${keys.map((k) => `${columns[k]} = ?, `).join('')}updated_at = ? WHERE id = ?`)
+        .run(...keys.map((k) => fields[k]), now(), id);
+      const arm = this.db.prepare('UPDATE experiment_arms SET watch_share = ?, impressions = ?, clicks = ? WHERE experiment_id = ? AND option = ?');
+      for (const a of fields.arms || []) arm.run(a.watchShare ?? null, a.impressions ?? null, a.clicks ?? null, id, a.option);
+      const exp = this.getExperiment(id);
+      this.touchProject(exp.projectId);
+      return exp;
+    });
+  }
+
+  deleteExperiment(id) {
+    return this.db.prepare('DELETE FROM experiments WHERE id = ?').run(id).changes > 0;
+  }
+
+  // ---- lessons ----
+  #lesson(r) {
+    if (!r) return null;
+    return { id: r.id, text: r.text, observedOn: r.observed_on, experimentId: r.experiment_id, favours: parse(r.favours),
+      source: r.experiment_id ? { experimentId: r.experiment_id, projectId: r.source_project_id, projectTitle: r.source_project_title } : null,
+      createdAt: r.created_at, updatedAt: r.updated_at };
+  }
+
+  static #LESSON_SELECT = `SELECT l.*, e.project_id AS source_project_id, p.title AS source_project_title FROM lessons l
+    LEFT JOIN experiments e ON e.id = l.experiment_id LEFT JOIN projects p ON p.id = e.project_id`;
+
+  createLesson({ text, observedOn, experimentId = null, favours = null }) {
+    const id = randomUUID();
+    const t = now();
+    this.db.prepare('INSERT INTO lessons (id, text, observed_on, experiment_id, favours, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(id, text, observedOn, experimentId, favours ? JSON.stringify(favours) : null, t, t);
+    return this.getLesson(id);
+  }
+
+  getLesson(id) {
+    return this.#lesson(this.db.prepare(`${Store.#LESSON_SELECT} WHERE l.id = ?`).get(id));
+  }
+
+  countLessons() {
+    return this.db.prepare('SELECT COUNT(*) AS n FROM lessons').get().n;
+  }
+
+  listLessons() {
+    return this.db.prepare(`SELECT x.*, (SELECT COUNT(*) FROM project_lessons pl WHERE pl.lesson_id = x.id) AS project_count
+      FROM (${Store.#LESSON_SELECT}) x ORDER BY x.observed_on DESC, x.created_at DESC`).all()
+      .map((r) => ({ ...this.#lesson(r), projectCount: r.project_count }));
+  }
+
+  updateLesson(id, fields) {
+    const columns = { text: 'text', observedOn: 'observed_on', favours: 'favours' };
+    const keys = Object.keys(columns).filter((k) => fields[k] !== undefined);
+    if (keys.length) {
+      this.db.prepare(`UPDATE lessons SET ${keys.map((k) => `${columns[k]} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
+        .run(...keys.map((k) => (k === 'favours' ? (fields[k] ? JSON.stringify(fields[k]) : null) : fields[k])), now(), id);
+    }
+    return this.getLesson(id);
+  }
+
+  deleteLesson(id) {
+    return this.db.prepare('DELETE FROM lessons WHERE id = ?').run(id).changes > 0;
+  }
+
+  linkLesson(projectId, lessonId) {
+    this.db.prepare('INSERT OR IGNORE INTO project_lessons (project_id, lesson_id, created_at) VALUES (?, ?, ?)').run(projectId, lessonId, now());
+    this.touchProject(projectId);
+  }
+
+  unlinkLesson(projectId, lessonId) {
+    const removed = this.db.prepare('DELETE FROM project_lessons WHERE project_id = ? AND lesson_id = ?').run(projectId, lessonId).changes > 0;
+    if (removed) this.touchProject(projectId);
+    return removed;
+  }
+
+  projectLessons(projectId) {
+    return this.db.prepare(`SELECT x.*, pl.created_at AS linked_at FROM project_lessons pl JOIN (${Store.#LESSON_SELECT}) x ON x.id = pl.lesson_id
+      WHERE pl.project_id = ? ORDER BY pl.created_at, x.created_at`).all(projectId).map((r) => ({ ...this.#lesson(r), linkedAt: r.linked_at }));
+  }
+
+  /** Lineage of a lesson: briefs it is linked to and generated versions that cited it (from their snapshots). */
+  lessonUsage(id) {
+    const projects = this.db.prepare(`SELECT p.id, p.title FROM project_lessons pl JOIN projects p ON p.id = pl.project_id
+      WHERE pl.lesson_id = ? ORDER BY pl.created_at`).all(id).map((r) => ({ id: r.id, title: r.title }));
+    const versions = this.db.prepare(`SELECT DISTINCT v.project_id, p.title AS project_title, v.slot, vv.version,
+        json_extract(vv.data, '$.title') AS title, json_extract(vv.data, '$.angleLabel') AS angle
+      FROM variant_versions vv JOIN variants v ON v.id = vv.variant_id JOIN projects p ON p.id = v.project_id,
+        json_each(vv.data, '$.lessons') l
+      WHERE vv.source = 'generated' AND json_extract(l.value, '$.id') = ? ORDER BY vv.created_at`).all(id)
+      .map((r) => ({ projectId: r.project_id, projectTitle: r.project_title, option: r.slot + 1, version: r.version, title: r.title, angle: r.angle }));
+    return { projects, versions };
+  }
+
+  // ---- published performance ----
+  getProjectByVideo(videoId) {
+    return this.#project(this.db.prepare('SELECT * FROM projects WHERE published_video_id = ?').get(videoId));
+  }
+
+  #stat(r) {
+    return r ? { id: r.id, projectId: r.project_id, videoId: r.video_id, capturedOn: r.captured_on, period: r.period, source: r.source,
+      views: r.views, impressions: r.impressions, ctr: r.ctr, watchHours: r.watch_hours, avgViewSeconds: r.avg_view_seconds, createdAt: r.created_at } : null;
+  }
+
+  /** Adds a snapshot, or replaces the one for the same project, day and period. */
+  upsertStat(projectId, s) {
+    const id = randomUUID();
+    this.db.prepare(`INSERT INTO video_stats (id, project_id, video_id, captured_on, period, source, views, impressions, ctr, watch_hours, avg_view_seconds, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (project_id, captured_on, period) DO UPDATE SET video_id = excluded.video_id, source = excluded.source, views = excluded.views,
+        impressions = excluded.impressions, ctr = excluded.ctr, watch_hours = excluded.watch_hours, avg_view_seconds = excluded.avg_view_seconds,
+        created_at = excluded.created_at`)
+      .run(id, projectId, s.videoId, s.capturedOn, s.period || '', s.source, s.views ?? null, s.impressions ?? null, s.ctr ?? null,
+        s.watchHours ?? null, s.avgViewSeconds ?? null, now());
+    return this.#stat(this.db.prepare('SELECT * FROM video_stats WHERE project_id = ? AND captured_on = ? AND period = ?').get(projectId, s.capturedOn, s.period || ''));
+  }
+
+  listStats(projectId) {
+    return this.db.prepare('SELECT * FROM video_stats WHERE project_id = ? ORDER BY captured_on DESC, created_at DESC').all(projectId).map((r) => this.#stat(r));
+  }
+
+  getStat(id) {
+    return this.#stat(this.db.prepare('SELECT * FROM video_stats WHERE id = ?').get(id));
+  }
+
+  deleteStat(id) {
+    return this.db.prepare('DELETE FROM video_stats WHERE id = ?').run(id).changes > 0;
+  }
+
   // ---- external API bookkeeping ----
   apiUsage(day, api) {
     return this.db.prepare('SELECT units, calls FROM api_usage WHERE day = ? AND api = ?').get(day, api) || { units: 0, calls: 0 };
@@ -395,19 +572,24 @@ export class Store {
     const variants = this.listVariants(id);
     const exportsList = this.listExports(id);
     const ready = variants.filter((v) => v.status === 'ready').length;
+    const experiments = this.listExperiments(id);
     return {
-      project: { ...project, stage: stageOf(project.transcript, ready, exportsList.length) },
+      project: { ...project, stage: stageOf(project.transcript, ready, exportsList.length, experiments.filter((e) => e.outcome).length) },
       segments: parseTranscript(project.transcript),
       variants,
       job: this.latestJob(id),
       exports: exportsList,
       assets: this.listAssets(id),
-      references: this.projectReferences(id)
+      references: this.projectReferences(id),
+      lessons: this.projectLessons(id),
+      experiments,
+      stats: this.listStats(id)
     };
   }
 }
 
-export function stageOf(transcript, readyVariants, exportCount) {
+export function stageOf(transcript, readyVariants, exportCount, testedCount = 0) {
+  if (testedCount > 0) return 'tested';
   if (exportCount > 0) return 'exported';
   if (readyVariants > 0) return 'packaging';
   return transcript && transcript.trim() ? 'ready to generate' : 'brief';

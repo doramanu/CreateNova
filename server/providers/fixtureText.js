@@ -5,7 +5,7 @@
 import { tokenize, stem, parseNumber, isContentToken, looksPlural, titleCase, STOPWORDS } from '../../shared/text.js';
 import { indexTranscript, rankEvidence, quantitiesFor } from '../../shared/claims.js';
 import { ProviderError } from '../lib/errors.js';
-import { summarizePatterns } from '../../shared/patterns.js';
+import { summarizePatterns, analyzeTitle, PATTERN_LABEL } from '../../shared/patterns.js';
 
 // Words that make poor topics on their own: verbs and fillers a transcript uses for everything.
 const WEAK_TOPIC = new Set(['make', 'made', 'want', 'need', 'take', 'takes', 'use', 'try', 'know', 'show', 'today', 'video',
@@ -125,17 +125,36 @@ function applyReferenceStyle(copy, references, analysis, angle, variation) {
   return { ...copy, title, rationale: `${copy.rationale}${why}` };
 }
 
+/**
+ * Applies the creator's lessons from past tests. A lesson that favours this option's framing is cited in its
+ * rationale; one that favours a question title turns the first Outcome take into a question. Lessons decide
+ * framing only: every fact still comes from the transcript.
+ */
+function applyLessons(copy, lessons, analysis, angle, variation) {
+  const newest = [...lessons].sort((a, b) => b.observedOn.localeCompare(a.observedOn));
+  let { title, rationale } = copy;
+  const byAngle = newest.find((l) => l.favours?.angle === angle.key);
+  const asks = newest.find((l) => l.favours?.pattern === 'question');
+  if (asks && angle.key === 'outcome' && variation === 0 && !analyzeTitle(title).patterns.includes('question')) title = `How Do You Get Better ${analysis.topic}?`;
+  const byPattern = newest.find((l) => l.favours?.pattern && analyzeTitle(title).patterns.includes(l.favours.pattern));
+  const quote = (l) => `"${l.text.length > 120 ? `${l.text.slice(0, 117)}…` : l.text}"`;
+  if (byAngle) rationale += ` Your lesson from ${byAngle.observedOn} favours this framing: ${quote(byAngle)}.`;
+  else if (byPattern) rationale += ` ${PATTERN_LABEL[byPattern.favours.pattern]}, as your lesson from ${byPattern.observedOn} suggests: ${quote(byPattern)}.`;
+  return { ...copy, title, rationale };
+}
+
 export function createFixtureTextProvider({ failSlots = [] } = {}) {
   return {
     name: 'fixture',
-    async generate({ project, segments, angle, slot, variation = 0, references = [] }) {
+    async generate({ project, segments, angle, slot, variation = 0, references = [], lessons = [] }) {
       if (failSlots.includes(slot)) {
         throw new ProviderError(`Fixture provider was told to fail option ${slot + 1} (FIXTURE_FAIL_SLOTS).`, { code: 'fixture_failure' });
       }
       if (!segments.length) throw new ProviderError('Add a transcript before generating.', { code: 'no_transcript' });
       const analysis = analyzeTranscript(segments, project);
       const options = TEMPLATES[angle.key];
-      const copy = applyReferenceStyle(options[variation % options.length](analysis), references, analysis, angle, variation);
+      const shaped = applyReferenceStyle(options[variation % options.length](analysis), references, analysis, angle, variation);
+      const copy = applyLessons(shaped, lessons, analysis, angle, variation);
       const evidence = rankEvidence(copy.title, indexTranscript(segments)).map((e) => e.segmentId);
       return {
         ...copy,

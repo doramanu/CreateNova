@@ -16,6 +16,9 @@ import { summarizeJobs } from './metrics.js';
 import { reviewPackage } from '../shared/review.js';
 import { ANGLES } from '../shared/angles.js';
 import { researchRouter } from './routes/research.js';
+import { resultsRouter } from './routes/results.js';
+import { learningRouter } from './routes/learning.js';
+import { analyticsRouter } from './routes/analytics.js';
 
 const root = path.dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 export const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024; // YouTube's custom thumbnail limit
@@ -62,7 +65,7 @@ const STUDIO_HANDOFF = [
   'Upload the video in YouTube Studio as usual.',
   'If your channel has title and thumbnail testing, add these options in the order listed (Studio tests up to three).',
   'Let the test run to completion in Studio; CreateNova does not change anything on YouTube.',
-  'Record the outcome against these exact versions, including "no clear winner".'
+  'Record the outcome in CreateNova\'s Results tab against these exact versions, including "performed the same".'
 ];
 
 export function createApp({ store, runner, youtube, config, log, dataDir }) {
@@ -365,6 +368,9 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
   });
 
   api.use(researchRouter({ store, youtube, log }));
+  api.use(resultsRouter({ store, log }));
+  api.use(learningRouter({ store }));
+  api.use(analyticsRouter({ store, log }));
 
   api.use((req, res) => res.status(404).json({ error: { code: 'not_found', message: 'No such endpoint' } }));
   app.use('/api', api);

@@ -499,6 +499,9 @@ export async function render(ctx) {
       v.references?.length ? h('div', { class: 'stack-sm' }, h('h3', null, 'Shaped by'),
         h('p', { class: 'muted small' }, 'Reference videos linked to the brief when this version was generated. They inform structure only; every fact is checked against your transcript.'),
         h('ul', { class: 'lineage' }, v.references.map((r) => h('li', null, h('a', { href: `#/research?ref=${r.id}` }, r.title), h('span', { class: 'faint small' }, ` · ${SOURCE_LABEL[r.source] || r.source}`))))) : null,
+      v.lessons?.length ? h('div', { class: 'stack-sm' }, h('h3', null, 'Lessons applied'),
+        h('p', { class: 'muted small' }, 'Your lessons linked to the brief when this version was generated. They steer framing; they are not facts.'),
+        h('ul', { class: 'lineage' }, v.lessons.map((l) => h('li', null, h('a', { href: `#/insights?lesson=${l.id}` }, l.text), h('span', { class: 'faint small' }, ` · ${l.observedOn}`))))) : null,
       h('div', { class: 'stack-sm' },
         h('h3', null, 'Evidence from the transcript'),
         shown.length
