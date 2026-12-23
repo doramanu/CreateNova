@@ -244,6 +244,7 @@ try {
 
   // Record the Studio test against that export: Studio's verdict plus optional click numbers.
   await ev(`location.hash = location.hash.replace('/export', '/results')`);
+  await waitFor(`[...document.querySelectorAll('.main button.primary')].some(b => b.textContent === 'Record a test')`, 'results view');
   await click('.main button.primary', 'Record a test');
   await waitFor(`document.querySelector('dialog[open]')`, 'record dialog');
   await click('dialog[open] button.primary', 'Record');
