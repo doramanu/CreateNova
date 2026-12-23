@@ -647,6 +647,49 @@ export class Store {
     return this.db.prepare('DELETE FROM video_stats WHERE id = ?').run(id).changes > 0;
   }
 
+  // ---- early performance ----
+  #tracked(r) {
+    return r ? { videoId: r.video_id, channelId: r.channel_id, title: r.title, publishedAt: r.published_at } : null;
+  }
+
+  /** Follows a video (or refreshes its title and publish time), for one owner. */
+  trackVideo(ownerId, v) {
+    this.db.prepare(`INSERT INTO tracked_videos (owner_id, video_id, channel_id, title, published_at, created_at) VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT (owner_id, video_id) DO UPDATE SET channel_id = excluded.channel_id, title = excluded.title, published_at = excluded.published_at`)
+      .run(owner(ownerId), v.videoId, v.channelId ?? null, v.title || '', v.publishedAt, now());
+    return this.trackedVideo(ownerId, v.videoId);
+  }
+
+  trackedVideo(ownerId, videoId) {
+    return this.#tracked(this.db.prepare('SELECT * FROM tracked_videos WHERE owner_id = ? AND video_id = ?').get(owner(ownerId), videoId));
+  }
+
+  /** The owner's other followed uploads from the same channel, each with its samples, newest first. */
+  channelHistory(ownerId, channelId, exceptVideoId, limit = 10) {
+    return this.db.prepare(`SELECT * FROM tracked_videos WHERE owner_id = ? AND channel_id = ? AND video_id != ?
+      AND EXISTS (SELECT 1 FROM view_samples s WHERE s.owner_id = tracked_videos.owner_id AND s.video_id = tracked_videos.video_id)
+      ORDER BY published_at DESC LIMIT ?`).all(owner(ownerId), channelId, exceptVideoId, limit)
+      .map((r) => ({ ...this.#tracked(r), samples: this.viewSamples(ownerId, r.video_id) }));
+  }
+
+  /** Linked videos published after `since` (across owners), for the background sampler. */
+  videosToSample(since) {
+    return this.db.prepare(`SELECT t.*, (SELECT MAX(at) FROM view_samples s WHERE s.owner_id = t.owner_id AND s.video_id = t.video_id) AS last_at
+      FROM tracked_videos t WHERE t.published_at >= ?
+      AND EXISTS (SELECT 1 FROM projects p WHERE p.owner_id = t.owner_id AND p.published_video_id = t.video_id)`).all(since)
+      .map((r) => ({ ownerId: r.owner_id, ...this.#tracked(r), lastAt: r.last_at }));
+  }
+
+  addViewSample(ownerId, videoId, { at, views, source }) {
+    this.db.prepare(`INSERT INTO view_samples (owner_id, video_id, at, views, source) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT (owner_id, video_id, at) DO UPDATE SET views = excluded.views, source = excluded.source`).run(owner(ownerId), videoId, at, Math.round(views), source);
+  }
+
+  viewSamples(ownerId, videoId) {
+    return this.db.prepare('SELECT at, views, source FROM view_samples WHERE owner_id = ? AND video_id = ? ORDER BY at').all(owner(ownerId), videoId)
+      .map((r) => ({ at: r.at, views: r.views, source: r.source }));
+  }
+
   // ---- accounts and sessions ----
   #user(r) {
     return r ? { id: r.id, email: r.email, name: r.name, isLocal: Boolean(r.is_local), pilotOptIn: Boolean(r.pilot_opt_in), createdAt: r.created_at, lastLoginAt: r.last_login_at } : null;

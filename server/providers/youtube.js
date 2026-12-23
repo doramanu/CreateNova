@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import { ProviderError } from '../lib/errors.js';
 import { parseIsoDuration, watchUrl } from '../../shared/youtube.js';
+import { viewsAt } from '../../shared/early.js';
 
 /** Quota cost of each operation, in Data API units. */
 export const COST = { videos: 1, channelUploads: 3, comments: 1, search: 102 }; // search: search.list (100) + videos + channels
@@ -115,7 +116,23 @@ export function createFixtureYouTubeProvider({ file = new URL('../../fixtures/yo
   // Dates move with the clock so the demo always has recent uploads: "asOf" in the file is served as now.
   const shift = data.asOf ? Date.now() - Date.parse(data.asOf) : 0;
   const moved = (iso) => (iso && shift ? new Date(Date.parse(iso) + shift).toISOString().replace(/\.\d{3}Z$/, 'Z') : iso);
-  const videos = data.channels.flatMap((c) => c.videos.map((v) => ({ ...v, publishedAt: moved(v.publishedAt), channelId: c.channelId, channelTitle: c.title })));
+  // "Your channel (demo)": uploads with views over their first week, so early performance has a curve to read.
+  // A video's view count is read off its curve at its current age, so it grows as the clock moves.
+  const own = data.own?.channels || [];
+  const historyOf = (v, publishedAt, until = Date.now()) => (v.early || [])
+    .map(([h, views]) => ({ at: new Date(Date.parse(publishedAt) + h * 3_600_000).toISOString(), views }))
+    .filter((p) => Date.parse(p.at) <= until);
+  const withCurve = (v, publishedAt) => {
+    if (!v.early) return v;
+    const ageH = (Date.now() - Date.parse(publishedAt)) / 3_600_000;
+    const onCurve = viewsAt(historyOf(v, publishedAt, Infinity), publishedAt, ageH);
+    return { ...v, viewCount: onCurve == null ? v.viewCount ?? v.early.at(-1)[1] : Math.round(onCurve) };
+  };
+  const videos = [...data.channels, ...own].flatMap((c) => c.videos.map((v) => {
+    const publishedAt = moved(v.publishedAt);
+    const { early, ...rest } = withCurve(v, publishedAt);
+    return { ...rest, publishedAt, channelId: c.channelId, channelTitle: c.title };
+  }));
   // Channels that only show up in search results, so the demo competition read has big and small channels.
   const searchable = [...data.channels, ...(data.searchOnly?.channels || [])].flatMap((c) => c.videos.map((v) => ({
     ...v, publishedAt: moved(v.publishedAt), channelId: c.channelId, channelTitle: c.title, channelSubscribers: c.subscriberCount ?? null
@@ -130,7 +147,7 @@ export function createFixtureYouTubeProvider({ file = new URL('../../fixtures/yo
       return ids.map((id) => videos.find((v) => v.videoId === id)).filter(Boolean).map(shape);
     },
     async channelUploads(ref, max = 10) {
-      const c = data.channels.find((x) => (ref.handle ? x.handle === ref.handle : x.channelId === ref.channelId));
+      const c = [...data.channels, ...own].find((x) => (ref.handle ? x.handle === ref.handle : x.channelId === ref.channelId));
       if (!c) return null;
       return { channel: { channelId: c.channelId, title: c.title, handle: c.handle },
         videos: videos.filter((v) => v.channelId === c.channelId).slice(0, max).map(shape) };
@@ -150,6 +167,14 @@ export function createFixtureYouTubeProvider({ file = new URL('../../fixtures/yo
         .filter((x) => x.hits >= need)
         .sort((a, b) => b.hits - a.hits || b.v.viewCount - a.v.viewCount)
         .slice(0, max).map((x) => shape(x.v));
+    },
+    /** Views over a demo upload's first week, as [{ at, views }] up to now. Only the demo has this from public data. */
+    async viewHistory(videoId) {
+      for (const c of own) {
+        const v = c.videos.find((x) => x.videoId === videoId);
+        if (v) return historyOf(v, moved(v.publishedAt));
+      }
+      return [];
     },
     /** The demo channels' illustrated avatars. */
     channelArt: (channelId) => art(channelId),

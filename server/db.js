@@ -296,7 +296,29 @@ const MIGRATIONS = [
    INSERT INTO ideas_new SELECT id, owner_id, text, source, source_ref, status, project_id, created_at, updated_at FROM ideas;
    DROP TABLE ideas;
    ALTER TABLE ideas_new RENAME TO ideas;
-   CREATE INDEX ideas_owner ON ideas (owner_id, created_at);` }
+   CREATE INDEX ideas_owner ON ideas (owner_id, created_at);` },
+
+  // 13: early performance. Videos followed after publishing (the creator's linked videos, and in demo mode the
+  // demo channel's uploads), and dated view counts for each: sampled from public data, or from the demo's history.
+  `CREATE TABLE tracked_videos (
+     owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     video_id TEXT NOT NULL,
+     channel_id TEXT,
+     title TEXT NOT NULL DEFAULT '',
+     published_at TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     PRIMARY KEY (owner_id, video_id)
+   );
+   CREATE INDEX tracked_videos_channel ON tracked_videos (owner_id, channel_id, published_at);
+   CREATE TABLE view_samples (
+     owner_id TEXT NOT NULL,
+     video_id TEXT NOT NULL,
+     at TEXT NOT NULL,
+     views INTEGER NOT NULL CHECK (views >= 0),
+     source TEXT NOT NULL,
+     PRIMARY KEY (owner_id, video_id, at),
+     FOREIGN KEY (owner_id, video_id) REFERENCES tracked_videos (owner_id, video_id) ON DELETE CASCADE
+   );`
 ];
 
 // `upTo` stops at an older schema version; only the migration tests use it.

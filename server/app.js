@@ -25,6 +25,8 @@ import { demandRouter } from './routes/demand.js';
 import { resultsRouter } from './routes/results.js';
 import { learningRouter } from './routes/learning.js';
 import { analyticsRouter } from './routes/analytics.js';
+import { earlyRouter } from './routes/early.js';
+import { EarlyTracker } from './early.js';
 import { guard, requireUser, authRouter } from './auth.js';
 import { access } from './access.js';
 import { validateUploadKit } from '../shared/upload.js';
@@ -76,7 +78,7 @@ const STUDIO_HANDOFF = [
   'Record the outcome in CreateNova\'s Results tab against these exact versions, including "performed the same".'
 ];
 
-export function createApp({ store, runner, youtube, config, log, dataDir }) {
+export function createApp({ store, runner, youtube, config, log, dataDir, early = new EarlyTracker({ store, youtube, log }) }) {
   const app = express();
   const exportsDir = path.join(dataDir, 'exports');
   const assetsDir = path.join(dataDir, 'assets');
@@ -433,6 +435,7 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
   api.use(resultsRouter({ store, log, own }));
   api.use(learningRouter({ store, own }));
   api.use(analyticsRouter({ store, log, own }));
+  api.use(earlyRouter({ early, youtube, own }));
 
   api.use((req, res) => res.status(404).json({ error: { code: 'not_found', message: 'No such endpoint' } }));
   app.use('/api', api);

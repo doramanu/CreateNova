@@ -22,6 +22,8 @@ export function loadConfig(env = process.env) {
       // Local budget, below YouTube's default 10,000 units a day, so research can't starve other uses of the key.
       dailyUnits: Number(env.YOUTUBE_DAILY_UNITS) || 2000
     },
+    // How often linked videos in their first three days get their public view count read (0 turns it off).
+    earlySampleMinutes: env.EARLY_SAMPLE_MINUTES == null || env.EARLY_SAMPLE_MINUTES === '' ? 15 : Math.max(0, Number(env.EARLY_SAMPLE_MINUTES) || 0),
     // Comma-separated slots (0-2) the fixture provider fails on, to rehearse partial failures.
     fixtureFailSlots: (env.FIXTURE_FAIL_SLOTS || '').split(',').filter(Boolean).map(Number),
     seedDemo: env.SEED_DEMO !== 'false',

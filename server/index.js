@@ -12,6 +12,7 @@ import { createOpenAITextProvider } from './providers/openaiText.js';
 import { createFixtureImageProvider, createPollinationsImageProvider } from './providers/images.js';
 import { createYouTubeDataProvider, createFixtureYouTubeProvider } from './providers/youtube.js';
 import { YouTubeService } from './youtube.js';
+import { EarlyTracker } from './early.js';
 
 export function createProviders(config) {
   const text = config.textProvider === 'openai'
@@ -52,6 +53,7 @@ export function createServer(config, overrides = {}) {
   const providers = { ...createProviders(config), ...overrides.providers };
   const runner = new JobRunner({ store, textProvider: providers.text, imageProvider: providers.image, log, ...overrides.runner });
   const youtube = new YouTubeService({ provider: providers.youtube, store, dailyUnits: config.youtube.dailyUnits, log });
-  const app = createApp({ store, runner, youtube, config, log, dataDir: config.dataDir });
-  return { app, store, runner, youtube, db, log };
+  const early = new EarlyTracker({ store, youtube, log });
+  const app = createApp({ store, runner, youtube, config, log, dataDir: config.dataDir, early });
+  return { app, store, runner, youtube, early, db, log };
 }

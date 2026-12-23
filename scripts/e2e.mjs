@@ -411,7 +411,10 @@ try {
   await ev(`(() => { const i = document.querySelector('[aria-label="Published video link"]'); i.value = 'https://www.youtube.com/watch?v=cnDemoOwn01'; })()`);
   await click('[aria-label="Published video"] button', 'Link');
   await waitFor(`document.querySelector('[aria-label="Published video"] a')?.textContent === 'Open on YouTube'`, 'video linked');
-  ok('project linked to its published video');
+  await waitFor(`document.querySelector('.early-verdict.ahead') && document.querySelector('.early-chart .early-usual')`, 'first 48 hours read');
+  const earlyText = await ev(`document.querySelector('.early-card').textContent`);
+  if (!/2,961 views at 30 hours/.test(earlyText) || !/median of 6/.test(earlyText)) throw new Error(`early read: ${earlyText}`);
+  ok('project linked to its published video; its first 30 hours read ahead of the demo channel\'s usual, drawn against it');
 
   // Brief autosave, a new project from scratch, tools, narrow viewport.
   await ev(`location.hash = location.hash.replace('/results', '/brief')`);
