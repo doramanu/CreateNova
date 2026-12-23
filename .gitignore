@@ -20,3 +20,6 @@ Thumbs.db
 
 # Browser test screenshots
 e2e-artifacts/
+
+# Eval reports (CI uploads them as artifacts)
+eval-report.*

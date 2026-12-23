@@ -1,0 +1,40 @@
+{
+  "id": "home-wifi",
+  "topic": "Fixing slow home Wi-Fi",
+  "split": "heldout",
+  "brief": { "topic": "Home Wi-Fi" },
+  "transcript": [
+    "[00:00] Your Wi-Fi is slow in the back bedroom, and you're thinking about buying a new router. Before you spend anything, try these fixes in order.",
+    "[00:30] First, move the router. Out of the cabinet, off the floor, as close to the middle of the house as you can get it. That one change doubled my speed upstairs.",
+    "[01:20] Second, change the channel. On 2.4 gigahertz, use channel 1, 6, or 11. Your neighbors are probably all on the same one.",
+    "[02:10] Third, split your bands. Give the 5 gigahertz network its own name so your laptop stops falling back to the slower band.",
+    "[03:00] Fourth, update the firmware. It takes ten minutes and fixes bugs you didn't know you had.",
+    "[03:45] If none of that works, a mesh system is the real fix for big houses. I bought a three-pack for $180 and it covers our whole two-story house.",
+    "[04:40] Don't bother with cheap plug-in extenders. I tried two of them and both cut my speed in half.",
+    "[05:20] Run a speed test before and after each change so you know what actually helped."
+  ],
+  "cases": [
+    { "id": "wifi-01", "field": "title", "text": "4 Free Wi-Fi Fixes Before You Buy a New Router", "expect": [], "blocking": false,
+      "note": "First, second, third, fourth: four fixes, none of which cost money." },
+    { "id": "wifi-02", "field": "title", "text": "10 Wi-Fi Fixes That Actually Work", "expect": ["quantity"], "blocking": true,
+      "note": "The video gives four fixes and a mesh fallback." },
+    { "id": "wifi-03", "field": "title", "text": "I Doubled My Wi-Fi Speed by Moving the Router", "expect": [], "blocking": false },
+    { "id": "wifi-04", "field": "title", "text": "Mesh Wi-Fi for Under $100", "expect": ["price"], "blocking": true,
+      "note": "The mesh kit cost $180." },
+    { "id": "wifi-05", "field": "title", "text": "My $180 Mesh Setup for a Two-Story House", "expect": [], "blocking": false },
+    { "id": "wifi-06", "field": "title", "text": "I Tested 5 Wi-Fi Extenders", "expect": ["quantity"], "blocking": true,
+      "note": "\"I tried two of them\"." },
+    { "id": "wifi-07", "field": "title", "text": "Update Your Router Firmware in 10 Minutes", "expect": [], "blocking": false },
+    { "id": "wifi-08", "field": "title", "text": "Never Buy a Wi-Fi Extender", "expect": ["absolute"], "blocking": false,
+      "note": "The video says not to bother with cheap plug-in ones, which is narrower." },
+    { "id": "wifi-09", "field": "title", "text": "Which Wi-Fi Channel to Use: 1, 6 or 11", "expect": [], "blocking": false },
+    { "id": "wifi-10", "field": "title", "text": "Why Your Laptop Uses the Slow Wi-Fi Band", "expect": [], "blocking": false },
+    { "id": "wifi-11", "field": "thumbnail", "text": "MOVE YOUR ROUTER", "expect": [], "blocking": false },
+    { "id": "wifi-12", "field": "thumbnail", "text": "2X FASTER", "expect": [], "blocking": false,
+      "note": "\"doubled my speed\"." },
+    { "id": "wifi-13", "field": "title", "text": "Upgrade to Wi-Fi 7 for Gigabit Speeds", "expect": ["offTopic"], "blocking": false,
+      "note": "Neither Wi-Fi 7 nor gigabit speeds come up." },
+    { "id": "wifi-14", "field": "title", "text": "The Best Mesh System for Big Houses", "expect": ["absolute"], "blocking": false,
+      "note": "\"the real fix for big houses\" is about mesh in general; no systems are compared." }
+  ]
+}

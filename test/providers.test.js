@@ -64,3 +64,17 @@ test('prompt keeps long transcripts within budget', () => {
   const msgs = buildMessages({ ...input, segments: many });
   assert.ok(msgs[1].content.length < 16_000);
 });
+
+test('fixture topic inference never spans a clause, and skips units', () => {
+  const wifi = parseTranscript('Before you spend anything, try these fixes. Move the router. The router matters. Router placement is everything.');
+  assert.equal(analyzeTranscript(wifi, { topic: '' }).topic, 'Router');
+});
+
+test('fixture only offers a "which one?" comparison when the video walks through the items', async () => {
+  const clicks = parseTranscript('Total sales in two clicks. Two clicks is all it takes. I tested it.');
+  const p = createFixtureTextProvider();
+  const out = await p.generate({ project: { topic: 'Pivot Tables' }, segments: clicks, angle: ANGLES[2], slot: 2, variation: 1 });
+  assert.doesNotMatch(out.title, /Which One/);
+  const mics = await p.generate({ ...input, variation: 1 });
+  assert.match(mics.title, /^3 Budget Microphones: Which One Is Worth It\?$/);
+});

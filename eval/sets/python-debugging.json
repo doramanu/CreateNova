@@ -1,0 +1,38 @@
+{
+  "id": "python-debugging",
+  "topic": "Debugging Python in VS Code",
+  "split": "dev",
+  "brief": { "topic": "Python Debugging" },
+  "transcript": [
+    "[00:00] If you're still debugging Python with print statements, this video will save you hours. I'll show you the debugger that's already built into VS Code.",
+    "[00:35] Set a breakpoint by clicking left of the line number. Press F5, pick Python File, and your script stops right there.",
+    "[01:20] Now you can hover over any variable to see its value. No more print, run, read, delete, repeat.",
+    "[02:05] The four buttons you need are continue, step over, step into, and step out. Step over runs the line; step into goes inside the function call.",
+    "[03:00] Conditional breakpoints are my favorite trick. Right-click the breakpoint, add a condition like i == 500, and it only stops when that's true.",
+    "[03:50] The watch panel lets you track an expression as you step. I use it for list lengths and dictionary keys.",
+    "[04:40] When it crashes, the call stack panel shows exactly which function called which. That alone finds most of my bugs.",
+    "[05:30] I switched my whole team to this last year and we stopped shipping print statements to production.",
+    "[06:10] Everything here is free. If you use PyCharm, the buttons have the same names."
+  ],
+  "cases": [
+    { "id": "py-01", "field": "title", "text": "Stop Debugging Python With Print Statements", "expect": [], "blocking": false },
+    { "id": "py-02", "field": "title", "text": "The 4 VS Code Debugger Buttons You Need", "expect": [], "blocking": false },
+    { "id": "py-03", "field": "title", "text": "7 Debugger Buttons Every Python Dev Needs", "expect": ["quantity", "absolute"], "blocking": true,
+      "fix": "4 Debugger Buttons Every Python Dev Needs", "note": "The video names four buttons." },
+    { "id": "py-04", "field": "title", "text": "Conditional Breakpoints: My Favorite Python Trick", "expect": [], "blocking": false },
+    { "id": "py-05", "field": "title", "text": "I Built a Python Debugger From Scratch", "expect": ["experience", "offTopic"], "blocking": false,
+      "note": "The debugger is built into VS Code; the creator builds nothing." },
+    { "id": "py-06", "field": "title", "text": "Find Bugs Fast With the Call Stack", "expect": [], "blocking": false },
+    { "id": "py-07", "field": "title", "text": "Python Debugging in VS Code (Free)", "expect": [], "blocking": false },
+    { "id": "py-08", "field": "title", "text": "The Best Python Debugger", "expect": ["absolute"], "blocking": false,
+      "note": "The video never compares debuggers." },
+    { "id": "py-09", "field": "title", "text": "How I Saved My Team 100 Hours of Debugging", "expect": ["quantity"], "blocking": false,
+      "note": "\"save you hours\" never puts a number on it." },
+    { "id": "py-10", "field": "title", "text": "PyCharm Debugger Tutorial", "expect": ["offTopic"], "blocking": false,
+      "note": "PyCharm gets one sentence; the video is about VS Code." },
+    { "id": "py-11", "field": "thumbnail", "text": "NO MORE PRINT()", "expect": [], "blocking": false },
+    { "id": "py-12", "field": "thumbnail", "text": "STOP AT i == 500", "expect": [], "blocking": false },
+    { "id": "py-13", "field": "title", "text": "Debug Python in 10 Minutes a Day", "expect": ["duration"], "blocking": false },
+    { "id": "py-14", "field": "thumbnail", "text": "4 BUTTONS", "expect": [], "blocking": false }
+  ]
+}

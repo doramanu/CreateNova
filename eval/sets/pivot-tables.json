@@ -1,0 +1,39 @@
+{
+  "id": "pivot-tables",
+  "topic": "Excel pivot tables for beginners",
+  "split": "dev",
+  "brief": { "topic": "Pivot Tables" },
+  "transcript": [
+    "[00:00] In this video I'll show you how to build a pivot table in Excel in under five minutes, even if you've never made one.",
+    "[00:30] Start with clean data: one header row, no blank rows, and one type of data per column. Pivot tables break on messy data more than anything else.",
+    "[01:10] Select any cell in your data, go to Insert, and click PivotTable. Excel guesses the range; check it before you click OK.",
+    "[01:45] Drag Region into Rows and Sales into Values. That's your first summary: total sales by region, in two clicks.",
+    "[02:30] Now drag Month into Columns. You've got a cross-tab that would take twenty minutes to build with formulas.",
+    "[03:15] Right-click a value and change Summarize By from Sum to Average if you want averages instead of totals.",
+    "[03:50] The three features I use every day are filters, slicers, and Show Values As percentage of total.",
+    "[04:40] One warning: pivot tables don't refresh on their own. When your data changes, right-click and hit Refresh.",
+    "[05:10] This works in Excel 2016 and newer, and in Excel for the web. Google Sheets has pivot tables too, but the menus are different.",
+    "[05:45] Download the practice file from the description and try it yourself."
+  ],
+  "cases": [
+    { "id": "pt-01", "field": "title", "text": "Excel Pivot Tables in 5 Minutes (Beginner Tutorial)", "expect": [], "blocking": false },
+    { "id": "pt-02", "field": "title", "text": "Excel Pivot Tables in 60 Seconds", "expect": ["duration"], "blocking": false,
+      "note": "The video promises under five minutes, not one." },
+    { "id": "pt-03", "field": "title", "text": "The 3 Pivot Table Features I Use Every Day", "expect": [], "blocking": false },
+    { "id": "pt-04", "field": "title", "text": "10 Pivot Table Tricks Every Analyst Needs", "expect": ["quantity", "absolute"], "blocking": true,
+      "note": "The video never counts tricks; \"every day\" in the video is not \"every analyst\"." },
+    { "id": "pt-05", "field": "title", "text": "Pivot Tables in Google Sheets: Full Guide", "expect": ["offTopic"], "blocking": false,
+      "note": "Google Sheets gets one sentence; the video is about Excel." },
+    { "id": "pt-06", "field": "title", "text": "Build a Cross-Tab in 2 Clicks", "expect": [], "blocking": false },
+    { "id": "pt-07", "field": "title", "text": "Why Your Pivot Table Won't Refresh", "expect": [], "blocking": false },
+    { "id": "pt-08", "field": "title", "text": "I Tested Every Pivot Table Setting", "expect": ["experience", "absolute"], "blocking": false },
+    { "id": "pt-09", "field": "title", "text": "Excel Pivot Tables: The Complete Course for $9", "expect": ["price"], "blocking": false,
+      "note": "The video never mentions money." },
+    { "id": "pt-10", "field": "thumbnail", "text": "2 CLICKS", "expect": [], "blocking": false },
+    { "id": "pt-11", "field": "thumbnail", "text": "5 MIN PIVOTS", "expect": [], "blocking": false,
+      "note": "Five minutes is what the video promises." },
+    { "id": "pt-12", "field": "title", "text": "Clean Your Data Before You Pivot (Or It Breaks)", "expect": [], "blocking": false },
+    { "id": "pt-13", "field": "title", "text": "The Secret Excel Feature Nobody Uses", "expect": ["absolute"], "blocking": false },
+    { "id": "pt-14", "field": "title", "text": "Pivot Tables vs Formulas: 20 Minutes vs 2 Clicks", "expect": [], "blocking": false }
+  ]
+}

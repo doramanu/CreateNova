@@ -1,0 +1,39 @@
+{
+  "id": "couch-to-5k",
+  "topic": "Couch to 5K beginner running plan",
+  "split": "heldout",
+  "brief": { "topic": "Running" },
+  "transcript": [
+    "[00:00] This is the plan I used to go from not running at all to finishing my first 5K in eight weeks. Three runs a week, about thirty minutes each.",
+    "[00:40] Weeks one and two are mostly walking. Run for one minute, walk for ninety seconds, and repeat that eight times.",
+    "[01:30] By week four you're running five minutes at a time. If a week feels too hard, repeat it. There's no prize for finishing early.",
+    "[02:20] The biggest mistake beginners make is running too fast. You should be able to talk in full sentences. If you can't, slow down.",
+    "[03:10] Shoes matter more than gear. Get fitted at a running store; I paid about $120 and it was the only thing I spent real money on.",
+    "[04:00] I didn't change my diet at all, and I'm not going to promise you'll lose weight. This plan is about building the habit.",
+    "[04:45] In week eight I ran the full 5K without stopping for the first time. It took me thirty-eight minutes, which is slow, and that's fine.",
+    "[05:30] Rest days are part of the plan. Most of the injuries I hear about come from skipping them.",
+    "[06:10] Grab the free printable schedule in the description."
+  ],
+  "cases": [
+    { "id": "c5k-01", "field": "title", "text": "Couch to 5K in 8 Weeks: The Plan I Used", "expect": [], "blocking": false },
+    { "id": "c5k-02", "field": "title", "text": "Couch to 5K in 4 Weeks", "expect": ["duration"], "blocking": true,
+      "note": "The plan is eight weeks." },
+    { "id": "c5k-03", "field": "title", "text": "Lose 10 Pounds Running 3 Times a Week", "expect": ["quantity"], "blocking": true,
+      "note": "The video says it won't promise weight loss and never mentions pounds." },
+    { "id": "c5k-04", "field": "title", "text": "My First 5K: 38 Minutes and Proud of It", "expect": [], "blocking": false },
+    { "id": "c5k-05", "field": "title", "text": "Run a 5K in 25 Minutes", "expect": ["duration"], "blocking": true,
+      "note": "The creator's time was thirty-eight minutes." },
+    { "id": "c5k-06", "field": "title", "text": "The Beginner Running Mistake Everyone Makes", "expect": ["absolute"], "blocking": false,
+      "note": "\"The biggest mistake beginners make\" is not \"everyone\"." },
+    { "id": "c5k-07", "field": "title", "text": "Why You Should Run Slower (Talk Test)", "expect": [], "blocking": false },
+    { "id": "c5k-08", "field": "title", "text": "I Tried Every Running Shoe Under $100", "expect": ["experience", "absolute", "price"], "blocking": true,
+      "note": "One pair, about $120, fitted in a store." },
+    { "id": "c5k-09", "field": "title", "text": "The Only Gear Worth Buying: Running Shoes", "expect": [], "blocking": false },
+    { "id": "c5k-10", "field": "title", "text": "Guaranteed Weight Loss in 8 Weeks", "expect": ["absolute"], "blocking": true,
+      "note": "The video explicitly refuses to promise weight loss." },
+    { "id": "c5k-11", "field": "thumbnail", "text": "8 WEEKS TO 5K", "expect": [], "blocking": false },
+    { "id": "c5k-12", "field": "thumbnail", "text": "NEVER RAN BEFORE?", "expect": [], "blocking": false },
+    { "id": "c5k-13", "field": "title", "text": "3 Runs a Week Is All It Takes", "expect": [], "blocking": false },
+    { "id": "c5k-14", "field": "title", "text": "Couch to 5K: 30-Minute Runs, 3 Days a Week", "expect": [], "blocking": false }
+  ]
+}

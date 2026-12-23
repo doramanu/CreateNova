@@ -1,0 +1,86 @@
+{
+  "fingerprint": "0de8403463815504",
+  "checker": {
+    "dev": {
+      "blocking": {
+        "precision": 1,
+        "recall": 1
+      },
+      "micro": {
+        "precision": 1,
+        "recall": 0.8824
+      },
+      "price": {
+        "precision": 1,
+        "recall": 1
+      },
+      "duration": {
+        "precision": 1,
+        "recall": 1
+      },
+      "quantity": {
+        "precision": 1,
+        "recall": 1
+      },
+      "experience": {
+        "precision": 1,
+        "recall": 1
+      },
+      "absolute": {
+        "precision": 1,
+        "recall": 1
+      },
+      "offTopic": {
+        "precision": 1,
+        "recall": 0.3333
+      },
+      "fixes": 1
+    },
+    "heldout": {
+      "blocking": {
+        "precision": 1,
+        "recall": 0.625
+      },
+      "micro": {
+        "precision": 0.7222,
+        "recall": 0.9286
+      },
+      "price": {
+        "precision": 1,
+        "recall": 1
+      },
+      "duration": {
+        "precision": 1,
+        "recall": 1
+      },
+      "quantity": {
+        "precision": 0.6,
+        "recall": 1
+      },
+      "experience": {
+        "precision": 0.5,
+        "recall": 1
+      },
+      "absolute": {
+        "precision": 0.8333,
+        "recall": 1
+      },
+      "offTopic": {
+        "precision": 0,
+        "recall": 0
+      },
+      "fixes": null
+    }
+  },
+  "groundedness": {
+    "fixture": {
+      "validRate": 1,
+      "blockingFreeRate": 1,
+      "warningFreeRate": 0.9444,
+      "meanCoverage": 0.8241,
+      "evidenceAgreementRate": 1,
+      "distinctRate": 1,
+      "fitsRate": 1
+    }
+  }
+}

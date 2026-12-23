@@ -79,3 +79,55 @@ test('review flags near-duplicate angles and text that is unreadable at phone si
   assert.ok(!review.c.flags.some((f) => f.code === 'duplicate-angle'));
   assert.equal(review.c.counts.error, 0);
 });
+
+// ---- Rules added after the Phase 2C eval. Each one came from a miss in the dev split (eval/sets). ----
+
+const sourdough = indexTranscript(parseTranscript([
+  '[00:00] My weekend sourdough schedule. It takes about two days from feeding the starter to slicing the loaf.',
+  '[02:10] Add the salt. Then you do four sets of stretch and folds, thirty minutes apart.',
+  '[04:45] Preheat the oven to 250 degrees Celsius for forty-five minutes.'
+].join('\n')));
+const sdCodes = (text, field) => checkCopy(text, sourdough, field).flags.map((f) => `${f.severity}:${f.code}`);
+
+test('a negated word in the video contradicts the absolute claim ("It\'s not perfect")', () => {
+  assert.ok(codes('Perfect Studio Sound With a Budget Mic').includes('warning:absolute-contradicted'));
+});
+
+test('"every" is only supported over the same thing ("every day" does not back "Every Analyst")', () => {
+  const pivots = indexTranscript(parseTranscript('The three features I use every day are filters and slicers.'));
+  const flag = checkCopy('Tips Every Analyst Needs', pivots).flags.find((f) => f.code === 'absolute-claim');
+  assert.equal(flag?.severity, 'warning');
+  assert.ok(!checkCopy('Features I Use Every Day', pivots).flags.some((f) => f.code === 'absolute-claim'));
+});
+
+test('first-person claims need a first-person statement, not just the verb', () => {
+  const vscode = indexTranscript(parseTranscript("I'll show you the debugger that's already built into VS Code."));
+  assert.ok(checkCopy('I Built a Python Debugger', vscode).flags.some((f) => f.code === 'experience-unverified'));
+  assert.ok(!codes('I Tested 3 Budget Microphones').includes('warning:experience-unverified'));
+});
+
+test('a duration shorter than the video says it takes is an error with evidence', () => {
+  const f = checkCopy('Sourdough Bread in 2 Hours', sourdough).flags.find((x) => x.code === 'duration-mismatch');
+  assert.equal(f.severity, 'error');
+  assert.deepEqual(f.evidence, ['s1']);
+  assert.ok(!sdCodes('Sourdough in 3 Days').includes('error:duration-mismatch'), 'a longer promise is not a broken one');
+});
+
+test('rates ("30 minutes a day") are checked as rates, and hyphenated durations are read', () => {
+  assert.ok(sdCodes('Sourdough in 30 Minutes a Day').includes('warning:duration-unverified'));
+  assert.ok(!sdCodes('2-DAY LOAF', 'thumbnail').some((c) => c.includes('duration')));
+});
+
+test('numbers on units measure rather than count ("250°C", "45 Minutes")', () => {
+  assert.deepEqual(sdCodes('Bake Sourdough at 250°C for 45 Minutes').filter((c) => !c.startsWith('info')), []);
+  assert.equal(checkCopy('Bake Sourdough at 300°C', sourdough).flags.find((x) => x.code === 'quantity-overstated').suggestion.text, 'Bake Sourdough at 250°C');
+});
+
+test('"four sets of stretch and folds" counts the folds', () => {
+  const f = checkCopy('Sourdough With 5 Stretch and Folds', sourdough).flags.find((x) => x.code === 'quantity-overstated');
+  assert.equal(f.suggestion.text, 'Sourdough With 4 Stretch and Folds');
+});
+
+test('a singular "one" names a thing rather than promising a count', () => {
+  assert.ok(!codes('Three Mics, One Bedroom: Which Is Worth It?').some((c) => c.includes('quantity')));
+});
