@@ -131,3 +131,74 @@ test('"four sets of stretch and folds" counts the folds', () => {
 test('a singular "one" names a thing rather than promising a count', () => {
   assert.ok(!codes('Three Mics, One Bedroom: Which Is Worth It?').some((c) => c.includes('quantity')));
 });
+
+// ---- v0.9: numbers bound to what they measure, lists, refusals ----------------------------------------------
+
+const chain = indexTranscript(parseTranscript([
+  '[00:00] Your bike chain squeaks. Before you buy a new chain, try these fixes in order.',
+  '[00:30] First, wipe the chain with a rag. Most noisy chains are just dirty.',
+  '[01:10] Second, scrub the cassette with a brush. Third, use a dry lube on the rollers.',
+  '[02:00] Signs it needs replacing: it skips under load, it squeaks after oiling, or it stretches past the mark in a month or two.',
+  '[02:40] Cleaning a chain in degreaser takes me about twenty minutes. Soak it first, about ten minutes.',
+  '[03:30] I bought cheap chain checkers too. I tried three of them and all of them read wrong.',
+  '[04:10] My chain tool cost $35. Good lube is about $8 a bottle at the shop I use.',
+  '[04:50] A clean chain keeps two weeks of daily riding. Oil it three times a week.',
+  "[05:30] I'm not going to promise this saves a worn chain. The mistake I see most often is too much oil."
+].join('\n')));
+const kCodes = (text, field) => checkCopy(text, chain, field).flags.map((f) => `${f.severity}:${f.code}`);
+
+test('an ordinal run counts the plural that introduced it ("these fixes… First… Third")', () => {
+  assert.deepEqual(kCodes('3 Chain Fixes Before You Buy a New Chain').filter((c) => c.includes('quantity')), []);
+  const over = checkCopy('5 Chain Fixes Before You Buy a New Chain', chain).flags.find((f) => f.code === 'quantity-overstated');
+  assert.equal(over.severity, 'error');
+  assert.equal(over.suggestion.text, '3 Chain Fixes Before You Buy a New Chain');
+});
+
+test('a colon list counts its items, and a conjunction inside the last item does not split it', () => {
+  assert.deepEqual(kCodes('3 Signs Your Chain Needs Replacing').filter((c) => c.includes('quantity')), []);
+  assert.ok(kCodes('4 Signs Your Chain Needs Replacing').includes('error:quantity-overstated'));
+});
+
+test('"three of them" counts the plural it refers to, and "tried" backs "tested"', () => {
+  const flags = kCodes('I Tested 6 Chain Checkers');
+  assert.ok(flags.includes('error:quantity-overstated'));
+  assert.ok(!flags.some((c) => c.includes('experience')));
+});
+
+test('a noun the video only uses in the singular is a count of one', () => {
+  assert.ok(kCodes('I Tested 4 Chain Tools').includes('error:quantity-overstated'));
+  // "The mistake I see most often" picks one of several, so a count of mistakes is only unverified.
+  assert.ok(kCodes('2 Mistakes That Ruin Chains').includes('warning:quantity-unverified'));
+});
+
+test('a rate price does not back a total ("$8 a bottle" is not "Under $10")', () => {
+  assert.ok(kCodes('A Clean Chain for Under $10').includes('error:price-mismatch'));
+  assert.deepEqual(kCodes('Good Lube for $8 a Bottle').filter((c) => c.includes('price')), []);
+});
+
+test('stated durations include "takes me" and bare estimates, and longevity is checked the other way', () => {
+  assert.ok(kCodes('Clean a Chain in 5 Minutes').includes('error:duration-mismatch'));
+  assert.ok(kCodes('A Chain That Lasts 2 Months').includes('error:duration-mismatch'));
+  assert.deepEqual(kCodes('A Chain That Lasts 2 Weeks').filter((c) => c.includes('duration')), []);
+});
+
+test('a schedule is a rate, not a count ("3 Times a Week")', () => {
+  assert.deepEqual(kCodes('Oil It 3 Times a Week').filter((c) => c.includes('quantity')), []);
+});
+
+test('a guarantee the video refuses to make blocks export', () => {
+  assert.ok(kCodes('Guaranteed to Save Any Chain').includes('error:absolute-contradicted'));
+});
+
+test('short and numeric tokens never make copy off-topic on their own', () => {
+  for (const thumb of ['2X FASTER', 'CHAIN Em', 'LUBE +5 CM']) {
+    assert.ok(!kCodes(thumb, 'thumbnail').includes('warning:off-transcript'), thumb);
+  }
+});
+
+test('a price with a thousands separator is one price ("$3,200" is not "$3" and 200 of something)', () => {
+  const pay = indexTranscript(parseTranscript('[00:00] My take-home pay is $3,200 a month, and rent is $1,150.'));
+  const flags = checkCopy('Rent for $1,150 on $3,200 a Month', pay).flags;
+  assert.deepEqual(flags.filter((f) => f.severity !== 'info').map((f) => f.code), []);
+  assert.ok(checkCopy('Rent Under $1,000', pay).flags.some((f) => f.code === 'price-mismatch' && f.message.includes('$1,150')));
+});

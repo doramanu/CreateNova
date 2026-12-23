@@ -118,7 +118,7 @@ Evidence is ranked by IDF-weighted term overlap.
 
 ## Evaluation
 
-`eval/` holds labelled sets (one JSON file per transcript, tagged `dev` or `heldout`), a scoring library and a CLI. The checker is scored per rule family. Only warnings and errors count as detections. The export-blocking decision is scored separately, because that is the one with consequences. Generation is scored by running a provider over every set and putting each option through the same checker. `eval/baseline.json` stores the gated numbers and a fingerprint of the labelled sets. CI fails on any regression, and on any label change that wasn't accepted with `--update-baseline`, so the numbers in the README can't silently drift. A unit test runs the same gate, so `npm test` catches regressions before CI does.
+`eval/` holds labelled sets (one JSON file per transcript, tagged `dev` or `heldout`), a scoring library and a CLI. The checker is scored per rule family. Only warnings and errors count as detections. The export-blocking decision is scored separately, because that is the one with consequences. Generation is scored by running a provider over every set and putting each option through the same checker. `eval/baseline.json` stores the gated numbers and a fingerprint of the labelled sets. CI fails on any regression, and on any label change that wasn't accepted with `--update-baseline`, so the numbers in the README can't silently drift. A unit test runs the same gate, so `npm test` catches regressions before CI does. Held-out cases carry a second, blind label in `eval/second-labels.json`. `eval/agreement.js` reports Cohen's kappa per rule, and a case the two labels disagree on is marked `disputed` and skipped by the loader.
 
 ## Visual distinctness
 

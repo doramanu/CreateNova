@@ -1,7 +1,8 @@
 {
   "id": "bike-puncture",
   "topic": "Fixing a bike puncture on the road",
-  "split": "heldout",
+  "split": "dev",
+  "history": "Held out until v0.8. Its misses were read and published by cause, so from v0.9 it is dev.",
   "brief": { "topic": "Bike Repair" },
   "transcript": [
     "[00:00] A flat tyre on the road doesn't have to end your ride. This is how to fix a puncture in about fifteen minutes with a kit that fits in your saddle bag.",

@@ -141,7 +141,8 @@ async function main() {
 
   const report = { fingerprint, checker, groundedness };
 
-  console.log(`\nCreateNova eval · ${sets.length} transcripts · ${results.length} labelled cases · sets ${fingerprint}\n`);
+  const disputed = sets.reduce((n, s) => n + (s.disputed || 0), 0);
+  console.log(`\nCreateNova eval · ${sets.length} transcripts · ${results.length} labelled cases${disputed ? ` (${disputed} disputed, not scored)` : ''} · sets ${fingerprint}\n`);
   for (const [split, s] of Object.entries(checker)) {
     console.log(`Promise checker · ${split}`);
     console.log(checkerTable('rule', s), '\n');
@@ -150,7 +151,9 @@ async function main() {
   console.log('Generation groundedness');
   for (const [name, g] of Object.entries(groundedness)) console.log(groundednessBlock(name, g, args.verbose), '\n');
 
-  const current = baselineOf({ fingerprint, checker: { dev: checker.dev, heldout: checker.heldout }, groundedness });
+  // Only the splits that ran: `--split heldout` has no dev numbers to record.
+  const splits = Object.fromEntries(['dev', 'heldout'].filter((s) => checker[s]).map((s) => [s, checker[s]]));
+  const current = baselineOf({ fingerprint, checker: splits, groundedness });
   let exitCode = 0;
   if (args.update) {
     let previous = {};

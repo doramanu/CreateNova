@@ -1,7 +1,8 @@
 {
   "id": "couch-to-5k",
   "topic": "Couch to 5K beginner running plan",
-  "split": "heldout",
+  "split": "dev",
+  "history": "Held out until v0.8. Its misses were read and published by cause, so from v0.9 it is dev.",
   "brief": { "topic": "Running" },
   "transcript": [
     "[00:00] This is the plan I used to go from not running at all to finishing my first 5K in eight weeks. Three runs a week, about thirty minutes each.",

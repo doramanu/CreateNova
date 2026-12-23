@@ -174,6 +174,48 @@ The other items were left for later:
 
 **Limits:** the pairs are synthetic, and one author made the generator, the labels and the hash. A thumbnail with the same layout and palette but a different face or photo will look alike to it. JPEG exports (over 2 MB as PNG) aren't checked.
 
+## Phase 7: Checker v2, measured on data nobody tuned against (done)
+
+**Why this one.** The checker is the product's core claim. Its held-out blocking recall (52%) was the weakest
+number the project published, and Phase 5 left four miss causes written down but unfixed. Fixing them against
+the cases that exposed them would have made the held-out number meaningless. So the phase started with new data.
+
+### What was built
+
+- **A fresh held-out set:**
+  - An agent given only the labelling guide wrote six new transcripts and 90 cases.
+  - A second agent labelled the same copy blind and agreed on 87 (κ 0.93–1.00 per rule).
+  - Disputed cases stay in the files and are never scored. `npm run eval:agreement` recomputes all of this.
+  - The old held-out sets became dev, because their misses had been read.
+- **Checker fixes from dev misses:**
+  - unnumbered lists, ordinal runs and "two of them";
+  - singular-only nouns;
+  - rate prices and schedules;
+  - "takes me" and bare-estimate durations, plus how long things keep;
+  - explicit refusals that contradict "Guaranteed";
+  - short tokens in the off-topic check.
+- **Two eval fixes:** `--split` no longer crashes, and "$3,200" parses as one price.
+
+**Exit gate (met):**
+- The fresh sets and their labels were committed with the old checker's baseline before the new checker ran on them.
+- The new checker was measured on them once.
+- The result is published, as are the misses by cause ([eval/README.md](../eval/README.md#v09-a-fresh-held-out-set-labelled-twice)).
+
+| Fresh held out (87 cases) | v0.8 | v0.9 |
+|---|--:|--:|
+| All rules F1 | 66.1% | 69.0% |
+| Blocks export: precision / recall | 61.9% / 32.5% | 65.2% / 37.5% |
+
+**What it showed.** Dev rose ten points and held out three. Most fixes handle patterns the new copy rarely uses.
+The new misses point elsewhere:
+- a stemmer bug that makes off-topic raise false alarms;
+- experience claims with any verb;
+- subjects a video explicitly sets aside;
+- contradicted absolutes that labellers block and the checker only warns on.
+
+**Limits.** Both labellers are the same model, so their agreement is not independent human judgement. The fresh
+sets are now spent: the next round of fixes needs another fresh set, ideally labelled by pilot creators.
+
 ## Later, if evidence supports it
 
 Watchlists, scheduled research digests, deeper channel analytics, bulk workflows, and visual comparison against reference videos' thumbnails, which would need server-side JPEG decoding. Billing and ads only after the product is validated.

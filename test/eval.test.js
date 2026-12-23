@@ -83,3 +83,43 @@ test('the real labelled sets load, and the checker meets the committed baseline'
   const baseline = JSON.parse(fs.readFileSync(path.join(root, 'eval/baseline.json'), 'utf8'));
   assert.deepEqual(compareToBaseline(baselineOf({ fingerprint, checker, groundedness }), baseline), []);
 });
+
+test('the eval CLI runs one split on its own', async () => {
+  const { execFile } = await import('node:child_process');
+  const root = path.resolve(import.meta.dirname, '..');
+  for (const split of ['dev', 'heldout']) {
+    const result = await new Promise((resolve) => {
+      execFile(process.execPath, ['eval/run.js', '--split', split], { cwd: root }, (err, stdout, stderr) => resolve({ code: err?.code ?? 0, stdout, stderr }));
+    });
+    assert.equal(result.code, 0, `--split ${split}: ${result.stderr}`);
+    assert.match(result.stdout, new RegExp(`Promise checker · ${split}`));
+  }
+});
+
+test("Cohen's kappa is exact on known tables and undefined when both raters are constant", async () => {
+  const { cohensKappa, agreement } = await import('../eval/agreement.js');
+  // 20 yes/yes, 5 yes/no, 10 no/yes, 15 no/no: observed 0.7, expected 0.5, kappa 0.4.
+  const pairs = [...Array(20).fill([true, true]), ...Array(5).fill([true, false]), ...Array(10).fill([false, true]), ...Array(15).fill([false, false])];
+  assert.ok(Math.abs(cohensKappa(pairs) - 0.4) < 1e-12);
+  assert.equal(cohensKappa([[false, false], [false, false]]), null);
+  assert.equal(cohensKappa([[true, false], [false, true]]), -1);
+
+  const cases = [{ id: 'a', expect: ['price'], blocking: true }, { id: 'b', expect: [], blocking: false }];
+  const r = agreement(cases, { a: { expect: ['price'], blocking: false }, b: { expect: [], blocking: false } });
+  assert.equal(r.exact, 1);
+  assert.deepEqual(r.disagreements.map((d) => d.id), ['a']);
+  assert.equal(r.families.price.agree, 1);
+  assert.throws(() => agreement(cases, {}), /No second label/);
+});
+
+test('disputed cases stay in the file but are never scored', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cn-disputed-'));
+  fs.writeFileSync(path.join(dir, 'x.json'), JSON.stringify({
+    id: 'x', split: 'heldout', transcript: ['[00:00] Hello there.'],
+    cases: [{ id: 'x-1', field: 'title', text: 'Hello', expect: [], blocking: false },
+      { id: 'x-2', field: 'title', text: 'Hi', expect: [], blocking: false, disputed: 'labellers disagreed' }]
+  }));
+  const { sets } = loadSets(dir, dir);
+  assert.deepEqual(sets[0].cases.map((c) => c.id), ['x-1']);
+  assert.equal(sets[0].disputed, 1);
+});

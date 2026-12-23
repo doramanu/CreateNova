@@ -1,0 +1,161 @@
+{
+  "id": "container-tomatoes",
+  "topic": "Growing tomatoes in containers on a balcony",
+  "split": "heldout",
+  "brief": {
+    "topic": "Container tomatoes"
+  },
+  "transcript": [
+    "[00:00] Hi friends! Today I'm walking you through how I grow tomatoes in containers on my balcony. No garden needed. This is my fourth summer doing it this way.",
+    "[00:50] Containers first. You want at least 5 gallons per plant. I use 10-gallon fabric grow bags, which were about $6 each. Whatever you use, it has to drain. Potting mix is where most of the money goes, so watch for sales.",
+    "[01:55] Variety matters in pots. I like determinate or dwarf types. This year I grew three: Tiny Tim, Patio Choice Yellow and Celebrity. I haven't grown big heirlooms like Brandywine in pots. I've heard they struggle, but I honestly can't speak to it.",
+    "[03:10] Soil: fill with potting mix, never garden soil, which packs down and drowns the roots. I mix in a couple of handfuls of compost.",
+    "[04:20] Planting: bury the stem deep, right up to the first set of leaves, because tomatoes root along the buried stem. Wait until after your last frost, when nights stay above 50 degrees.",
+    "[05:30] Sun: six to eight hours of direct sun. My balcony gets about seven.",
+    "[06:40] Watering is where container tomatoes live or die. Pots dry out fast, so in July I water every day, sometimes twice. Water at the base, not the leaves. Uneven watering is what causes blossom end rot.",
+    "[07:50] Feeding: once flowers show up, give them a liquid tomato feed every two weeks.",
+    "[08:50] Support: a cage or a stake. I just use bamboo stakes and soft ties.",
+    "[09:45] Timing and results: from transplant to the first ripe tomato took about 60 days for Tiny Tim and closer to 80 for Celebrity. Last summer, from three plants on this balcony, I picked about 15 pounds. Even when you do everything right, you'll lose a few to cracking. And I'm not getting into pests and diseases here; that's going to be its own video."
+  ],
+  "cases": [
+    {
+      "id": "tom-01",
+      "field": "title",
+      "text": "How I Grow Tomatoes in Containers on My Balcony",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "tom-02",
+      "field": "title",
+      "text": "Never Use Garden Soil in Pots (Container Tomato Guide)",
+      "expect": [],
+      "blocking": false,
+      "note": "The video says potting mix, never garden soil."
+    },
+    {
+      "id": "tom-03",
+      "field": "title",
+      "text": "First Ripe Tomatoes in 30 Days",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The video says the first ripe tomato took 60 to 80 days."
+    },
+    {
+      "id": "tom-04",
+      "field": "title",
+      "text": "Container Tomato Pests and Diseases Explained",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The video explicitly says it is not covering pests and diseases."
+    },
+    {
+      "id": "tom-05",
+      "field": "title",
+      "text": "5 Tomato Varieties I Grew in Pots This Year",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "3 Tomato Varieties I Grew in Pots This Year",
+      "note": "The creator says she grew three varieties this year and names them."
+    },
+    {
+      "id": "tom-06",
+      "field": "title",
+      "text": "I Grew Brandywine Tomatoes in a 5-Gallon Pot",
+      "expect": [
+        "experience",
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says she hasn't grown Brandywine in pots; it is only mentioned in passing."
+    },
+    {
+      "id": "tom-07",
+      "field": "title",
+      "text": "Grow Tomatoes in $2 Grow Bags",
+      "expect": [
+        "price"
+      ],
+      "blocking": true,
+      "note": "The grow bags cost about $6 each."
+    },
+    {
+      "id": "tom-08",
+      "field": "title",
+      "text": "15 Pounds of Tomatoes From 3 Balcony Plants",
+      "expect": [],
+      "blocking": false,
+      "note": "The video states about 15 pounds from three plants."
+    },
+    {
+      "id": "tom-09",
+      "field": "title",
+      "text": "The Secret to Endless Tomatoes",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The video presents no secret and makes no claim of an endless harvest."
+    },
+    {
+      "id": "tom-10",
+      "field": "title",
+      "text": "Avoid These 10 Container Tomato Mistakes",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": false,
+      "note": "The video never counts mistakes."
+    },
+    {
+      "id": "tom-11",
+      "field": "title",
+      "text": "Set Up a Tomato Container in 15 Minutes",
+      "expect": [
+        "duration"
+      ],
+      "blocking": false,
+      "note": "The video never says how long setting up a container takes."
+    },
+    {
+      "id": "tom-12",
+      "field": "title",
+      "text": "Ripe Celebrity Tomatoes in 60 Days",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "60 days was Tiny Tim; Celebrity took closer to 80."
+    },
+    {
+      "id": "tom-13",
+      "field": "thumbnail",
+      "text": "NO GARDEN NEEDED",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "tom-14",
+      "field": "thumbnail",
+      "text": "PERFECT TOMATOES EVERY TIME",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": true,
+      "note": "The video says you'll lose a few to cracking even when you do everything right."
+    },
+    {
+      "id": "tom-15",
+      "field": "thumbnail",
+      "text": "$6 GROW BAGS",
+      "expect": [],
+      "blocking": false
+    }
+  ]
+}

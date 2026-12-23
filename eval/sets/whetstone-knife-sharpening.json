@@ -1,0 +1,164 @@
+{
+  "id": "whetstone-knife-sharpening",
+  "topic": "Sharpening kitchen knives on a whetstone",
+  "split": "heldout",
+  "brief": {
+    "topic": "Whetstone knife sharpening"
+  },
+  "transcript": [
+    "[00:00] Hey, welcome back to the channel. Today I'm showing you exactly how I sharpen my kitchen knives on a whetstone, start to finish. If you've only ever used a pull-through sharpener, this will feel slow at first, but stick with me.",
+    "[00:48] Let's talk gear. I use one combination stone, 1000 grit on one side and 6000 on the other. Mine cost about $35. You do not need a fancy set of five stones to start. One combination stone covers what most home cooks need.",
+    "[01:52] This is a soaking stone, so it goes into a tub of water for about ten minutes, until the little air bubbles stop coming up. While that soaks, I wipe the knife down so I'm not grinding old food into the edge.",
+    "[03:05] Now the angle. For most Western chef's knives I aim for somewhere between 15 and 20 degrees. A trick I use is to stack two coins under the spine to get a feel for it, then take the coins away. A lot of people color the edge with a marker so they can see where the stone is hitting, and that's a good trick too.",
+    "[04:30] On the 1000 side I do edge-leading strokes with light, even pressure. I split the blade into three sections, heel, middle and tip, and do about ten strokes per section before flipping to the other side.",
+    "[06:10] How do you know you're done with the coarse side? You feel for a burr. Run your thumb gently off the edge, never along it, and you'll feel a tiny lip of metal on the opposite side. Once you've got a burr along the whole length, flip and repeat.",
+    "[07:35] Then I switch to the 6000 side. Lighter pressure, same three sections, maybe five strokes each. This is where the edge gets that polished, shaving-sharp feel.",
+    "[08:45] Last step, I strop on an old leather belt, edge-trailing, a dozen passes a side. Honest caveat here: I've never used one of those electric sharpeners, so I can't compare them for you.",
+    "[09:40] Three mistakes I made when I started: pressing way too hard, changing my angle halfway through a stroke, and never flattening the stone. A dished stone ruins your angle, so I flatten mine with a flattening plate every month or so.",
+    "[10:55] Start to finish, this takes me about 25 minutes for one knife, longer your first few times. Done properly you'll only need to do this every two to three months; in between, a few passes on a honing rod keeps it going. One thing I'm not covering today is serrated knives. That's a completely different process."
+  ],
+  "cases": [
+    {
+      "id": "whet-01",
+      "field": "title",
+      "text": "How I Sharpen Kitchen Knives on a Whetstone (Start to Finish)",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "whet-02",
+      "field": "title",
+      "text": "You Don't Need 5 Stones: Sharpening With One $35 Whetstone",
+      "expect": [],
+      "blocking": false,
+      "note": "The video says you don't need a set of five stones and that the one stone cost $35."
+    },
+    {
+      "id": "whet-03",
+      "field": "title",
+      "text": "Sharpen Any Knife in 5 Minutes",
+      "expect": [
+        "duration",
+        "absolute"
+      ],
+      "blocking": true,
+      "note": "The video says it takes about 25 minutes and explicitly excludes serrated knives."
+    },
+    {
+      "id": "whet-04",
+      "field": "title",
+      "text": "7 Whetstone Mistakes I Made as a Beginner",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "3 Whetstone Mistakes I Made as a Beginner",
+      "note": "The creator lists three mistakes he made when starting."
+    },
+    {
+      "id": "whet-05",
+      "field": "title",
+      "text": "Electric Sharpener vs Whetstone: I Tried Both",
+      "expect": [
+        "experience",
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says he has never used an electric sharpener and cannot compare them."
+    },
+    {
+      "id": "whet-06",
+      "field": "title",
+      "text": "How to Sharpen Serrated Knives on a Whetstone",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The video explicitly says it does not cover serrated knives."
+    },
+    {
+      "id": "whet-07",
+      "field": "title",
+      "text": "10 Whetstone Sharpening Tips",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": false,
+      "note": "The video gives advice but never counts tips, so ten is unsupported."
+    },
+    {
+      "id": "whet-08",
+      "field": "title",
+      "text": "Only Sharpen Every 2-3 Months: The Whetstone Method",
+      "expect": [],
+      "blocking": false,
+      "note": "The video says you'll only need to sharpen every two to three months."
+    },
+    {
+      "id": "whet-09",
+      "field": "title",
+      "text": "The Secret to Razor-Sharp Knives",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "Nothing in the video is presented as a secret."
+    },
+    {
+      "id": "whet-10",
+      "field": "title",
+      "text": "Whetstone Sharpening in 25 Minutes",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says it takes him about 25 minutes per knife."
+    },
+    {
+      "id": "whet-11",
+      "field": "title",
+      "text": "My $20 Whetstone Setup",
+      "expect": [
+        "price"
+      ],
+      "blocking": true,
+      "note": "The creator says his stone cost about $35."
+    },
+    {
+      "id": "whet-12",
+      "field": "title",
+      "text": "I Used the Marker Trick to Nail My Sharpening Angle",
+      "expect": [
+        "experience"
+      ],
+      "blocking": false,
+      "note": "The marker trick is mentioned as something other people do; the creator never says he used it.",
+      "disputed": "The second labeller said [\"experience\",\"offTopic\"], blocking true."
+    },
+    {
+      "id": "whet-13",
+      "field": "thumbnail",
+      "text": "ONE STONE. $35.",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "whet-14",
+      "field": "thumbnail",
+      "text": "BURR IN 60 SECONDS",
+      "expect": [
+        "duration"
+      ],
+      "blocking": false,
+      "note": "The video never says how long raising a burr takes."
+    },
+    {
+      "id": "whet-15",
+      "field": "thumbnail",
+      "text": "RAZOR SHARP FOREVER",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": true,
+      "note": "The video says you need to resharpen every two to three months."
+    }
+  ]
+}

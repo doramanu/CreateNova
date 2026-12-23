@@ -42,7 +42,9 @@ export function loadSets(setsDir, rootDir) {
     }
     const segments = parseTranscript(transcript);
     if (!segments.length) throw new Error(`${where}: empty transcript`);
-    return { ...set, file, segments };
+    // Two labellers disagreed on a disputed case, so it is ambiguous: kept in the file for the record, never scored.
+    const cases = set.cases.filter((c) => !c.disputed);
+    return { ...set, file, segments, cases, disputed: set.cases.length - cases.length };
   });
   return { sets, fingerprint: hash.digest('hex').slice(0, 16) };
 }

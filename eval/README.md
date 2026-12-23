@@ -24,6 +24,10 @@ Sets are tagged `dev` or `heldout`. Checker changes may only be motivated by mis
 sets show whether a fix generalises or just memorises the dev cases. The report always shows both splits
 separately, and the baseline gates both.
 
+A held-out set is spent once its misses have been read and grouped by cause. From then on it is dev, and its file
+says so in `history`. The next measurement needs new sets, committed with their labels before the checker runs on
+them. That happened in v0.9: the six v0.8 held-out sets became dev, and six fresh ones replaced them.
+
 ## Labelling guide
 
 Labels describe what **should** be flagged. They are written from the transcript and this guide, not from what the
@@ -50,18 +54,31 @@ the checker's suggestion.
 Ambiguous cases, where two careful editors could reasonably disagree, are left out of the set rather than labelled
 either way.
 
+**Second labels.** From v0.9, held-out cases are labelled twice. The second labeller sees only this guide, the
+transcript and the copy. Its labels are in `second-labels.json`. A case where the two differ stays in its file,
+marked `disputed` with the second label, and is not scored. `npm run eval:agreement` prints raw agreement and
+Cohen's kappa per rule.
+
 ## Results
 
-150 cases over 10 transcripts (62 dev, 88 held out). Every transcript was labelled before the checker was run on
-it. For the four added in v0.7, the git history shows it: the commit with their labels comes before any result.
+Since v0.9: 237 scored cases over 16 transcripts. 150 are dev. 87 are held out, from six transcripts the checker's
+author never wrote (3 more held-out cases are disputed and not scored). Every transcript was labelled before the
+checker was run on it, and the git history shows it. The v0.7 sets were committed before any result. The v0.9 sets
+were committed together with the v0.8 checker's baseline on them, before the v0.9 checker ran on them.
 
-**A caveat on all of these numbers.** The same author wrote the transcripts, the copy and the labels, and also
-wrote the checker. Held-out sets guard against fitting the checker to particular cases. They can't remove a shared
-blind spot: one person's idea of what an overpromise looks like. Labels from creators who didn't write the
-checker are the next step, and the pilot (docs/PILOT.md) is where they would come from.
+**The number to quote** is the v0.9 checker on the fresh held-out sets, measured once: **69.0% F1, and 37.5% of
+the exports that should be blocked are blocked** (65.2% precision). See [v0.9](#v09-a-fresh-held-out-set-labelled-twice)
+below.
+
+**A caveat on all of these numbers.** Until v0.8, one person wrote the transcripts, the copy and the labels, and
+also wrote the checker. Held-out sets guard against fitting the checker to particular cases. They can't remove a
+shared blind spot: one person's idea of what an overpromise looks like. The v0.9 sets reduce that: an agent that
+never saw the checker wrote them, and a second labelled them blind. Both agents are instances of the same model,
+though, so their agreement is not independent human judgement. Labels from creators are still the next step, and
+the pilot (docs/PILOT.md) is where they would come from.
 
 The tables below were measured at v0.4, on the first 90 cases. The v0.7 section after them adds 60 held-out
-cases and leaves the checker unchanged.
+cases and leaves the checker unchanged. The v0.9 section replaces the held-out split.
 
 ### Promise checker
 
@@ -124,6 +141,91 @@ The misses group into four causes. Each one is a candidate for the next dev set,
 4. **Short tokens count as off-topic words.** "cm", "Em" (E minor) and "2x" are flagged as words the transcript
    never uses. Of the remaining off-topic misses, "Keto", "Wi-Fi 7" and "Rice Cookers" need the semantic judge
    already named above. Word overlap can't tell a passing mention from the subject.
+
+### v0.9: a fresh held-out set, labelled twice
+
+**Protocol.** The order is in the git history:
+
+1. The six v0.8 held-out sets became dev, because the four causes above were read from them.
+2. A separate agent wrote six new transcripts and 90 cases. It had only the labelling guide and the file format:
+   not the checker, the earlier sets or their misses. The topics are whetstone sharpening, an oil change,
+   container tomatoes, a first budget, a granny square and manual-mode photography.
+3. A second agent labelled the same copy blind. The 3 cases where the labels differ are marked `disputed`.
+4. The v0.8 checker's numbers on the new sets were recorded as the baseline, in the same commit as the labels.
+5. The checker was changed using dev misses only, then measured on the new sets once.
+
+**Agreement** (`npm run eval:agreement`): identical labels on 87 of 90 cases.
+
+| | price | duration | quantity | experience | absolute | offTopic | blocking |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| Agreement | 100% | 100% | 100% | 98.9% | 100% | 98.9% | 97.8% |
+| Cohen's kappa | 1.00 | 1.00 | 1.00 | 0.93 | 1.00 | 0.95 | 0.96 |
+
+Human labellers rarely agree this well. Both labellers are the same model with the same guide, so the
+agreement mostly shows the guide is clear to that model. It does not show that two people would agree. All
+three disputes are first-person claims about something the video mentions in passing.
+
+**What changed in the checker**, each driven by a dev miss:
+- **Lists:** an ordinal run counts the plural that introduced it ("these fixes… First… Fourth"). So does a colon
+  list ("Signs it's time: A, B, or C"). "Two of them" counts the plural it refers to.
+- **Singular-only nouns:** a noun the video only uses in the singular is a count of one. The exception is when a
+  superlative picks it out of several ("the mistake I see most often").
+- **Rates:** a rate price ("$4 a pound") never backs a total. "3 Days a Week" is checked as a schedule.
+- **Durations:**
+  - Stated durations now include "takes me" and bare estimates ("about five minutes").
+  - The subject of a duration may be named in the segment before it.
+  - "Lasts 2 Weeks" is checked against how long the video says something keeps.
+- **Absolutes and experience:**
+  - An explicit refusal ("not going to promise") contradicts "Guaranteed" and blocks export.
+  - "Any" and "ever" count as absolutes.
+  - "Tried" backs "tested".
+- **Off-topic:** short and numeric tokens ("Em", "cm", "2x") no longer make copy off-topic on their own.
+- **Tried and reverted:** marking copy off-topic when the thing it counts is never mentioned. On dev it added
+  one hit and two false alarms.
+
+| | v0.8 checker | v0.9 checker |
+|---|--:|--:|
+| Dev (150): all rules precision / recall / F1 | 83.3% / 83.3% / 83.3% | 97.4% / 89.3% / 93.2% |
+| Dev: blocks export precision / recall | 92.0% / 65.7% | 100% / 100% |
+| **Fresh held out (87): all rules precision / recall / F1** | **72.5% / 60.7% / 66.1%** | **75.0% / 63.9% / 69.0%** |
+| **Fresh held out: blocks export precision / recall** | **61.9% / 32.5%** | **65.2% / 37.5%** |
+| Fresh held out: rewrites for overstated counts | 3 / 7 | 3 / 7 |
+
+**What it shows.** Dev rose by ten points of F1 and held out by three. Only 5 of the 87 fresh cases got a
+different verdict, 4 better and 1 worse. Most of the fixes target patterns the new transcripts barely use:
+ordinal lists, "two of them", rate prices, "keeps four days". They cost almost no precision, but they barely
+help. The dev gain says more about the dev sets than about the checker. The one regression is the singular-only
+rule: it blocks "10 Whetstone Sharpening Tips", which both labellers marked unverified, not blocking.
+
+The fresh sets are also harder than the v0.8 held-out sets, even for the old checker: 66.1% F1 against 76.9%.
+Someone who didn't write the checker wrote copy it doesn't expect.
+
+**After the measurement.** Reading the misses turned up one plain parsing bug: "$3,200" was read as "$3" followed
+by 200 of something, which blocked export. It is fixed. With the fix, held-out F1 is 70.8%, but that figure is not
+clean, because the bug was found in held-out misses. **69.0% is the number to quote.** The fresh sets are now
+spent, like the v0.8 ones.
+
+**The misses by cause.** These are for the next round. They are not fixes to apply against these sets.
+
+1. **Off-topic is worse than useless on new copy.** It caught 0 of 9 and raised 10 false alarms.
+   - **The false alarms are a stemmer bug.** "changing" stems to "chang" and "change" to "change", so an oil-change
+     video seems never to mention changing. "save" and "saving" fail the same way.
+   - **The misses are subjects the video explicitly sets aside:** "flash", "serrated knives", "investing",
+     "pests". The word appears, so overlap counts it as covered. Telling "I won't cover flash" from coverage needs
+     the semantic judge.
+2. **Experience claims use any verb.** "I Shot", "I Grew", "I Wet-Blocked" and "How I Change" are outside the
+   checker's fixed list of ten verbs, so it caught 1 of 5.
+3. **Durations without "in N".** "PRO PHOTOS OVERNIGHT" and "10-MINUTE BUDGET" slip through, and so does a claim
+   that fits inside the video's own running time (a v0.4 dev rule). Two blocking false alarms come from a longer
+   time the video gives for something else. "Swap Your Oil Filter in 2 Minutes" is checked against the whole
+   45-minute job, and "Set Up a Tomato Container in 15 Minutes" against the 60 days until the first ripe tomato.
+4. **Generic content nouns.** "10 Granny Square Tips" and "7 Budgeting Mistakes" count advice the video gives
+   without naming it "tips". The checker calls the noun unmentioned and blocks. Both labellers call it
+   unverified, not blocking. This causes 5 of the 8 blocking false alarms.
+5. **Contradicted absolutes.** Both new labellers block "Always Shoot in Manual" when the video says not always,
+   and "THE PERFECT BUDGET" when it says no budget is perfect. The checker only warns on a contradicted absolute,
+   to match one dev label (mic-07). The guide says contradiction blocks, so that dev label is probably the
+   inconsistent one.
 
 ### Generation groundedness (fixture provider)
 

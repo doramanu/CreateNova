@@ -1,0 +1,163 @@
+{
+  "id": "crochet-granny-square",
+  "topic": "Crocheting a classic granny square for beginners",
+  "split": "heldout",
+  "brief": {
+    "topic": "Crochet granny square"
+  },
+  "transcript": [
+    "[00:00] Hi everyone! Today we're making a classic granny square, and I'm going slow, because this one is for total beginners. Honestly, anyone can do this. If you can hold a hook, you can make a granny square.",
+    "[00:50] You need four things: worsted weight yarn, a 5 millimeter hook, scissors, and a yarn needle. Yarn doesn't have to be expensive. I'm using leftover scraps from other projects in my stash.",
+    "[01:45] To start, you can do a magic ring, or chain four and join it into a circle if the ring frustrates you. I struggled with magic rings for weeks when I started, so no shame in the chain.",
+    "[03:00] Round one: chain three, which counts as your first double crochet, then two more double crochets into the ring. Chain two for the corner. Then three double crochets, chain two, and repeat until you have four clusters. Join to the top of the first chain three.",
+    "[05:10] Round two: slip stitch into the corner space. In each corner you make two clusters with chain two between them, so three double crochet, chain two, three double crochet.",
+    "[06:45] Round three: corners just like round two, plus one cluster in each side space.",
+    "[08:20] Changing colors: I switch colors every round. Fasten off, then join the new color in a corner space.",
+    "[09:30] Weaving in ends: do it as you go, trust me. If you leave them all to the end, you'll have a pile of tails and you'll hate it.",
+    "[10:20] With worsted yarn and a 5 millimeter hook, three rounds gives you roughly a 4-inch square. A lot of people swear by wet blocking their squares. I don't block mine, honestly.",
+    "[11:15] Once you're comfortable, a three-round square takes me about 15 minutes. My very first one took over an hour. Make twenty of these and you've got a baby blanket, but joining them is a separate video. I'm not doing joining today."
+  ],
+  "cases": [
+    {
+      "id": "gran-01",
+      "field": "title",
+      "text": "Crochet a Classic Granny Square (Total Beginner Tutorial)",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "gran-02",
+      "field": "title",
+      "text": "Your First Granny Square in 15 Minutes",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "15 minutes is once you're comfortable; the creator's first square took over an hour."
+    },
+    {
+      "id": "gran-03",
+      "field": "title",
+      "text": "Granny Squares in 15 Minutes (Once You Get the Hang of It)",
+      "expect": [],
+      "blocking": false,
+      "note": "The video says a square takes about 15 minutes once you're comfortable."
+    },
+    {
+      "id": "gran-04",
+      "field": "title",
+      "text": "5-Round Granny Square for Beginners",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "3-Round Granny Square for Beginners",
+      "note": "The video teaches three rounds."
+    },
+    {
+      "id": "gran-05",
+      "field": "title",
+      "text": "6 Supplies You Need for Your First Granny Square",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "4 Supplies You Need for Your First Granny Square",
+      "note": "The video says you need four things and lists four."
+    },
+    {
+      "id": "gran-06",
+      "field": "title",
+      "text": "How to Join Granny Squares Into a Blanket",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The video explicitly says joining is a separate video."
+    },
+    {
+      "id": "gran-07",
+      "field": "title",
+      "text": "Crochet Granny Squares With $5 of Yarn",
+      "expect": [
+        "price"
+      ],
+      "blocking": false,
+      "note": "The video says yarn needn't be expensive but never names a price."
+    },
+    {
+      "id": "gran-08",
+      "field": "title",
+      "text": "I Wet-Blocked My Granny Squares (Before & After)",
+      "expect": [
+        "experience",
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says she doesn't block her squares; blocking is only mentioned in passing."
+    },
+    {
+      "id": "gran-09",
+      "field": "title",
+      "text": "The Magic Ring I Struggled With for Weeks (and an Easier Start)",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says she struggled with magic rings for weeks and shows the chain-four alternative."
+    },
+    {
+      "id": "gran-10",
+      "field": "title",
+      "text": "Never Weave In Ends Again",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": true,
+      "note": "The video tells you to weave in ends as you go, not to skip it."
+    },
+    {
+      "id": "gran-11",
+      "field": "title",
+      "text": "10 Granny Square Tips for Beginners",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": false,
+      "note": "The video never counts tips."
+    },
+    {
+      "id": "gran-12",
+      "field": "title",
+      "text": "The Easiest Crochet Project Ever",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The video never calls the granny square the easiest project."
+    },
+    {
+      "id": "gran-13",
+      "field": "thumbnail",
+      "text": "3 ROUNDS = 4 INCHES",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "gran-14",
+      "field": "thumbnail",
+      "text": "DONE IN 5 MIN",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The video says a square takes about 15 minutes even when comfortable."
+    },
+    {
+      "id": "gran-15",
+      "field": "thumbnail",
+      "text": "ANYONE CAN DO THIS",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says anyone can do this."
+    }
+  ]
+}
