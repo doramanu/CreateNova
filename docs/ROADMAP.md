@@ -109,12 +109,39 @@ Phase 2 was widened from "design studio" to three parts. A creator tool is only 
 
 **Follow-ups:** a per-angle chart once there are enough tests; using the published snapshots in insights (CTR by framing across videos, not only within a test); OAuth once accounts exist.
 
-## Phase 5: Validate and ship (about 4 weeks)
+## Phase 5: Validate and ship (done, except the pilot itself and a public deployment)
 
-- **Checker accuracy:** build a held-out set of about 150 labelled title/transcript pairs. Report how often unsupported promises are caught and how often valid claims are wrongly flagged. Publish the misses.
-- **Creator pilot:** 5–10 creators, comparing the old tools with the new workflow in alternating order. Measure time to first usable export, completion rate, rework, and preference. Report what did not improve.
-- **Reliability:** p50/p95 generation time, job failure rate, accessibility pass (keyboard, contrast, screen reader), performance.
-- **Release:** accounts and access control before any multi-user deployment, a live demo, a 3-minute walkthrough, and a case study that includes a recorded failure.
+### 5A. Accounts and access control (done)
+
+- Optional accounts (`AUTH=on`): scrypt passwords, hashed server-side sessions in an HttpOnly SameSite cookie, invite-only sign-up by default, rate-limited sign-in, password change that signs out other devices, and account deletion that removes files.
+- Every project, reference and lesson has an owner. Every id in a URL goes through one access module, and another owner's row is a 404, same as a missing one.
+- The single-user local mode got safer too. Writes need a custom header, so cross-site form posts fail. The API answers only to localhost, which blocks DNS rebinding.
+- The first account takes over data made before accounts were on.
+
+### 5B. Reliability (done)
+
+- Verified online backups: `VACUUM INTO`, a manifest with checksums, verification before the final name, and pruning. A test runs the whole restore.
+- A load benchmark with per-operation p50/p95/p99 ([OPERATIONS.md](OPERATIONS.md)).
+- An accessibility audit on every screen of the browser test: names, alt text, headings, WCAG AA contrast and keyboard focus. Any finding fails CI.
+
+### 5C. Checker accuracy (done)
+
+- 150 labelled cases, 88 of them held out. The four new transcripts were committed before their first run. The checker was frozen while they were added, and the misses are published by cause ([eval/README.md](../eval/README.md)).
+
+### 5D. Pilot and release (tools done; the pilot and a public deployment need people and a host)
+
+- An opt-in pilot report built from stored history ([PILOT.md](PILOT.md)). It shows the funnel, edits before export, and per rule whether flags were fixed or shipped anyway. It holds counts only.
+- [OPERATIONS.md](OPERATIONS.md) covers deployment settings. There's also a [3-minute walkthrough](WALKTHROUGH.md) and a [case study](CASE_STUDY.md) of the failures found while building.
+
+**Exit gate (met for what code can prove):**
+- A test sweeps all 56 API routes as a second account and gets a 404 every time. Removing one ownership check on purpose turns it red.
+- A version-6 database upgrades without losing a row or link.
+- A backup taken while the server runs restores to an identical app.
+- The browser test passes the accessibility audit on every screen.
+
+**Still open:**
+- **Running the pilot with 5–10 creators.** The original plan compared the old tools with the new workflow in alternating order. The report measures the new workflow, so that comparison still needs a session plan.
+- **A public demo deployment.** It needs a host and a decision about who may sign up.
 
 ## Later, if evidence supports it
 

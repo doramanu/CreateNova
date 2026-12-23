@@ -1,7 +1,63 @@
 # Operations
 
-How to keep a CreateNova install safe: backups, restores, and what to check when you run it for
-other people.
+How to keep a CreateNova install safe: deploying it for other people, backups and restores, and
+how fast it is.
+
+## Running it for other people
+
+By default CreateNova is a single-person app on `127.0.0.1`, and anyone who can reach it acts as the
+one local user. For a pilot or a small team, turn accounts on and put it behind HTTPS.
+
+**Settings.** The server refuses to start with the dangerous combinations.
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| `AUTH` | `on` | Every request needs a session; each account sees only its own data |
+| `SIGNUP` | `invite` (default) or `closed` | `open` lets anyone who finds the URL create an account |
+| `INVITE_CODE` | 12+ random characters | Required with `invite`; the server won't start without it |
+| `COOKIE_SECURE` | `true` (default with `AUTH=on` and `NODE_ENV=production`) | Session cookie only over HTTPS; also sends HSTS |
+| `TRUST_PROXY` | `1` behind one reverse proxy | Rate limits see the real client address, not the proxy's |
+| `HOST` | `0.0.0.0` in a container, otherwise leave it | Listen beyond loopback only when something is in front |
+| `DATA_DIR` | a persistent volume | Database, uploads and exports (see Backups) |
+
+**With Docker.** CI builds the image, starts it and checks `/api/health` on every push.
+
+```bash
+docker build -t createnova .
+docker run -d --name createnova -p 127.0.0.1:3000:3000 -v createnova-data:/data \
+  -e AUTH=on -e INVITE_CODE="$(openssl rand -base64 18)" -e TRUST_PROXY=1 createnova
+```
+
+The port is published on 127.0.0.1 only, so the HTTPS proxy is the only way in.
+
+**HTTPS in front.** Any reverse proxy works. For example, with Caddy (untested here: Docker and Caddy aren't
+part of CI), which gets a certificate by itself:
+
+```
+studio.example.com {
+  reverse_proxy 127.0.0.1:3000
+}
+```
+
+**What is already protected:**
+- **Passwords.** Hashed with scrypt.
+- **Sessions.** Stored server-side as hashes. The cookie is HttpOnly and SameSite=Lax, expires after 14
+  days, and the expiry slides with use.
+- **Cross-site requests.** Writes need a custom header that another site's page can't send.
+- **Sign-in attempts.** Rate-limited per IP.
+- **Another account's data.** Every id in a URL is checked against the signed-in account.
+  `test/auth.test.js` sweeps all 56 API routes with a second account to prove it.
+- **Other people's images.** Uploaded images are only served to their owner.
+
+**Your job:**
+- Keep the invite code private.
+- Run backups to another disk.
+- Keep Node and the image up to date.
+- Read [PILOT.md](PILOT.md) before collecting a pilot report.
+
+Without accounts, the API answers only to `localhost`, so a web page can't reach it by pointing its own
+domain at 127.0.0.1 (DNS rebinding). On a trusted home network you can name extra hosts with
+`ALLOWED_HOSTS`. Everyone who reaches the app then shares one set of data.
 
 ## Backups
 
