@@ -47,7 +47,7 @@ Phase 2 was widened from "design studio" to three parts. A creator tool is only 
 
 ### 2C. Evaluation (done)
 
-- 90 hand-labelled title and thumbnail cases over six transcripts in six niches, written against a [labelling guide](../eval/README.md) before the checker was run. Four transcripts are for development and two are held out.
+- 150 hand-labelled title and thumbnail cases over ten transcripts in ten niches, written against a [labelling guide](../eval/README.md) before the checker was run. Four transcripts are for development and six are held out (four added in Phase 5, committed before their first run).
 - `npm run eval`: a confusion table and precision, recall and F1 per rule, the export-blocking decision, rewrite accuracy, and every miss with what the checker said. CI fails if any gated number drops below `eval/baseline.json`; changing the labels requires an explicit baseline update.
 - A groundedness eval for generation: validity, blocking-free and warning-free rates, title coverage, evidence agreement and angle distinctness, per provider (`--provider openai` for the model).
 - Eval-driven fixes: eight checker rules from dev misses, and five generator template bugs the groundedness eval exposed.

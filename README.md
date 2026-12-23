@@ -25,7 +25,7 @@ A sample project is created on first start. Open it from the sidebar to see a fl
 npm test             # 80 tests: checker, API flow, uploads, exports, research, test results, statistics, CSV import, eval maths
 npm run check        # tests + parse and import check of every browser module
 npm run e2e          # drives the whole app in headless Chrome/Edge over CDP; screenshots in e2e-artifacts/
-npm run eval         # checker accuracy on 90 labelled cases + groundedness of generated options
+npm run eval         # checker accuracy on 150 labelled cases + groundedness of generated options
 npm run dev          # restart on file changes
 ```
 
@@ -88,14 +88,14 @@ The checker is rule-based on purpose. It runs identically in the browser (live f
 
 ### How accurate it is
 
-Measured by [`npm run eval`](eval/README.md) on 90 hand-labelled cases across six transcripts (microphones, sourdough, Excel, Python, running, Wi-Fi). Two transcripts are held out and were never used to tune the rules:
+Measured by [`npm run eval`](eval/README.md) on 150 hand-labelled cases across ten transcripts in ten niches. Six transcripts are held out and were never used to tune the rules; four of those were added in v0.7 and committed with their labels before the checker first ran on them:
 
-| | Dev (62 cases) | Held out (28 cases) |
+| | Dev (62 cases) | Held out (88 cases) |
 |---|--:|--:|
-| All rules: precision / recall | 100% / 88% | 72% / 93% |
-| Blocks export when it should: precision / recall | 100% / 100% | 100% / 63% |
+| All rules: precision / recall | 100% / 88% | 74% / 80% |
+| Blocks export when it should: precision / recall | 100% / 100% | 87% / 52% |
 
-The held-out column is the honest estimate. Off-topic detection is the weak rule (29% recall): a word-overlap check can't tell a passing mention from the subject. [eval/README.md](eval/README.md) lists every miss.
+The held-out column is the honest estimate: about four in five problems caught, and half of the exports that should be blocked are. The main weakness is that numbers are matched by value and unit, not by what they measure, so "$4 a pound" can vouch for "a week for under $15". Off-topic detection is the other weak rule: word overlap can't tell a passing mention from the subject. One person wrote the cases, the labels and the checker, so these numbers share that person's blind spots. [eval/README.md](eval/README.md) lists every miss and what would fix it.
 
 ## Architecture
 

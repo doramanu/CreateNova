@@ -52,7 +52,16 @@ either way.
 
 ## Results
 
-90 cases over 6 transcripts (62 dev, 28 held out). All six were labelled before the checker was run on them.
+150 cases over 10 transcripts (62 dev, 88 held out). Every transcript was labelled before the checker was run on
+it. For the four added in v0.7, the git history shows it: the commit with their labels comes before any result.
+
+**A caveat on all of these numbers.** The same author wrote the transcripts, the copy and the labels, and also
+wrote the checker. Held-out sets guard against fitting the checker to particular cases. They can't remove a shared
+blind spot: one person's idea of what an overpromise looks like. Labels from creators who didn't write the
+checker are the next step, and the pilot (docs/PILOT.md) is where they would come from.
+
+The tables below were measured at v0.4, on the first 90 cases. The v0.7 section after them adds 60 held-out
+cases and leaves the checker unchanged.
 
 ### Promise checker
 
@@ -81,7 +90,47 @@ worse: "I Tested 5 Wi-Fi Extenders" against "I tried two" now gets an experience
 or "PyCharm" is a passing mention rather than the subject, or that "From Scratch" changes what is promised. That
 needs a semantic judge (embeddings or a model), which is the next step for this rule.
 
+### v0.7: 60 more held-out cases, checker unchanged
+
+Four new transcripts (meal prep, beginner guitar, repotting houseplants, roadside puncture repair), 15 cases each,
+all held out. The checker was not changed afterwards. Dev misses are the only reason it may change, and fixing it
+against these cases would turn them into a second dev set.
+
+| Held out | 28 cases (v0.4) | 88 cases (v0.7) |
+|---|--:|--:|
+| All rules: precision / recall / F1 | 72.2% / 92.9% / 81.3% | 74.1% / 80.0% / 76.9% |
+| Blocks export: precision / recall | 100% / 62.5% | 86.7% / 52.0% |
+| Exact match | — | 68.2% |
+| Rewrites for overstated counts | 1 / 1 | 3 / 4 |
+
+Dev stays at 93.8% F1 with no false positives. Held out is lower, and it is the number to quote: on copy it
+wasn't built around, the checker catches about four in five problems, and it blocks half of the exports it
+should.
+
+The misses group into four causes. Each one is a candidate for the next dev set, not a fix to apply here:
+
+1. **Numbers are matched by value and unit, not by what they measure.**
+   - "A Week of Lunches for Under $15" passes because "$4 a pound" appears in the transcript.
+   - "Meal Prep … in 30 Minutes" passes because the tray roasts for 25 minutes; the whole job takes ninety.
+
+   Tying each number to the noun it measures is the largest single fix available. It is also the one most at
+   risk of being overfitted, so it needs dev examples first.
+2. **Lists aren't counted.** "3 Signs Your Plant Needs a New Pot" and "4 Free Wi-Fi Fixes" get "unverified".
+   The transcript lists exactly that many items, or numbers them first to fourth, without ever saying the number.
+   This causes 4 of the 6 quantity false alarms.
+3. **Contradicted durations are warnings, not errors.** "in 2 Days" against "about two weeks" and "in 30 Seconds"
+   against a five-minute glue wait are both caught, but neither blocks export. This accounts for most of the
+   blocking misses.
+4. **Short tokens count as off-topic words.** "cm", "Em" (E minor) and "2x" are flagged as words the transcript
+   never uses. Of the remaining off-topic misses, "Keto", "Wi-Fi 7" and "Rice Cookers" need the semantic judge
+   already named above. Word overlap can't tell a passing mention from the subject.
+
 ### Generation groundedness (fixture provider)
+
+Since v0.7 there are 60 generations, over 10 transcripts. On the new sets the offline generator scores worse:
+85.0% have no warnings, against 94.4% before. The cause is a real limit of that generator. It builds titles from
+the brief's topic ("Bike Repair", "Houseplant Care") even when the speaker never uses those words, and the
+checker rightly flags them. The table below is from v0.4, on six transcripts.
 
 36 generations (6 transcripts × 3 angles × 2 rounds), scored by the current checker:
 
