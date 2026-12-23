@@ -81,6 +81,21 @@ The OpenAI prompt passes reference titles as JSON-quoted, length-capped data and
 
 `reviewPackage()` takes the linked references and adds `too-close-to-reference` when a title's content-word Jaccard is at least 0.75 or it shares a run of five stemmed words. A lower Jaccard (0.6) flagged the demo project's own honest title against a demo reference on the same subject, so the bar was raised; the shared-run rule still catches a pasted or lightly edited reference title.
 
+## Upload kit
+
+`shared/upload.js` drafts everything in the Upload stage, in the browser, from the parsed transcript:
+
+- **Chapters.** For each gap between segments, the TF-IDF cosine of the words in about 40 seconds before and after
+  it, standardised across the video, plus a bonus when the next segment opens like a section. With paragraph-sized
+  segments, nearly every gap is a change of subject, so the cap (about one chapter per 90 seconds) and the spacing
+  decide. A wrap-up line in the last fifth is placed first.
+- **Titles and tags.** Key phrases are runs of subject words between stopwords and punctuation (RAKE), weighted by
+  how distinctive they are.
+- **Time to the point.** The first segment after the intro chapter that says most of the title's key words.
+
+`projects.upload_kit` holds the creator's edits as JSON; until then the page shows a fresh draft. The description
+is stored without chapters or hashtags, which are composed in when copied.
+
 ## Planning
 
 `shared/calendar.js` builds a Monday-first month grid in UTC (so a date never shifts with the time zone) and lists projects due in the next 14 days, skipping exported ones. `shared/keywords.js` groups suggestion phrases by the intent of the words they add to the seed, so a seed like "budget mic" doesn't put every phrase under *buy*.

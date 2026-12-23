@@ -38,7 +38,7 @@ export class Store {
     if (!row) return null;
     return {
       id: row.id, title: row.title, topic: row.topic, audience: row.audience, goal: row.goal,
-      transcript: row.transcript, isDemo: Boolean(row.is_demo), brand: { ...DEFAULT_BRAND, ...parse(row.brand || '{}') }, plannedFor: row.planned_for ?? null, publishedVideoId: row.published_video_id ?? null, ownerId: row.owner_id,
+      transcript: row.transcript, isDemo: Boolean(row.is_demo), brand: { ...DEFAULT_BRAND, ...parse(row.brand || '{}') }, plannedFor: row.planned_for ?? null, uploadKit: parse(row.upload_kit ?? null), publishedVideoId: row.published_video_id ?? null, ownerId: row.owner_id,
       createdAt: row.created_at, updatedAt: row.updated_at
     };
   }
@@ -65,6 +65,7 @@ export class Store {
     return rows.map((r) => ({
       ...this.#project(r),
       transcript: undefined,
+      uploadKit: undefined,
       readyVariants: r.ready_variants,
       exportCount: r.export_count,
       stage: stageOf(r.transcript, r.ready_variants, r.export_count, r.tested_count)
@@ -80,6 +81,14 @@ export class Store {
         .run(...keys.map((k) => (k === 'brand' ? JSON.stringify(fields[k]) : fields[k])), now(), id);
     }
     return this.getProject(id);
+  }
+
+/** Merges the given parts of the upload kit into the saved one. */
+  saveUploadKit(id, parts) {
+    const current = this.getProject(id).uploadKit || {};
+    const kit = { ...current, ...parts, updatedAt: now() };
+    this.db.prepare('UPDATE projects SET upload_kit = ?, updated_at = ? WHERE id = ?').run(JSON.stringify(kit), kit.updatedAt, id);
+    return kit;
   }
 
   touchProject(id) {

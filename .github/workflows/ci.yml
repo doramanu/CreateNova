@@ -39,6 +39,8 @@ jobs:
       - run: npm ci
       - name: Score against the labelled sets and fail on any regression
         run: npm run eval -- --check --markdown eval-report.md --json eval-report.json
+      - name: Score chapter drafts against creators' chapters
+        run: npm run eval:chapters -- --check
       - name: Upload the report
         if: always()
         uses: actions/upload-artifact@v4

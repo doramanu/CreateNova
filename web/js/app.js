@@ -9,6 +9,7 @@ import * as tools from './views/tools.js';
 import * as research from './views/research.js';
 import * as calendar from './views/calendar.js';
 import * as results from './views/results.js';
+import * as upload from './views/upload.js';
 import * as insights from './views/insights.js';
 import * as account from './views/account.js';
 
@@ -89,7 +90,8 @@ export const ctx = {
         tab('brand', 2, 'Brand', project.brand?.palette || project.brand?.face ? 'set' : null),
         tab('package', 3, 'Package', ready ? `${ready}/3` : null),
         tab('export', 4, 'Export', exports.length ? `${exports.length}` : null),
-        tab('results', 5, 'Results', ctx.bundle.experiments.length ? `${ctx.bundle.experiments.filter((e) => e.outcome).length}/${ctx.bundle.experiments.length}` : null))
+        tab('upload', 5, 'Upload', project.uploadKit ? 'saved' : null),
+        tab('results', 6, 'Results', ctx.bundle.experiments.length ? `${ctx.bundle.experiments.filter((e) => e.outcome).length}/${ctx.bundle.experiments.length}` : null))
     ];
   }
 };
@@ -135,7 +137,7 @@ async function route() {
   renderRail();
 
   const hash = location.hash || '#/';
-  const project = hash.match(/^#\/p\/([0-9a-f-]{36})\/(brief|brand|package|export|results)$/);
+  const project = hash.match(/^#\/p\/([0-9a-f-]{36})\/(brief|brand|package|export|upload|results)$/);
   ctx.showInspector(false);
   mount(els.inspector);
 
@@ -150,7 +152,7 @@ async function route() {
       const [, id, stage] = project;
       await ctx.loadBundle(id); // always fresh: another tab or a finished job may have changed it
       if (seq !== routeSeq) return;
-      const view = { brief, brand, package: packaging, export: exporting, results }[stage];
+      const view = { brief, brand, package: packaging, export: exporting, upload, results }[stage];
       cleanup = await view.render(ctx);
     } else if (hash === '#/tools') {
       ctx.bundle = null;

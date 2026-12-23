@@ -278,7 +278,7 @@ alarm from "exported anyway".
 - The browser test marks a flag, gives a reason, reloads and finds both kept.
 - Detection and the eval baseline are unchanged.
 
-## Proposed next: tools from research to upload (Phases 10–13)
+## Tools from research to upload (Phases 10–13)
 
 Tools like vidIQ cover keyword research, competitor tracking, outlier videos, upload SEO and channel analytics.
 CreateNova already has:
@@ -294,14 +294,29 @@ keeps the existing rules:
 - nothing is copied from other creators;
 - generated text passes the checker.
 
-### Phase 10: Upload kit (no new data source)
+### Phase 10: Upload kit (done)
 
-- **Description and chapters from the transcript.** Chapter titles at the timestamps where topics change,
-  and a description that summarises what the video actually covers. Both run through the promise checker.
-- **Tags and hashtags.** Drawn from the transcript's key terms and the brief, not copied from other videos.
-- **Hook timing.** When the transcript first delivers what the title promises: "the title promises a price
-  comparison; the video starts it at 4:12". A slow delivery is a retention risk.
-- **Upload checklist.** Title, thumbnail, description, chapters, tags and end screen, copied in one go.
+- **Chapters from the transcript.** Starts are placed where the words change and where a speaker opens a
+  section ("Next up", "Step two", "So that's it"). Titles are a draft: "Intro", the section's own short opener,
+  or its key phrase. They are checked against YouTube's rules: at least three, the first at 0:00, each ten
+  seconds or longer.
+- **Measured** like the checker: three dev and three held-out caption transcripts. Agents wrote them, with the
+  chapters their creators would publish, from a brief that never describes the detector. The untuned drafter's
+  held-out score was committed first.
+  - Tuned on dev only: dev F1 67% → 77%.
+  - Held out, measured once: F1 63% → 67% (precision 62% → 68%, recall 65%).
+  - CI fails on any drop.
+  - Misses are mostly sections that change subject with no verbal cue.
+- **Description:**
+  - the brief's promise and the creator's own opening, edited freely;
+  - chapters and up to three hashtags composed in at copy time, so they never go stale;
+  - the first 150 characters shown as search shows them;
+  - sentences checked by the promise checker, except ones the video says word for word.
+- **Tags:** the topic, the title's subject, and phrases the video says at least twice, kept under 500 characters.
+- **Time to the point:** when most of the title's key words are first said after the intro. It warns when that
+  is past the first minute and a fifth of the video.
+- **A Studio checklist** (end screen, cards, playlist, captions, audience) and copy buttons.
+- **Saved with the project** (migration 10), validated against YouTube's limits.
 
 ### Phase 11: Niche radar (YouTube Data API, already integrated)
 

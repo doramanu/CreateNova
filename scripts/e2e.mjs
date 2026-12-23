@@ -352,8 +352,28 @@ try {
   await shot('05-exported');
   ok(`export: ${manifest.variants.map((v) => `option ${v.option} v${v.version} ${v.format} ${Math.round(v.bytes / 1024)}KB`).join(', ')} + valid zip`);
 
+  // Upload kit: drafted chapters meet YouTube's rules; an edited chapter title, a removed tag and a ticked
+  // checklist item are saved with the project and survive a reload.
+  await ev(`location.hash = location.hash.replace('/export', '/upload')`);
+  await waitFor(`document.querySelector('[data-chapters-ok]') && document.querySelector('[data-point]') && document.querySelectorAll('.chapter-row').length >= 3`, 'upload view');
+  const point = await ev(`document.querySelector('[data-point]').dataset.point + ': ' + document.querySelector('[data-point]').textContent.slice(0, 80)`);
+  await ev(`(() => { const t = document.querySelectorAll('.chapter-row .ch-title')[1]; t.value = 'Where the room comes in'; t.dispatchEvent(new Event('change')); })()`);
+  await waitFor(`document.querySelector('[data-description]').textContent.includes('Where the room comes in')`, 'chapter title in the description');
+  const firstTag = await ev(`document.querySelector('.tag-chip').firstChild.textContent`);
+  await click('.tag-chip .chip-x');
+  await ev(`[...document.querySelectorAll('.main .check-line')].find(l => l.textContent.includes('End screen')).querySelector('input').click()`);
+  await waitFor(`document.querySelector('[data-kit-status]').textContent.startsWith('Saved')`, 'upload kit saved');
+  await shot('10b-upload');
+  await ev(`window.__beforeReload = true`);
+  await send('Page.reload');
+  await waitFor(`!window.__beforeReload && document.querySelectorAll('.chapter-row').length >= 3`, 'upload view after reload');
+  const kept = await ev(`({ chapter: document.querySelectorAll('.chapter-row .ch-title')[1].value, tags: [...document.querySelectorAll('.tag-chip')].map(t => t.firstChild.textContent),
+    endScreen: [...document.querySelectorAll('.main .check-line')].find(l => l.textContent.includes('End screen')).querySelector('input').checked })`);
+  if (kept.chapter !== 'Where the room comes in' || kept.tags.includes(firstTag) || !kept.endScreen) throw new Error(`upload kit not kept: ${JSON.stringify(kept)}`);
+  ok(`upload kit: chapters meet YouTube's rules, time to the point is ${point.split(':')[0]}; an edited chapter, a removed tag and a ticked checklist item survive a reload`);
+
   // Record the Studio test against that export: Studio's verdict plus optional click numbers.
-  await ev(`location.hash = location.hash.replace('/export', '/results')`);
+  await ev(`location.hash = location.hash.replace('/upload', '/results')`);
   await waitFor(`[...document.querySelectorAll('.main button.primary')].some(b => b.textContent === 'Record a test')`, 'results view');
   await click('.main button.primary', 'Record a test');
   await waitFor(`document.querySelector('dialog[open]')`, 'record dialog');

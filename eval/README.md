@@ -314,6 +314,34 @@ the share with no warnings went from 66.7% to 100%.
 The OpenAI provider is scored the same way with `--provider openai`. CI doesn't run it because it needs a key and
 the results aren't deterministic.
 
+## Chapters
+
+`npm run eval:chapters` scores `suggestChapters()` against the chapters a creator would publish. The six transcripts
+in `eval/chapters/` are caption-granularity, one line every 3–8 seconds, 8–11 minutes each. Two agents wrote them,
+with their chapters, from a brief that asked for:
+- sections of very different lengths;
+- some opened with a verbal cue and some with none;
+- at least one hard case each (an aside, shared vocabulary, a mid-video recap).
+
+The brief never described the detector. Three are dev and three held out.
+
+A drafted start counts when it is within 15 seconds of the creator's, matched one to one. 0:00 is left out, since
+every list starts there.
+
+| | Dev (3 videos, 19 starts) | Held out (3 videos, 20 starts) |
+|---|--:|--:|
+| v0, untuned: precision / recall / F1 | 61% / 74% / 67% | 62% / 65% / 63% |
+| v1, tuned on dev: precision / recall / F1 | 75% / 79% / 77% | 68% / 65% / 67% |
+
+v0's held-out score was committed before any tuning. v1 changed three things, all from dev misses:
+- a wrap-up line in the last fifth of the video opens the closing chapter;
+- list items ("Number four") count for less than section cues;
+- slightly fewer chapters per minute.
+
+On held out it gained precision, not recall. The misses are sections that change subject with no verbal cue and
+little change in vocabulary, such as "Naming the notes" after "The staff and clefs". Chapter titles aren't scored;
+they are drafts. `--check` fails CI if either split drops below `eval/chapters/baseline.json`.
+
 ## Visual distinctness
 
 `npm run eval:visual` scores `looksAlike()`, the check that warns when two thumbnails would look like the

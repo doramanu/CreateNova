@@ -81,6 +81,7 @@ To rehearse failure handling, start with `FIXTURE_FAIL_SLOTS=1 npm start`. Optio
 | **Research** | A board of reference videos with your note on what to borrow, tags, and the title patterns detected across them (questions, numbers, comparisons…). Public metadata comes from the YouTube Data API, with the source and fetch time shown, a daily quota budget and a cache; or enter a video by hand. Link references to a brief and they steer structure, never wording or facts. |
 | **Results** | Record YouTube Studio's title and thumbnail test against the export it used, so each option is pinned to the exact version tested. Studio's verdict is kept as given (winner, preferred, performed the same, stopped early). Optional impressions and clicks add a 95% range per option and the chance each is best, with a note when that disagrees with Studio. Link the published video and import Studio's analytics CSV for dated snapshots. |
 | **Learn** | A dated lessons log in your words, drafted from a test or written freely. Link lessons to a brief and generation leans on them, and the options cite them. Insights totals wins by framing and title pattern next to what chance would give, and calls fewer than five decisive tests anecdotes. |
+| **Upload** | Chapters drafted where the transcript changes subject and checked against YouTube's rules, a description from your own opening with chapters and hashtags added, tags, how soon the video gets to what the title promises, a Studio checklist, and copy buttons. Saved with the project. |
 | **Plan** | A month calendar of planned publish dates with what's coming up in the next two weeks, and keyword phrasing ideas grouped by intent (compare, buy, learn, fix, question). They are phrasings, not search volumes. |
 
 ### What the promise checker looks for
@@ -181,7 +182,7 @@ The browser end-to-end step also signs up, signs out and signs back in on a seco
 
 ## Status
 
-**Done:** Phases 1–9 of the [roadmap](docs/ROADMAP.md):
+**Done:** Phases 1–10 of the [roadmap](docs/ROADMAP.md):
 - **Phase 1:** the core flow.
 - **Phase 2:** the design studio, CI, Docker, metrics and the eval.
 - **Phase 3:** the research board, YouTube metadata, reference lineage, the calendar and keyword groups.
@@ -191,8 +192,9 @@ The browser end-to-end step also signs up, signs out and signs back in on a seco
 - **Phase 7:** a second round of checker fixes, measured on a fresh held-out set that was written without seeing the checker and labelled twice (held-out F1 66% → 69%).
 - **Phase 8:** checker v3 from the misses on that fresh set, measured on a second fresh set (held-out F1 70% → 77%, blocking recall 42% → 61%), plus screenshots.
 - **Phase 9:** creators judge the checker: Fair / Not a problem on every flag with an optional reason, quieting a "check this" rule for yourself, more verified one-click fixes, and creator-judged precision per rule in the pilot report.
+- **Phase 10:** the upload kit: chapters, description, tags, time to the point and a Studio checklist. Chapter starts are measured against creators' own chapters on held-out caption transcripts (F1 67%).
 
-**Proposed next:** an upload kit (description, chapters, tags and hook timing from the transcript), a niche radar (watchlist, outlier videos, viewer questions), a search competition read without made-up volumes, and a channel connection; see [the roadmap](docs/ROADMAP.md#proposed-next-tools-from-research-to-upload-phases-1013). Also running the creator pilot ([PILOT.md](docs/PILOT.md)) and a public demo. On the checker side, the published held-out misses come next: unknown units, new subjects inside a covered title, and prices bound to the wrong item. They will need another fresh set to measure, ideally labelled by pilot creators.
+**Proposed next:** a niche radar (watchlist, outlier videos, viewer questions), a search competition read without made-up volumes, and a channel connection; see [the roadmap](docs/ROADMAP.md#tools-from-research-to-upload-phases-1013). Also running the creator pilot ([PILOT.md](docs/PILOT.md)) and a public demo. On the checker side, the published held-out misses come next: unknown units, new subjects inside a covered title, and prices bound to the wrong item. They will need another fresh set to measure, ideally labelled by pilot creators.
 
 Not built yet: a direct YouTube Analytics connection ([designed](docs/ANALYTICS_OAUTH.md)). CreateNova only reads public video metadata and the files you give it, and never writes to YouTube.
 

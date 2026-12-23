@@ -343,3 +343,21 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
 .account .grid-2 { align-items: start; }
 .check-line { display: flex; align-items: center; gap: 8px; font-weight: 550; cursor: pointer; }
 .check-line input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+/* Upload kit */
+.upload-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .upload-grid { grid-template-columns: 1fr; } }
+.upload-title { align-items: flex-start; font-weight: 400; }
+#up-desc-text { width: 100%; min-height: 160px; resize: vertical; }
+.upload-grid label[for="up-desc-text"] { display: block; }
+.upload-title .chip { margin-left: auto; }
+.time-to-point { line-height: 1.5; }
+.fold-preview { padding: 8px 10px; border: 1px dashed var(--line-strong); border-radius: 6px; font-size: 13px; }
+.chapter-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.chapter-row .ch-time { font-family: var(--mono); }
+.chapter-row input[aria-invalid="true"] { border-color: var(--err); }
+.tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-chip { font-weight: 500; color: var(--ink); }
+.chip-x { border: 0; background: none; padding: 0 0 0 2px; cursor: pointer; color: var(--muted); font-size: 14px; line-height: 1; }
+.chip-x:hover { color: var(--err); }
+.description-preview { white-space: pre-wrap; font-family: var(--font); font-size: 13px; background: var(--sunken); padding: 10px 12px; border-radius: 6px; max-height: 320px; overflow: auto; margin: 0; }
