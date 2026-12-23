@@ -1,0 +1,238 @@
+import { randomUUID } from 'node:crypto';
+import { parseTranscript } from '../shared/transcript.js';
+
+const now = () => new Date().toISOString();
+const parse = (s) => (s == null ? null : JSON.parse(s));
+
+export const ACTIVE_JOB_STATUSES = ['queued', 'running'];
+
+/** All SQL lives here. Routes and the job runner only see plain objects. */
+export class Store {
+  constructor(db) {
+    this.db = db;
+  }
+
+  tx(fn) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const out = fn();
+      this.db.exec('COMMIT');
+      return out;
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
+  }
+
+  // ---- projects ----
+  #project(row) {
+    if (!row) return null;
+    return {
+      id: row.id, title: row.title, topic: row.topic, audience: row.audience, goal: row.goal,
+      transcript: row.transcript, isDemo: Boolean(row.is_demo), createdAt: row.created_at, updatedAt: row.updated_at
+    };
+  }
+
+  createProject(fields) {
+    const id = randomUUID();
+    const t = now();
+    this.db.prepare(`INSERT INTO projects (id, title, topic, audience, goal, transcript, is_demo, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, fields.title, fields.topic || '', fields.audience || '',
+      fields.goal || '', fields.transcript || '', fields.isDemo ? 1 : 0, t, t);
+    return this.getProject(id);
+  }
+
+  getProject(id) {
+    return this.#project(this.db.prepare('SELECT * FROM projects WHERE id = ?').get(id));
+  }
+
+  listProjects() {
+    const rows = this.db.prepare(`SELECT p.*,
+        (SELECT COUNT(*) FROM variants v WHERE v.project_id = p.id AND v.status = 'ready') AS ready_variants,
+        (SELECT COUNT(*) FROM exports e WHERE e.project_id = p.id) AS export_count
+      FROM projects p ORDER BY p.updated_at DESC`).all();
+    return rows.map((r) => ({
+      ...this.#project(r),
+      transcript: undefined,
+      readyVariants: r.ready_variants,
+      exportCount: r.export_count,
+      stage: stageOf(r.transcript, r.ready_variants, r.export_count)
+    }));
+  }
+
+  updateProject(id, fields) {
+    const allowed = ['title', 'topic', 'audience', 'goal', 'transcript'];
+    const keys = allowed.filter((k) => fields[k] !== undefined);
+    if (keys.length) {
+      this.db.prepare(`UPDATE projects SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
+        .run(...keys.map((k) => fields[k]), now(), id);
+    }
+    return this.getProject(id);
+  }
+
+  touchProject(id) {
+    this.db.prepare('UPDATE projects SET updated_at = ? WHERE id = ?').run(now(), id);
+  }
+
+  deleteProject(id) {
+    return this.db.prepare('DELETE FROM projects WHERE id = ?').run(id).changes > 0;
+  }
+
+  // ---- variants ----
+  #variant(row) {
+    if (!row) return null;
+    return { id: row.id, projectId: row.project_id, slot: row.slot, status: row.status, version: row.version,
+      ...(parse(row.data) || {}), error: row.error, updatedAt: row.updated_at };
+  }
+
+  listVariants(projectId) {
+    return this.db.prepare('SELECT * FROM variants WHERE project_id = ? ORDER BY slot').all(projectId).map((r) => this.#variant(r));
+  }
+
+  getVariant(id) {
+    return this.#variant(this.db.prepare('SELECT * FROM variants WHERE id = ?').get(id));
+  }
+
+  getVariantBySlot(projectId, slot) {
+    return this.#variant(this.db.prepare('SELECT * FROM variants WHERE project_id = ? AND slot = ?').get(projectId, slot));
+  }
+
+  /**
+   * Writes a new immutable version of a slot's variant. `expectedVersion` (optional) gives optimistic
+   * concurrency for user edits; generation passes nothing and always appends.
+   */
+  saveVariant(projectId, slot, data, { source, expectedVersion } = {}) {
+    return this.tx(() => {
+      const existing = this.db.prepare('SELECT * FROM variants WHERE project_id = ? AND slot = ?').get(projectId, slot);
+      if (expectedVersion !== undefined && existing && existing.version !== expectedVersion) {
+        const err = new Error('version conflict');
+        err.code = 'VERSION_CONFLICT';
+        err.current = this.#variant(existing);
+        throw err;
+      }
+      const t = now();
+      const id = existing?.id || randomUUID();
+      const version = (existing?.version || 0) + 1;
+      const json = JSON.stringify(data);
+      if (existing) {
+        this.db.prepare(`UPDATE variants SET status = 'ready', version = ?, data = ?, error = NULL, updated_at = ? WHERE id = ?`)
+          .run(version, json, t, id);
+      } else {
+        this.db.prepare(`INSERT INTO variants (id, project_id, slot, status, version, data, updated_at) VALUES (?, ?, ?, 'ready', ?, ?, ?)`)
+          .run(id, projectId, slot, version, json, t);
+      }
+      this.db.prepare('INSERT INTO variant_versions (variant_id, version, data, source, created_at) VALUES (?, ?, ?, ?, ?)')
+        .run(id, version, json, source || 'edit', t);
+      this.touchProject(projectId);
+      return this.getVariant(id);
+    });
+  }
+
+  /** A failed generation never overwrites a good variant: it only records the error alongside it. */
+  markVariantFailed(projectId, slot, message) {
+    const existing = this.db.prepare('SELECT id, version FROM variants WHERE project_id = ? AND slot = ?').get(projectId, slot);
+    const t = now();
+    if (existing) {
+      const status = existing.version > 0 ? 'ready' : 'failed';
+      this.db.prepare('UPDATE variants SET status = ?, error = ?, updated_at = ? WHERE id = ?').run(status, message, t, existing.id);
+    } else {
+      this.db.prepare(`INSERT INTO variants (id, project_id, slot, status, version, data, error, updated_at) VALUES (?, ?, ?, 'failed', 0, NULL, ?, ?)`)
+        .run(randomUUID(), projectId, slot, message, t);
+    }
+  }
+
+  listVersions(variantId) {
+    return this.db.prepare('SELECT version, source, created_at, data FROM variant_versions WHERE variant_id = ? ORDER BY version DESC')
+      .all(variantId).map((r) => ({ version: r.version, source: r.source, createdAt: r.created_at, ...parse(r.data) }));
+  }
+
+  getVersion(variantId, version) {
+    const r = this.db.prepare('SELECT * FROM variant_versions WHERE variant_id = ? AND version = ?').get(variantId, version);
+    return r ? { version: r.version, source: r.source, createdAt: r.created_at, ...parse(r.data) } : null;
+  }
+
+  // ---- jobs ----
+  #job(row) {
+    if (!row) return null;
+    return { id: row.id, projectId: row.project_id, status: row.status, slots: parse(row.slots), done: row.done,
+      results: parse(row.results), provider: row.provider, cancelRequested: Boolean(row.cancel_requested),
+      createdAt: row.created_at, updatedAt: row.updated_at };
+  }
+
+  createJob(projectId, slots, provider) {
+    const id = randomUUID();
+    const t = now();
+    const results = Object.fromEntries(slots.map((s) => [s, { status: 'queued', attempts: 0 }]));
+    this.db.prepare(`INSERT INTO jobs (id, project_id, status, slots, results, provider, created_at, updated_at) VALUES (?, ?, 'queued', ?, ?, ?, ?, ?)`)
+      .run(id, projectId, JSON.stringify(slots), JSON.stringify(results), provider, t, t);
+    return this.getJob(id);
+  }
+
+  getJob(id) {
+    return this.#job(this.db.prepare('SELECT * FROM jobs WHERE id = ?').get(id));
+  }
+
+  activeJob(projectId) {
+    return this.#job(this.db.prepare(`SELECT * FROM jobs WHERE project_id = ? AND status IN ('queued', 'running') ORDER BY created_at DESC LIMIT 1`).get(projectId));
+  }
+
+  latestJob(projectId) {
+    return this.#job(this.db.prepare('SELECT * FROM jobs WHERE project_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1').get(projectId));
+  }
+
+  updateJob(id, { status, done, results }) {
+    const job = this.getJob(id);
+    this.db.prepare('UPDATE jobs SET status = ?, done = ?, results = ?, updated_at = ? WHERE id = ?')
+      .run(status ?? job.status, done ?? job.done, JSON.stringify(results ?? job.results), now(), id);
+    return this.getJob(id);
+  }
+
+  requestCancel(id) {
+    this.db.prepare('UPDATE jobs SET cancel_requested = 1, updated_at = ? WHERE id = ?').run(now(), id);
+    return this.getJob(id);
+  }
+
+  /** Jobs cannot survive a restart (they run in-process). Mark them so the UI offers a retry. */
+  interruptStaleJobs() {
+    return this.db.prepare(`UPDATE jobs SET status = 'interrupted', updated_at = ? WHERE status IN ('queued', 'running')`).run(now()).changes;
+  }
+
+  // ---- exports ----
+  createExport(projectId, manifest) {
+    this.db.prepare('INSERT INTO exports (id, project_id, manifest, created_at) VALUES (?, ?, ?, ?)')
+      .run(manifest.exportId, projectId, JSON.stringify(manifest), manifest.createdAt);
+    this.touchProject(projectId);
+    return manifest;
+  }
+
+  listExports(projectId) {
+    return this.db.prepare('SELECT manifest FROM exports WHERE project_id = ? ORDER BY created_at DESC').all(projectId).map((r) => parse(r.manifest));
+  }
+
+  getExport(id) {
+    const r = this.db.prepare('SELECT manifest FROM exports WHERE id = ?').get(id);
+    return r ? parse(r.manifest) : null;
+  }
+
+  /** Everything the workspace needs to render a project, in one read. */
+  projectBundle(id) {
+    const project = this.getProject(id);
+    if (!project) return null;
+    const variants = this.listVariants(id);
+    const exportsList = this.listExports(id);
+    const ready = variants.filter((v) => v.status === 'ready').length;
+    return {
+      project: { ...project, stage: stageOf(project.transcript, ready, exportsList.length) },
+      segments: parseTranscript(project.transcript),
+      variants,
+      job: this.latestJob(id),
+      exports: exportsList
+    };
+  }
+}
+
+export function stageOf(transcript, readyVariants, exportCount) {
+  if (exportCount > 0) return 'exported';
+  if (readyVariants > 0) return 'packaging';
+  return transcript && transcript.trim() ? 'ready to generate' : 'brief';
+}

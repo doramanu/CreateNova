@@ -1,0 +1,73 @@
+# Architecture notes
+
+## Shape
+
+One Node process serves the API and the static workspace. Two runtime dependencies: `express` and `express-rate-limit`. Persistence uses the built-in `node:sqlite`, and tests use the built-in `node:test`.
+
+`shared/` holds plain ES modules that run unchanged in the browser and on the server. That is how the promise checker gives live feedback while typing and is still the authority at export: the server re-runs it on the exact versions being exported.
+
+## Data model
+
+| Table | Holds | Notes |
+|---|---|---|
+| `projects` | brief + raw transcript | The transcript is parsed on read, so parser fixes apply to old projects |
+| `variants` | current state of each option (slot 0–2) | `version` increments on every save |
+| `variant_versions` | every version ever saved | Immutable. History, restore and export all point here |
+| `jobs` | generation runs | Per-slot status, attempts and errors as JSON |
+| `exports` | the manifest of each export | Files live in `data/exports/<project>/<export>/` |
+
+Migrations are append-only and tracked with `PRAGMA user_version`.
+
+## Saving and concurrency
+
+The editor saves after 700 ms of inactivity. Every `PUT /api/variants/:id` carries the `baseVersion` it was edited from. If another tab saved first, the server returns 409 with the current version, and the client reloads rather than overwriting it. Restoring an old version appends a new version (`source: restore:v2`), so history is never rewritten.
+
+## Generation jobs
+
+`POST /projects/:id/generate {slots}` returns at once with a job id; the browser polls `GET /jobs/:id`.
+
+- Options are generated in turn (so each can be told to differ from its siblings), validated against a JSON schema, and saved immediately.
+- Errors the provider marks as retryable (429, 5xx, invalid JSON) get bounded retries with backoff. Other errors fail that option only.
+- A failure never overwrites a good option; it only records the error next to it.
+- A second request while a job runs joins the running job, so a double-click costs nothing.
+- Cancellation takes effect between options. Finished options are kept.
+- Jobs run in-process. On startup, jobs left running are marked `interrupted` and the UI offers a rerun.
+
+The trade-off is deliberate. An in-process runner with SQLite is enough for one user and keeps setup to a single `npm install`. A multi-user deployment would move jobs to a queue, but the per-slot state model stays the same.
+
+## Providers
+
+Text and image providers share one small interface (`generate()` and `background()`), selected by configuration:
+
+- `fixture` text fills angle templates with facts read from the transcript (counts, prices, whether a mistake is discussed). It is deterministic and offline, and a "new take" switches template.
+- `openai` text uses chat completions with strict JSON-schema output. The output is validated again regardless, and segment ids the model cites that don't exist are dropped.
+- `fixture` images are seeded procedural backgrounds, drawn in the browser.
+- `pollinations` images are fetched server-side and stored under `data/assets`. Exports never depend on a third-party URL staying alive or sending CORS headers. If the image service fails, the option keeps its copy and gets a drawn background plus a note.
+
+## Promise checker
+
+`shared/claims.js` indexes the transcript once (tokens and stems per passage, plus a copy with prices stripped so "$39 mic" is not read as 39 mics), then runs ordered rules over the copy:
+
+1. Prices are compared with the amounts in the transcript, treating "under" as a ceiling.
+2. Durations are compared with the transcript and the video's length.
+3. Quantities ("10 microphones") are matched against counts and ordinals near the same noun ("three microphones", "the third mic"). An overstated number gets a rewrite that swaps exactly that word.
+4. First-person claims ("I tested") require the matching verb somewhere in the transcript.
+5. Absolute words are warnings, or notes with evidence if the creator says them too.
+6. Coverage measures how many of the title's key words appear in the video.
+
+Evidence is ranked by IDF-weighted term overlap. The rules favour precision: a flag should be worth reading. The Phase 5 evaluation set will measure how many unsupported promises the checker catches and how many valid claims it wrongly flags.
+
+## Export pipeline
+
+1. The browser renders each layer document at 1280×720 using the same renderer as the editor. It falls back to JPEG if the PNG would exceed 2 MB.
+2. The server decodes each image and reads format and size from the header bytes, rejecting anything that isn't 1280×720 or is over 2 MB.
+3. It refuses versions that are no longer current (409), re-runs the review, and requires `acknowledgeFlags` if errors remain (422).
+4. It writes the images, `titles.txt` and `manifest.json` (versions, SHA-256, check counts, acknowledged flags), and serves a ZIP built by a small dependency-free writer.
+
+## Security posture (single-user, local)
+
+- Content-Security-Policy with no inline scripts or styles. The UI builds DOM nodes instead of HTML strings, and user text is only ever inserted as text.
+- Request size limits (1 MB, or 12 MB for exports), a transcript length limit, UUID-validated ids, and file downloads restricted to names listed in the manifest.
+- Generation is rate-limited per hour.
+- Logs carry metadata only, never transcripts, images or keys.
+- **Not yet:** authentication or access control. Required before any shared deployment (Phase 5).

@@ -1,0 +1,66 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { createServer } from '../server/index.js';
+import { loadConfig } from '../server/config.js';
+import { crc32 } from '../server/lib/zip.js';
+
+/** A real, solid-colour PNG of the given size (what a browser canvas export produces). */
+export function makePng(width, height, rgb = [20, 40, 60]) {
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([len, body, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; ihdr[9] = 2; // 8-bit RGB
+  const row = Buffer.alloc(1 + width * 3);
+  for (let x = 0; x < width; x++) row.set(rgb, 1 + x * 3);
+  const raw = Buffer.concat(Array.from({ length: height }, () => row));
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))
+  ]);
+}
+
+export const pngDataUrl = (w = 1280, h = 720) => `data:image/png;base64,${makePng(w, h).toString('base64')}`;
+
+export const silentLog = { info() {}, warn() {}, error() {} };
+
+/** Boots a real HTTP server on a random port against a temp data dir. */
+export async function startTestServer({ dataDir, providers, seedDemo = false } = {}) {
+  const dir = dataDir || fs.mkdtempSync(path.join(os.tmpdir(), 'createnova-test-'));
+  const config = { ...loadConfig({}), dataDir: dir, seedDemo, generateLimitPerHour: 1000 };
+  const ctx = createServer(config, { log: silentLog, providers, runner: { retryDelayMs: 1 } });
+  const server = await new Promise((resolve) => { const s = ctx.app.listen(0, '127.0.0.1', () => resolve(s)); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  async function call(method, url, body) {
+    const res = await fetch(base + url, {
+      method,
+      headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
+      body: body !== undefined ? JSON.stringify(body) : undefined
+    });
+    const text = await res.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch { /* binary or empty */ }
+    return { status: res.status, body: json, headers: res.headers, raw: text };
+  }
+
+  return {
+    ...ctx, dir, base, call,
+    async close() {
+      await Promise.all([...ctx.runner.running.values()]);
+      await new Promise((r) => server.close(r));
+      ctx.db.close();
+    }
+  };
+}
+
+export const DEMO_TRANSCRIPT = fs.readFileSync(new URL('../fixtures/demo-transcript.txt', import.meta.url), 'utf8');
