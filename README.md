@@ -24,12 +24,12 @@
 
 | Aurora (dark) | Dreamscape (light) |
 | --- | --- |
-| ![Home: a drop zone for a transcript, recent projects, what's coming up and shortcuts, over a night sky with an aurora.](docs/screenshots/home-dark.png) | ![Home in the light theme, over a lavender sky with clouds and a glass ring.](docs/screenshots/home-light.png) |
-| ![Results: the Studio verdict, watch-time share per option, the three exported thumbnails with the winner marked, and the published video.](docs/screenshots/results-dark.png) | ![Projects: every project in a table with its stage, last update and an actions menu, plus search and a stage filter.](docs/screenshots/projects-light.png) |
-| ![Research board: reference videos with what to borrow from each, lessons to reuse and title patterns across the references.](docs/screenshots/research-dark.png) | ![Brief: working title, topic, target viewer, the promise and publish date, with the transcript and linked references and lessons.](docs/screenshots/brief-light.png) |
-| ![Niche radar: watched channels, videos far above their channel's median, and questions viewers keep asking.](docs/screenshots/radar-dark.png) | ![Calendar: a month grid with each project on its publish date, and the next two weeks listed beside it.](docs/screenshots/calendar-light.png) |
+| ![Home: a drop zone for a transcript, recent projects and shortcuts, under an aurora with mountains below.](docs/screenshots/home-dark.png) | ![Home in the light theme, over a lavender sky with clouds and a glass ring.](docs/screenshots/home-light.png) |
+| ![Results: the Studio verdict, watch-time share per option, the three exported thumbnails with the winner marked, and the published video.](docs/screenshots/results-dark.png) | ![Brand kit: palette, text and outline colours, lettering and face photo, with live previews of all three thumbnails.](docs/screenshots/brand-light.png) |
+| ![Export: a phone-feed preview of the thumbnails, the size and format checklist, and the files ready to download.](docs/screenshots/export-dark.png) | ![Package: three options, each with its thumbnail, an editable title and its check result, above the thumbnail editor.](docs/screenshots/package-light.png) |
+| ![Projects: every project in a table with its stage, last update and an actions menu, plus search and a stage filter.](docs/screenshots/projects-dark.png) | ![Calendar: a month grid with each project on its publish date, and the next two weeks listed beside it.](docs/screenshots/calendar-light.png) |
 
-The screenshots show the built-in demo data: fictional channels, illustrated thumbnails and a cartoon presenter. They are taken by the browser test on every CI run.
+The screenshots show the built-in demo project. Its presenter is a generated person, not a real creator. They are taken by the browser test on every CI run.
 
 ## Quick start
 
