@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { startTestServer, pngDataUrl, DEMO_TRANSCRIPT } from './helpers.js';
 import { rng, gamma, wilson, probabilityBest, ctrRead } from '../shared/stats.js';
 import { validateResult, describeResult, analyze } from '../shared/experiments.js';
@@ -128,7 +129,7 @@ test('a test result maps to the exact exported versions, including an inconclusi
     // A test needs two options from that export.
     const other = (await srv.call('POST', `/api/projects/${project.id}/exports`, { variants: [{ id: variants[1].id, version: variants[1].version, image: pngDataUrl() }] })).body;
     assert.equal((await srv.call('POST', `/api/projects/${project.id}/experiments`, { exportId: other.exportId })).status, 400);
-    assert.equal((await srv.call('POST', `/api/projects/${project.id}/experiments`, { exportId: manifest.exportId.replace(/.$/, '0') })).status, 404);
+    assert.equal((await srv.call('POST', `/api/projects/${project.id}/experiments`, { exportId: randomUUID() })).status, 404);
 
     assert.equal((await srv.call('DELETE', `/api/experiments/${exp.id}`)).status, 204);
     assert.equal((await srv.call('GET', `/api/projects/${project.id}`)).body.project.stage, 'exported');
