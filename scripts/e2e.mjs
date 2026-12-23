@@ -238,8 +238,10 @@ try {
   await click('.inspector .flag.error .reasons .chip-btn', 'fair framing');
   await waitFor(`document.querySelector('.inspector .flag.error .reasons [aria-pressed="true"]')?.textContent.includes('fair framing')`, 'reason pressed');
   await shot('02b-verdict');
+  // Mark the old page so the wait below can't pass on it before the reload replaces it.
+  await ev(`window.__beforeReload = true`);
   await send('Page.reload');
-  await waitFor(`document.querySelectorAll('.option canvas').length === 3 && document.querySelector('.editor canvas')`, 'package view after reload');
+  await waitFor(`!window.__beforeReload && document.querySelectorAll('.option canvas').length === 3 && document.querySelector('.editor canvas')`, 'package view after reload');
   await ev(`document.querySelectorAll('.option')[2].click()`);
   await waitFor(`document.querySelector('.inspector .flag.error .verdict-btn[aria-pressed="true"]')?.textContent === 'Not a problem'
     && document.querySelector('.inspector .flag.error .reasons [aria-pressed="true"]')?.textContent.includes('fair framing')`, 'verdict kept after reload');
