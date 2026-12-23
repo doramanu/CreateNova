@@ -7,11 +7,10 @@ const STAGE = {
   exported: ['Exported', 'ok'], tested: ['Tested', 'info']
 };
 const SHORTCUTS = [
-  ['#/research', 'search', 'Research board'],
-  ['#/radar', 'radar', 'Niche radar'],
-  ['#/calendar', 'calendar', 'Calendar'],
-  ['#/insights', 'chart', 'Insights'],
-  ['#/tools', 'bolt', 'Quick tools']
+  ['#/research', 'search', 'Research board', 'Videos worth learning from'],
+  ['#/calendar', 'calendar', 'Calendar', 'Plan and schedule publishes'],
+  ['#/insights', 'chart', 'Insights', 'What your tests add up to'],
+  ['#/tools', 'bolt', 'Quick tools', 'Title scorer and keyword ideas']
 ];
 const MAX_FILE = 2 * 1024 * 1024;
 const day = (ymd) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -65,23 +64,22 @@ export async function render(ctx) {
       h('p', null, 'Paste a transcript. Get three honest title and thumbnail options, checked against what you actually say.'))),
     h('div', { class: 'card dropwrap' }, drop, fileInput),
     h('div', { class: 'row home-actions' },
-      h('button', { class: 'btn primary big', type: 'button', id: 'new-project', onclick: () => ctx.createProject() }, 'New project'),
-      h('button', { class: 'btn big', type: 'button', onclick: openDemo }, 'Try the demo project')),
+      h('button', { class: 'btn primary big', type: 'button', id: 'new-project', onclick: () => ctx.createProject() }, icon('plus'), 'New project'),
+      h('button', { class: 'btn big', type: 'button', onclick: openDemo }, icon('play'), 'Try the demo project')),
     recent.length ? h('section', { class: 'stack', 'aria-labelledby': 'recent-h' },
-      h('h2', { id: 'recent-h' }, 'Recent projects'),
+      h('div', { class: 'row' }, h('h2', { id: 'recent-h' }, 'Recent projects'), h('span', { class: 'spacer' }), h('a', { class: 'view-all', href: '#/projects' }, 'View all projects', icon('arrow'))),
       h('div', { class: 'grid-3' }, recent.map((p) => {
         const [label, tone] = STAGE[p.stage] || [p.stage, ''];
         return h('a', { class: 'card project-card', href: `#/p/${p.id}/${p.readyVariants ? 'package' : 'brief'}` },
           icon('play', 'ico pc-icon'),
           h('span', { class: 'pc-body' },
             h('strong', null, p.title),
-            h('span', { class: `chip ${tone}` }, label),
-            h('span', { class: 'muted small' }, `Updated ${timeAgo(p.updatedAt)}`)),
+            h('span', { class: 'pc-meta' }, h('span', { class: `chip ${tone}` }, label), h('span', { class: 'muted small' }, `· Updated ${timeAgo(p.updatedAt)}`))),
           icon('chevron', 'ico pc-go'));
       }))) : null,
-    soon.length ? h('a', { class: 'card coming-up', href: '#/calendar' },
-      icon('calendar'), h('strong', null, 'Coming up'),
-      soon.map((p) => h('span', { class: 'cu-item' }, h('b', null, day(p.plannedFor)), ' · ', p.title))) : null,
-    h('nav', { class: 'shortcuts', 'aria-label': 'Tools' }, SHORTCUTS.map(([href, ic, label]) =>
-      h('a', { class: 'card shortcut', href }, icon(ic), h('span', null, label), icon('chevron', 'ico pc-go'))))));
+    soon.length ? h('section', { class: 'stack', 'aria-labelledby': 'soon-h' }, h('h2', { id: 'soon-h' }, 'Coming up'),
+      h('div', { class: 'card coming-up' }, soon.map((p) => h('a', { class: 'cu-item', href: `#/p/${p.id}/brief` },
+        icon('calendar'), h('b', null, day(p.plannedFor)), h('span', null, `Publish: ${p.title}`))))) : null,
+    h('nav', { class: 'shortcuts', 'aria-label': 'Tools' }, SHORTCUTS.map(([href, ic, label, sub]) =>
+      h('a', { class: 'card shortcut', href }, icon(ic), h('span', { class: 'sc-text' }, h('b', null, label), h('span', { class: 'muted small' }, sub)), icon('arrow', 'ico pc-go'))))));
 }

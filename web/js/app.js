@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { h, mount, toast, timeAgo, icon } from './dom.js';
 import * as home from './views/home.js';
+import * as projectsView from './views/projects.js';
 import * as brief from './views/brief.js';
 import * as brand from './views/brand.js';
 import * as packaging from './views/package.js';
@@ -126,7 +127,7 @@ function renderProjectList() {
 
 function renderNav() {
   const page = location.hash.split('?')[0];
-  els.homeLink.setAttribute('aria-current', page === '' || page === '#/' || page.startsWith('#/p/') ? 'page' : 'false');
+  els.homeLink.setAttribute('aria-current', page === '' || page === '#/' || page === '#/projects' || page.startsWith('#/p/') ? 'page' : 'false');
   els.toolsLink.setAttribute('aria-current', page === '#/tools' ? 'page' : 'false');
   els.researchLink.setAttribute('aria-current', page === '#/research' ? 'page' : 'false');
   els.radarLink.setAttribute('aria-current', page === '#/radar' ? 'page' : 'false');
@@ -184,6 +185,9 @@ async function route() {
     } else if (hash.split('?')[0] === '#/research') {
       ctx.bundle = null;
       cleanup = await research.render(ctx);
+    } else if (hash.split('?')[0] === '#/projects') {
+      ctx.bundle = null;
+      cleanup = await projectsView.render(ctx);
     } else if (hash === '#/radar') {
       ctx.bundle = null;
       cleanup = await radar.render(ctx);
@@ -238,6 +242,20 @@ els.themeToggle.addEventListener('click', () => {
   window.dispatchEvent(new CustomEvent('createnova:theme', { detail: next }));
 });
 renderThemeToggle();
+
+// Research board's sub-pages (Niche radar) can be folded away; the choice is remembered.
+const researchToggle = document.getElementById('research-toggle');
+const researchSub = document.getElementById('research-sub');
+function setResearchOpen(open) {
+  researchToggle.setAttribute('aria-expanded', String(open));
+  researchSub.hidden = !open;
+}
+try { setResearchOpen(localStorage.getItem('cn-research-open') !== 'false'); } catch { setResearchOpen(true); }
+researchToggle.addEventListener('click', () => {
+  const open = researchToggle.getAttribute('aria-expanded') !== 'true';
+  setResearchOpen(open);
+  try { localStorage.setItem('cn-research-open', String(open)); } catch { /* not remembered */ }
+});
 window.addEventListener('hashchange', route);
 window.addEventListener('createnova:signedout', () => {
   if (!ctx.user) return;

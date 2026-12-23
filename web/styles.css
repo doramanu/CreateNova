@@ -574,9 +574,6 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 .pc-body { display: grid; justify-items: start; gap: 6px; flex: 1; min-width: 0; }
 .pc-body strong { font-size: 16.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .pc-go { color: var(--muted); }
-.coming-up { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 16px 20px; text-decoration: none; color: var(--ink); font-size: 16px; }
-.coming-up > strong { font-size: 18px; padding-right: 18px; border-right: 1px solid var(--line-strong); }
-.cu-item + .cu-item { padding-left: 18px; border-left: 1px solid var(--line-strong); }
 .shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
 .shortcut { display: flex; align-items: center; gap: 12px; padding: 16px 18px; text-decoration: none; color: var(--ink); font-size: 16.5px; font-weight: 600; transition: border-color .15s, transform .15s; }
 .shortcut > span { flex: 1; }
@@ -592,3 +589,44 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 .tab { min-width: 0; }
 .tab .faint { white-space: nowrap; }
 @media (max-width: 1500px) { :root[data-theme="dark"] .tab { gap: 6px; padding-inline: 6px; } :root[data-theme="dark"] .tab .faint { font-size: 11px; } }
+
+/* Sidebar groups: Research board with Niche radar under it */
+.nav-row { display: flex; align-items: center; gap: 2px; }
+.nav-row .nav-item { flex: 1; }
+.nav-toggle { border: 0; background: none; color: var(--rail-muted); padding: 8px; border-radius: 8px; cursor: pointer; display: grid; place-items: center; }
+.nav-toggle:hover { background: var(--rail-hover); color: var(--rail-ink); }
+.nav-toggle .ico { width: 18px; height: 18px; transition: transform .15s; }
+.nav-toggle[aria-expanded="false"] .ico { transform: rotate(-90deg); }
+.subnav { list-style: none; margin: 2px 0 0; padding: 0 0 0 26px; display: grid; gap: 2px; }
+.nav-item.sub { font-size: 15px; padding: 8px 12px; }
+:root[data-theme="dark"] .nav-item.sub { font-size: 15px; padding: 8px 12px; }
+:root[data-theme="dark"] .nav-item.sub .ico { width: 18px; height: 18px; }
+
+/* Sidebar groups: Research board with Niche radar under it */
+.nav-row { display: flex; align-items: center; gap: 2px; }
+.nav-row .nav-item { flex: 1; }
+.nav-toggle { border: 0; background: none; color: var(--rail-muted); padding: 8px; border-radius: 8px; cursor: pointer; display: grid; place-items: center; }
+.nav-toggle:hover { background: var(--rail-hover); color: var(--rail-ink); }
+.nav-toggle .ico { width: 18px; height: 18px; transition: transform .15s; }
+.nav-toggle[aria-expanded="false"] .ico { transform: rotate(-90deg); }
+.subnav { list-style: none; margin: 2px 0 0; padding: 0 0 0 26px; display: grid; gap: 2px; }
+.nav-item.sub { font-size: 15px; padding: 8px 12px; }
+:root[data-theme="dark"] .nav-item.sub { font-size: 15px; padding: 8px 12px; }
+:root[data-theme="dark"] .nav-item.sub .ico { width: 18px; height: 18px; }
+
+/* Home, second pass */
+.pc-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.view-all { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-weight: 600; }
+.view-all .ico { width: 16px; height: 16px; }
+.coming-up { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0; padding: 6px; }
+.cu-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: var(--ink); text-decoration: none; border-radius: 10px; }
+.cu-item + .cu-item { padding-left: 16px; border-left: 1px solid var(--line-strong); border-radius: 0; }
+.cu-item:hover { background: var(--hover); }
+.cu-item b { white-space: nowrap; }
+.cu-item span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shortcuts { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.shortcut { align-items: flex-start; }
+.sc-text { display: grid; gap: 2px; }
+.sc-text b { font-size: 16px; }
+.sc-text .small { font-weight: 400; }
+.shortcut .pc-go { width: 18px; height: 18px; }
