@@ -28,9 +28,11 @@ One Node process serves the API and the static workspace. Two runtime dependenci
 | `users` | accounts, plus the built-in local user | scrypt hash, pilot consent. With accounts off, everything belongs to the local user |
 | `flag_feedback` | a creator's verdict on a flag | Fair or wrong, plus an optional reason from a fixed list. Keyed by a SHA-256 of the flag's field, rule and words, computed in the browser, so the words are never stored |
 | `quiet_rules` | "check this" rules a creator turned off for themselves | Unsupported-claim rules can't be quieted |
+| `watched_channels` | channels on a creator's radar | Id, handle and title. Up to 20 per owner. `users.radar_seen_at` marks the last look |
+| `ideas` | the ideas board | Text, where it came from (outlier, question, lesson, manual) with a few plain values about it, status, and the project it started |
 | `sessions` | signed-in sessions | The id is the SHA-256 of the cookie value, so a database leak doesn't leak sessions. 14-day sliding expiry |
 
-`projects`, `reference_videos` and `lessons` have an `owner_id`. Everything else is owned through its project. `reference_videos` is unique per owner and video, so two creators can save the same video.
+`projects`, `reference_videos`, `lessons`, `watched_channels` and `ideas` have an `owner_id`. Everything else is owned through its project. `reference_videos` is unique per owner and video, so two creators can save the same video.
 
 `projects.brand` holds the brand kit as JSON (colours, text style, face asset). `projects.planned_for` is the planned publish date (YYYY-MM-DD), and `projects.published_video_id` the video the project became (unique).
 
@@ -66,10 +68,25 @@ Text and image providers share one small interface (`generate()` and `background
 
 `server/youtube.js` wraps a metadata provider (`server/providers/youtube.js`: the Data API v3, or fixtures) in a service that owns quota, caching and provenance:
 
-- **Quota.** Each call's cost is known up front (`videos.list` costs 1 unit; a channel's uploads cost 3: channel, playlist, videos). The service adds the cost to today's `api_usage` row before calling and refuses with 429 once `YOUTUBE_DAILY_UNITS` would be exceeded. "Today" is the Pacific-time day, because that is when YouTube resets quota. If YouTube itself reports `quotaExceeded`, the day is marked as spent. Fixture mode skips the budget.
-- **Cache.** Responses are cached in SQLite (6 h for a video, 1 h for a channel listing). A refresh bypasses the cache and is charged.
+- **Quota.** Each call's cost is known up front (`videos.list` costs 1 unit; a channel's uploads cost 3: channel, playlist, videos; a video's top comments cost 1). The service adds the cost to today's `api_usage` row before calling and refuses with 429 once `YOUTUBE_DAILY_UNITS` would be exceeded. "Today" is the Pacific-time day, because that is when YouTube resets quota. If YouTube itself reports `quotaExceeded`, the day is marked as spent. Fixture mode skips the budget.
+- **Cache.** Responses are cached in SQLite (6 h for a video or its comments, 1 h for a channel listing). A refresh bypasses the cache and is charged.
 - **Provenance.** Every reference stores `source` and `fetched_at`, and the UI shows both. View counts are always shown "as of" their fetch time. Hand-entered references are `manual` and can't be refreshed.
 - **Errors** map to HTTP codes the UI can explain: quota (429), a bad key (502), YouTube down (503, retryable).
+
+## Niche radar
+
+`server/routes/radar.js` uses the same YouTube service, so the radar shares the research board's quota, cache and errors.
+`shared/radar.js` does the scoring, in a form the browser could also run:
+
+- **Outliers.** For each video, the median views of the same channel's other uploads that are at least seven days
+  old. With five or more, the score is views ÷ that median, and videos at 2× or more are listed. Videos under a week
+  old are not scored, because their views are still climbing.
+- **Questions.** Comment text is split into sentences; those ending in "?" or opening with a question word are kept.
+  Two questions are grouped when their subject words (stemmed, no stopwords, no numbers) share two words or overlap
+  by half. A group is led by its most-liked wording and ranked by how many comments asked it, then likes.
+- **The digest** reads each watched channel once (cached), and if the day's quota runs out midway, the remaining
+  channels say so instead of failing the page.
+- **Privacy.** The provider maps a comment to `{ text, likeCount }` before anything else sees it.
 
 Title patterns (`shared/patterns.js`) are simple detectors over the title text: a number, a question, first person, how-to, negative, comparison, price, timeframe, brackets, caps. They describe how a title is built. Nothing claims they explain performance.
 

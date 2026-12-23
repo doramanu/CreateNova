@@ -318,15 +318,24 @@ keeps the existing rules:
 - **A Studio checklist** (end screen, cards, playlist, captions, audience) and copy buttons.
 - **Saved with the project** (migration 10), validated against YouTube's limits.
 
-### Phase 11: Niche radar (YouTube Data API, already integrated)
+### Phase 11: Niche radar (done)
 
-- **Watchlist.** Channels a creator follows, with new uploads collected into a digest. This uses `playlistItems`,
-  which is cheap on quota.
-- **Outliers.** Videos with views well above their own channel's median for their age, ranked. This is the
-  honest version of "what's working in my niche", because each video is compared with its own channel.
-- **Viewer questions.** Questions mined from public comments on the creator's own videos and on watched
-  channels (`commentThreads`), grouped into video ideas.
-- **Idea board.** Outliers, questions and the creator's lessons become ideas that start a brief.
+- **Watchlist** of up to 20 channels. Each channel's latest 50 uploads cost 3 quota units and are cached for an
+  hour, so a daily look at a full watchlist costs about 60 of the default 10,000.
+- **New uploads** since the creator last marked the digest seen (the last two weeks the first time).
+- **Outliers.** A video's views divided by the median of the same channel's other uploads that are at least a
+  week old. It needs five such uploads, and ranks videos at twice the median or more. A small channel's hit
+  ranks as high as a big channel's, which a raw view count would hide.
+- **Viewer questions** from the top 100 comments under any radar video, or under the creator's own published
+  videos. Sentences that ask something are grouped when they share at least two subject words. Numbers alone
+  don't make two questions the same. Only the text and like count are read; commenters are never named or
+  stored. Comments cost 1 unit and are cached for six hours. Comments turned off read as none.
+- **Ideas board.** Save an outlier (with its score and channel), a viewer question (with how many asked) or a
+  lesson from Insights as an idea, edit it, dismiss it, or start a brief from it. A brief from a question starts
+  with the goal of answering it. Each idea starts one brief.
+- **Stored** in migration 11: `watched_channels`, `ideas` and `users.radar_seen_at`, all scoped to the owner.
+- **The demo channels** now have ten uploads each and some comments, and their dates move with the clock so the
+  digest always has something new.
 
 ### Phase 12: Search demand, without made-up volumes
 
