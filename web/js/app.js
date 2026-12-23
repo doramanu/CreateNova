@@ -102,12 +102,20 @@ export const ctx = {
 };
 
 function renderRail() {
+  if (els.list) renderProjectList();
+  renderNav();
+}
+
+function renderProjectList() {
   const current = location.hash.match(/^#\/p\/([^/]+)/)?.[1];
   mount(els.list, ctx.projects.length
     ? ctx.projects.map((p) => h('li', null, h('a', {
       class: 'rail-item', href: `#/p/${p.id}/${p.readyVariants ? 'package' : 'brief'}`, 'aria-current': p.id === current ? 'page' : null
     }, h('span', { class: 't' }, p.title), h('span', { class: 's' }, `${STAGE_LABEL[p.stage] || p.stage} · ${timeAgo(p.updatedAt)}`))))
     : h('li', { class: 'rail-item' }, h('span', { class: 's' }, 'No projects yet')));
+}
+
+function renderNav() {
   const page = location.hash.split('?')[0];
   els.homeLink.setAttribute('aria-current', page === '' || page === '#/' || page.startsWith('#/p/') ? 'page' : 'false');
   els.toolsLink.setAttribute('aria-current', page === '#/tools' ? 'page' : 'false');
@@ -221,7 +229,6 @@ els.themeToggle.addEventListener('click', () => {
   window.dispatchEvent(new CustomEvent('createnova:theme', { detail: next }));
 });
 renderThemeToggle();
-document.getElementById('new-project').addEventListener('click', createProject);
 window.addEventListener('hashchange', route);
 window.addEventListener('createnova:signedout', () => {
   if (!ctx.user) return;
@@ -239,7 +246,7 @@ window.addEventListener('beforeunload', (e) => {
   try {
     ctx.health = await api.health();
     mount(els.badge, ctx.health.demoMode
-      ? [h('strong', null, 'Demo mode'), ' · offline fixtures, no API key']
+      ? [h('strong', { title: 'Offline fixtures, no API key' }, 'Demo mode'), ' · offline']
       : [h('strong', null, 'Live'), ` · ${ctx.health.textProvider}`]);
   } catch (err) {
     mount(els.badge, 'Server unreachable');

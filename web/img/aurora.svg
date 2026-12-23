@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7c3aed" stop-opacity="0"/><stop offset=".25" stop-color="#8b5cf6"/><stop offset=".55" stop-color="#2dd4bf"/><stop offset=".8" stop-color="#34d399"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee" stop-opacity="0"/><stop offset=".35" stop-color="#5eead4"/><stop offset=".7" stop-color="#a78bfa"/><stop offset="1" stop-color="#c084fc" stop-opacity="0"/></linearGradient>
+    <linearGradient id="g3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6366f1" stop-opacity="0"/><stop offset=".5" stop-color="#818cf8"/><stop offset="1" stop-color="#c084fc" stop-opacity="0"/></linearGradient>
+    <filter id="soft" filterUnits="userSpaceOnUse" x="0" y="0" width="1600" height="900"><feGaussianBlur stdDeviation="22"/></filter>
+    <filter id="rays" filterUnits="userSpaceOnUse" x="0" y="0" width="1600" height="900">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="b"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.0009" numOctaves="2" seed="4" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.6 -0.9" result="streaks"/>
+      <feComposite in="b" in2="streaks" operator="in" result="lit"/>
+      <feGaussianBlur in="lit" stdDeviation="1.2 22" result="smear"/><feOffset in="smear" dy="34" result="drop"/><feMerge><feMergeNode in="drop"/><feMergeNode in="smear"/></feMerge>
+    </filter>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".3" stop-color="#fff"/><stop offset=".75" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="900"><rect width="1600" height="900" fill="url(#fade)"/></mask>
+  </defs>
+  <g mask="url(#m)">
+    <g filter="url(#soft)">
+      <path d="M560.0 120.0 C600.0 106.7 726.7 25.0 800.0 40.0 C873.3 55.0 925.0 196.7 1000.0 210.0 C1075.0 223.3 1150.0 148.3 1250.0 120.0 C1350.0 91.7 1541.7 53.3 1600.0 40.0" fill="none" stroke="url(#g1)" stroke-width="120" stroke-linecap="round" opacity="0.55"/>
+      <path d="M700.0 330.0 C741.7 306.7 875.0 195.0 950.0 190.0 C1025.0 185.0 1075.0 305.0 1150.0 300.0 C1225.0 295.0 1316.7 166.7 1400.0 160.0 C1483.3 153.3 1608.3 243.3 1650.0 260.0" fill="none" stroke="url(#g2)" stroke-width="90" stroke-linecap="round" opacity="0.45"/>
+      <path d="M300.0 40.0 C336.7 58.3 443.3 146.7 520.0 150.0 C596.7 153.3 683.3 65.0 760.0 60.0 C836.7 55.0 943.3 110.0 980.0 120.0" fill="none" stroke="url(#g3)" stroke-width="80" stroke-linecap="round" opacity="0.35"/>
+    </g>
+    <g filter="url(#rays)">
+      <path d="M560.0 150.0 C600.0 136.7 726.7 55.0 800.0 70.0 C873.3 85.0 925.0 226.7 1000.0 240.0 C1075.0 253.3 1150.0 178.3 1250.0 150.0 C1350.0 121.7 1541.7 83.3 1600.0 70.0" fill="none" stroke="url(#g1)" stroke-width="150" stroke-linecap="round" opacity="1"/>
+      <path d="M700.0 360.0 C741.7 336.7 875.0 225.0 950.0 220.0 C1025.0 215.0 1075.0 335.0 1150.0 330.0 C1225.0 325.0 1316.7 196.7 1400.0 190.0 C1483.3 183.3 1608.3 273.3 1650.0 290.0" fill="none" stroke="url(#g2)" stroke-width="120" stroke-linecap="round" opacity="0.9"/>
+    </g>
+  </g>
+</svg>

@@ -218,8 +218,8 @@ try {
   ok(`home renders in demo mode; keyboard reaches ${homeTabs.length} controls, each with a visible focus ring`);
   await ev(`document.activeElement?.blur()`);
 
-  await waitFor(`document.querySelectorAll('#project-list a').length >= 1`, 'seeded project');
-  await ev(`document.querySelector('#project-list a').click()`);
+  await waitFor(`document.querySelectorAll('.project-card').length >= 1`, 'seeded project');
+  await ev(`document.querySelector('.project-card').click()`);
   await waitFor(`document.querySelectorAll('.option canvas').length === 3 && document.querySelector('.editor canvas')`, 'package view');
   const chips = await ev(`[...document.querySelectorAll('[data-chip]')].map(e => e.textContent)`);
   if (!chips.some((c) => c.includes('unsupported'))) throw new Error(`expected an unsupported promise, got ${chips}`);
@@ -416,6 +416,8 @@ try {
   await waitFor(`document.querySelector('.main .status').textContent.startsWith('Saved')`, 'brief autosaved');
   ok('brief autosaves');
 
+  await ev(`location.hash = '#/'`);
+  await waitFor(`document.getElementById('new-project')`, 'home');
   await ev(`document.getElementById('new-project').click()`);
   await waitFor(`location.hash.endsWith('/brief') && document.getElementById('f-title')?.value === 'Untitled video'`, 'new project');
   await ev(`(() => { const t = document.getElementById('f-transcript'); t.value = ${JSON.stringify('[00:00] My sourdough kept coming out flat. In this video I compare two flours and show the one mistake that ruined five loaves.\n[01:10] The first flour is a cheap all purpose flour. The second flour is a bread flour with more protein.\n[03:00] The mistake: I was proofing too long in a warm kitchen.\n[05:20] I tested both flours with the fixed proof. Bread flour won.')}; t.dispatchEvent(new Event('input')); const tp = document.getElementById('f-topic'); tp.value = 'Sourdough Bread'; tp.dispatchEvent(new Event('input')); })()`);
@@ -613,7 +615,7 @@ try {
   await waitFor(`document.querySelector('.signin-card [role=alert]')?.textContent === 'Email or password is incorrect.' && document.activeElement.name === 'password'`, 'wrong password');
   await type('.signin-card [name=password]', 'three unrelated words');
   await submitForm('.signin-card');
-  await waitFor(`document.querySelectorAll('#project-list a').length === 1 && !document.querySelector('.signin-card')`, 'signed in again');
+  await waitFor(`document.querySelectorAll('.project-card').length === 1 && !document.querySelector('.signin-card')`, 'signed in again');
   ok('sign in: a wrong password gets the generic message and focus; the right one restores their projects');
 } catch (err) {
   console.error(`\n✖ ${err.message}`);

@@ -24,6 +24,19 @@ function append(el, children) {
   }
 }
 
+/** An outline icon from the sprite in index.html (#i-<name>). Decorative: hidden from screen readers. */
+export function icon(name, cls = 'ico') {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', cls);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const use = document.createElementNS(NS, 'use');
+  use.setAttribute('href', `#i-${name}`);
+  svg.append(use);
+  return svg;
+}
+
 export function mount(el, ...children) {
   el.replaceChildren();
   append(el, children);
