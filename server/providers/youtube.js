@@ -1,5 +1,5 @@
 // YouTube metadata providers. The live one uses only documented YouTube Data API v3 endpoints and fields
-// (videos.list, channels.list, playlistItems.list; one quota unit each). Nothing is scraped. The fixture
+// (videos.list, channels.list, playlistItems.list, commentThreads.list; one quota unit each). Nothing is scraped. The fixture
 // one serves clearly fictional demo channels so the research board works with no key and no network.
 
 import fs from 'node:fs';
@@ -7,7 +7,10 @@ import { ProviderError } from '../lib/errors.js';
 import { parseIsoDuration, watchUrl } from '../../shared/youtube.js';
 
 /** Quota cost of each operation, in Data API units. */
-export const COST = { videos: 1, channelUploads: 3 };
+export const COST = { videos: 1, channelUploads: 3, comments: 1 };
+
+/** Most uploads one channel lookup reads: one playlistItems page and one videos.list call. */
+export const MAX_UPLOADS = 50;
 
 function normalizeVideo(item) {
   const sn = item.snippet || {};
@@ -69,6 +72,17 @@ export function createYouTubeDataProvider({ apiKey, baseUrl = 'https://www.googl
       const items = uploads ? (await call('playlistItems', { part: 'contentDetails', playlistId: uploads, maxResults: String(max) })).items || [] : [];
       const ids = items.map((i) => i.contentDetails?.videoId).filter(Boolean);
       return { channel: { channelId: ch.id, title: ch.snippet?.title || '', handle: ch.snippet?.customUrl || ref.handle || null }, videos: await this.videos(ids) };
+    },
+    /** Top-level public comments, most relevant first. Only the text and like count are kept: no names. */
+    async comments(videoId, max = 100) {
+      try {
+        const body = await call('commentThreads', { part: 'snippet', videoId, maxResults: String(Math.min(100, max)), order: 'relevance', textFormat: 'plainText' });
+        return (body.items || []).map((t) => t.snippet?.topLevelComment?.snippet).filter(Boolean)
+          .map((c) => ({ text: String(c.textDisplay || ''), likeCount: Number(c.likeCount) || 0 }));
+      } catch (err) {
+        if (err.code === 'forbidden') return []; // comments turned off on that video
+        throw err;
+      }
     }
   };
 }
@@ -76,7 +90,10 @@ export function createYouTubeDataProvider({ apiKey, baseUrl = 'https://www.googl
 /** Demo data: fictional channels and videos, labelled as such everywhere they appear. */
 export function createFixtureYouTubeProvider({ file = new URL('../../fixtures/youtube.json', import.meta.url) } = {}) {
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const videos = data.channels.flatMap((c) => c.videos.map((v) => ({ ...v, channelId: c.channelId, channelTitle: c.title })));
+  // Dates move with the clock so the demo always has recent uploads: "asOf" in the file is served as now.
+  const shift = data.asOf ? Date.now() - Date.parse(data.asOf) : 0;
+  const moved = (iso) => (iso && shift ? new Date(Date.parse(iso) + shift).toISOString().replace(/\.\d{3}Z$/, 'Z') : iso);
+  const videos = data.channels.flatMap((c) => c.videos.map((v) => ({ ...v, publishedAt: moved(v.publishedAt), channelId: c.channelId, channelTitle: c.title })));
   const shape = (v) => ({ ...v, url: watchUrl(v.videoId), thumbnailUrl: null });
   return {
     name: 'fixture',
@@ -88,6 +105,9 @@ export function createFixtureYouTubeProvider({ file = new URL('../../fixtures/yo
       if (!c) return null;
       return { channel: { channelId: c.channelId, title: c.title, handle: c.handle },
         videos: videos.filter((v) => v.channelId === c.channelId).slice(0, max).map(shape) };
+    },
+    async comments(videoId, max = 100) {
+      return (data.comments?.[videoId] || []).slice(0, max).map((c) => ({ ...c }));
     },
     /** For the UI's "try one of these" hint in demo mode. */
     samples: () => ({ handles: data.channels.map((c) => c.handle), videoUrl: watchUrl(data.channels[0].videos[0].videoId) })

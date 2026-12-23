@@ -1,15 +1,91 @@
 {
-  "note": "Fictional demo channels and videos for keyless mode. None of these are real YouTube channels or videos.",
+  "note": "Fictional demo channels, videos and comments for keyless mode. None of these are real YouTube channels, videos or comments. Dates are shifted when served so that \"asOf\" counts as now; the comments have no authors.",
   "channels": [
     {
       "channelId": "UCcnDemoQuietRoomAudio01",
       "handle": "@demo.quietroom",
       "title": "Quiet Room Audio (demo)",
       "videos": [
-        { "videoId": "cnDemoAud01", "title": "I Tested 5 Budget Mics in a Bad Room", "publishedAt": "2025-09-14T15:00:00Z", "durationSeconds": 852, "viewCount": 182400, "likeCount": 7100 },
-        { "videoId": "cnDemoAud02", "title": "Why Your Voice Sounds Thin (It's Not the Mic)", "publishedAt": "2025-08-02T15:00:00Z", "durationSeconds": 588, "viewCount": 96300, "likeCount": 4200 },
-        { "videoId": "cnDemoAud03", "title": "Dynamic vs Condenser: Which Mic for a Bedroom?", "publishedAt": "2025-06-21T15:00:00Z", "durationSeconds": 665, "viewCount": 241000, "likeCount": 9800 },
-        { "videoId": "cnDemoAud04", "title": "The $0 Fix for Echo in Your Recordings", "publishedAt": "2025-05-10T15:00:00Z", "durationSeconds": 391, "viewCount": 310500, "likeCount": 15200 }
+        {
+          "videoId": "cnDemoAud05",
+          "title": "Pop Filter vs Foam Windscreen: Does It Matter?",
+          "publishedAt": "2025-10-04T15:00:00Z",
+          "durationSeconds": 540,
+          "viewCount": 41200,
+          "likeCount": 1600
+        },
+        {
+          "videoId": "cnDemoAud01",
+          "title": "I Tested 5 Budget Mics in a Bad Room",
+          "publishedAt": "2025-09-14T15:00:00Z",
+          "durationSeconds": 852,
+          "viewCount": 182400,
+          "likeCount": 7100
+        },
+        {
+          "videoId": "cnDemoAud02",
+          "title": "Why Your Voice Sounds Thin (It's Not the Mic)",
+          "publishedAt": "2025-08-02T15:00:00Z",
+          "durationSeconds": 588,
+          "viewCount": 96300,
+          "likeCount": 4200
+        },
+        {
+          "videoId": "cnDemoAud03",
+          "title": "Dynamic vs Condenser: Which Mic for a Bedroom?",
+          "publishedAt": "2025-06-21T15:00:00Z",
+          "durationSeconds": 665,
+          "viewCount": 241000,
+          "likeCount": 9800
+        },
+        {
+          "videoId": "cnDemoAud04",
+          "title": "The $0 Fix for Echo in Your Recordings",
+          "publishedAt": "2025-05-10T15:00:00Z",
+          "durationSeconds": 391,
+          "viewCount": 310500,
+          "likeCount": 15200
+        },
+        {
+          "videoId": "cnDemoAud06",
+          "title": "How Close Should Your Mic Be?",
+          "publishedAt": "2025-04-12T15:00:00Z",
+          "durationSeconds": 466,
+          "viewCount": 88100,
+          "likeCount": 3300
+        },
+        {
+          "videoId": "cnDemoAud07",
+          "title": "Gain Staging for Beginners",
+          "publishedAt": "2025-03-15T15:00:00Z",
+          "durationSeconds": 712,
+          "viewCount": 72600,
+          "likeCount": 2700
+        },
+        {
+          "videoId": "cnDemoAud08",
+          "title": "I Recorded in My Closet for a Week",
+          "publishedAt": "2025-02-08T15:00:00Z",
+          "durationSeconds": 903,
+          "viewCount": 1240000,
+          "likeCount": 52100
+        },
+        {
+          "videoId": "cnDemoAud09",
+          "title": "USB or XLR? The Honest Answer",
+          "publishedAt": "2025-01-11T15:00:00Z",
+          "durationSeconds": 655,
+          "viewCount": 101000,
+          "likeCount": 3900
+        },
+        {
+          "videoId": "cnDemoAud10",
+          "title": "Cheap Acoustic Panels: Worth It?",
+          "publishedAt": "2024-12-07T15:00:00Z",
+          "durationSeconds": 780,
+          "viewCount": 84300,
+          "likeCount": 3000
+        }
       ]
     },
     {
@@ -17,10 +93,86 @@
       "handle": "@demo.crumbandcrust",
       "title": "Crumb & Crust (demo)",
       "videos": [
-        { "videoId": "cnDemoBak01", "title": "My Sourdough Schedule for People With Jobs", "publishedAt": "2025-10-03T12:00:00Z", "durationSeconds": 760, "viewCount": 154000, "likeCount": 6900 },
-        { "videoId": "cnDemoBak02", "title": "5 Sourdough Mistakes I Made for a Year", "publishedAt": "2025-08-29T12:00:00Z", "durationSeconds": 902, "viewCount": 402000, "likeCount": 18800 },
-        { "videoId": "cnDemoBak03", "title": "Is a Dutch Oven Worth It? (Tested)", "publishedAt": "2025-07-11T12:00:00Z", "durationSeconds": 535, "viewCount": 88400, "likeCount": 3100 },
-        { "videoId": "cnDemoBak04", "title": "Why Is My Sourdough Dense?", "publishedAt": "2025-06-06T12:00:00Z", "durationSeconds": 617, "viewCount": 267000, "likeCount": 11300 }
+        {
+          "videoId": "cnDemoBak05",
+          "title": "How I Feed My Starter on Busy Weeks",
+          "publishedAt": "2025-10-06T12:00:00Z",
+          "durationSeconds": 488,
+          "viewCount": 23800,
+          "likeCount": 1100
+        },
+        {
+          "videoId": "cnDemoBak01",
+          "title": "My Sourdough Schedule for People With Jobs",
+          "publishedAt": "2025-10-03T12:00:00Z",
+          "durationSeconds": 760,
+          "viewCount": 154000,
+          "likeCount": 6900
+        },
+        {
+          "videoId": "cnDemoBak02",
+          "title": "5 Sourdough Mistakes I Made for a Year",
+          "publishedAt": "2025-08-29T12:00:00Z",
+          "durationSeconds": 902,
+          "viewCount": 402000,
+          "likeCount": 18800
+        },
+        {
+          "videoId": "cnDemoBak03",
+          "title": "Is a Dutch Oven Worth It? (Tested)",
+          "publishedAt": "2025-07-11T12:00:00Z",
+          "durationSeconds": 535,
+          "viewCount": 88400,
+          "likeCount": 3100
+        },
+        {
+          "videoId": "cnDemoBak04",
+          "title": "Why Is My Sourdough Dense?",
+          "publishedAt": "2025-06-06T12:00:00Z",
+          "durationSeconds": 617,
+          "viewCount": 267000,
+          "likeCount": 11300
+        },
+        {
+          "videoId": "cnDemoBak06",
+          "title": "Shaping a Boule, Slowly",
+          "publishedAt": "2025-05-02T12:00:00Z",
+          "durationSeconds": 610,
+          "viewCount": 97200,
+          "likeCount": 4100
+        },
+        {
+          "videoId": "cnDemoBak07",
+          "title": "Bread Flour vs All-Purpose",
+          "publishedAt": "2025-04-04T12:00:00Z",
+          "durationSeconds": 522,
+          "viewCount": 131000,
+          "likeCount": 5200
+        },
+        {
+          "videoId": "cnDemoBak08",
+          "title": "Scoring Patterns for Beginners",
+          "publishedAt": "2025-03-07T12:00:00Z",
+          "durationSeconds": 455,
+          "viewCount": 112000,
+          "likeCount": 4400
+        },
+        {
+          "videoId": "cnDemoBak09",
+          "title": "Overnight Proof in the Fridge",
+          "publishedAt": "2025-02-07T12:00:00Z",
+          "durationSeconds": 598,
+          "viewCount": 104500,
+          "likeCount": 4000
+        },
+        {
+          "videoId": "cnDemoBak10",
+          "title": "My First Loaf vs My 100th",
+          "publishedAt": "2025-01-10T12:00:00Z",
+          "durationSeconds": 733,
+          "viewCount": 945000,
+          "likeCount": 40200
+        }
       ]
     },
     {
@@ -28,11 +180,176 @@
       "handle": "@demo.cellbycell",
       "title": "Cell by Cell (demo)",
       "videos": [
-        { "videoId": "cnDemoXls01", "title": "Pivot Tables in 8 Minutes (Beginner)", "publishedAt": "2025-09-30T17:00:00Z", "durationSeconds": 501, "viewCount": 512000, "likeCount": 20400 },
-        { "videoId": "cnDemoXls02", "title": "Stop Using VLOOKUP", "publishedAt": "2025-09-02T17:00:00Z", "durationSeconds": 464, "viewCount": 389000, "likeCount": 16700 },
-        { "videoId": "cnDemoXls03", "title": "How I Clean Messy Data Before Every Report", "publishedAt": "2025-07-22T17:00:00Z", "durationSeconds": 790, "viewCount": 74200, "likeCount": 2900 },
-        { "videoId": "cnDemoXls04", "title": "Excel vs Google Sheets for Pivot Tables", "publishedAt": "2025-06-17T17:00:00Z", "durationSeconds": 570, "viewCount": 121000, "likeCount": 4400 }
+        {
+          "videoId": "cnDemoXls05",
+          "title": "XLOOKUP in 5 Minutes",
+          "publishedAt": "2025-10-05T17:00:00Z",
+          "durationSeconds": 318,
+          "viewCount": 36400,
+          "likeCount": 1500
+        },
+        {
+          "videoId": "cnDemoXls01",
+          "title": "Pivot Tables in 8 Minutes (Beginner)",
+          "publishedAt": "2025-09-30T17:00:00Z",
+          "durationSeconds": 501,
+          "viewCount": 512000,
+          "likeCount": 20400
+        },
+        {
+          "videoId": "cnDemoXls02",
+          "title": "Stop Using VLOOKUP",
+          "publishedAt": "2025-09-02T17:00:00Z",
+          "durationSeconds": 464,
+          "viewCount": 389000,
+          "likeCount": 16700
+        },
+        {
+          "videoId": "cnDemoXls03",
+          "title": "How I Clean Messy Data Before Every Report",
+          "publishedAt": "2025-07-22T17:00:00Z",
+          "durationSeconds": 790,
+          "viewCount": 74200,
+          "likeCount": 2900
+        },
+        {
+          "videoId": "cnDemoXls04",
+          "title": "Excel vs Google Sheets for Pivot Tables",
+          "publishedAt": "2025-06-17T17:00:00Z",
+          "durationSeconds": 570,
+          "viewCount": 121000,
+          "likeCount": 4400
+        },
+        {
+          "videoId": "cnDemoXls06",
+          "title": "Conditional Formatting That Isn't Ugly",
+          "publishedAt": "2025-05-20T17:00:00Z",
+          "durationSeconds": 540,
+          "viewCount": 141000,
+          "likeCount": 5600
+        },
+        {
+          "videoId": "cnDemoXls07",
+          "title": "Freeze Panes, Explained",
+          "publishedAt": "2025-04-22T17:00:00Z",
+          "durationSeconds": 260,
+          "viewCount": 98700,
+          "likeCount": 3500
+        },
+        {
+          "videoId": "cnDemoXls08",
+          "title": "Dashboards Without Macros",
+          "publishedAt": "2025-03-25T17:00:00Z",
+          "durationSeconds": 845,
+          "viewCount": 166000,
+          "likeCount": 6900
+        },
+        {
+          "videoId": "cnDemoXls09",
+          "title": "Power Query for Normal People",
+          "publishedAt": "2025-02-25T17:00:00Z",
+          "durationSeconds": 920,
+          "viewCount": 152000,
+          "likeCount": 6400
+        },
+        {
+          "videoId": "cnDemoXls10",
+          "title": "Excel Shortcuts I Use Every Day",
+          "publishedAt": "2025-01-28T17:00:00Z",
+          "durationSeconds": 612,
+          "viewCount": 133500,
+          "likeCount": 5100
+        }
       ]
     }
-  ]
+  ],
+  "asOf": "2025-10-08T12:00:00Z",
+  "comments": {
+    "cnDemoOwn01": [
+      {
+        "text": "Do I need an audio interface for the $39 dynamic mic or is USB enough?",
+        "likeCount": 41
+      },
+      {
+        "text": "Great video, the distance tip alone fixed my echo.",
+        "likeCount": 33
+      },
+      {
+        "text": "Is USB enough for the dynamic mic, or should I get an interface?",
+        "likeCount": 12
+      },
+      {
+        "text": "What about a mic arm? Does it help with the distance thing?",
+        "likeCount": 19
+      },
+      {
+        "text": "Which one would you pick for a room with a loud fan?",
+        "likeCount": 9
+      },
+      {
+        "text": "Would a mic arm help? My desk is huge.",
+        "likeCount": 7
+      },
+      {
+        "text": "Thanks, subscribed.",
+        "likeCount": 2
+      },
+      {
+        "text": "Can you do one on cheap headphones for monitoring?",
+        "likeCount": 15
+      },
+      {
+        "text": "How far is a hand's width exactly? Like 10 cm?",
+        "likeCount": 11
+      },
+      {
+        "text": "Do I need an interface later if I start with USB?",
+        "likeCount": 6
+      }
+    ],
+    "cnDemoAud08": [
+      {
+        "text": "Did the closet actually sound better than blankets on the wall?",
+        "likeCount": 88
+      },
+      {
+        "text": "How did you deal with the heat in the closet?",
+        "likeCount": 41
+      },
+      {
+        "text": "Closet vocals forever.",
+        "likeCount": 30
+      },
+      {
+        "text": "Would blankets on the wall work as well as a closet?",
+        "likeCount": 22
+      },
+      {
+        "text": "What mic were you using in the closet?",
+        "likeCount": 17
+      }
+    ],
+    "cnDemoBak10": [
+      {
+        "text": "What flour did you use for the 100th loaf?",
+        "likeCount": 64
+      },
+      {
+        "text": "How long did it take before your loaves stopped being dense?",
+        "likeCount": 52
+      },
+      {
+        "text": "This is so motivating!",
+        "likeCount": 40
+      },
+      {
+        "text": "What hydration was the 100th loaf?",
+        "likeCount": 21
+      },
+      {
+        "text": "Which flour was it for the 100th one?",
+        "likeCount": 12
+      }
+    ]
+  }
 }

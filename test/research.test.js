@@ -177,7 +177,7 @@ test('a saved reference feeds a brief and the package it influenced, end to end'
     // Browsing a channel marks what is already saved.
     const channel = await srv.call('GET', `/api/youtube/channel?q=${encodeURIComponent('@demo.quietroom')}`);
     assert.equal(channel.status, 200);
-    assert.equal(channel.body.videos.length, 4);
+    assert.equal(channel.body.videos.length, 10);
     assert.equal(channel.body.videos.find((v) => v.videoId === 'cnDemoAud03').savedAs, ref.body.id);
 
     const board = (await srv.call('GET', '/api/references')).body;

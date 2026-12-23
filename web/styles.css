@@ -1,4 +1,5 @@
 /* CreateNova workspace. Quiet, text-first, one accent colour. */
+[hidden] { display: none !important; } /* a class that sets display must not unhide it */
 :root {
   --paper: #f6f5f1;
   --surface: #ffffff;
@@ -361,3 +362,22 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
 .chip-x { border: 0; background: none; padding: 0 0 0 2px; cursor: pointer; color: var(--muted); font-size: 14px; line-height: 1; }
 .chip-x:hover { color: var(--err); }
 .description-preview { white-space: pre-wrap; font-family: var(--font); font-size: 13px; background: var(--sunken); padding: 10px 12px; border-radius: 6px; max-height: 320px; overflow: auto; margin: 0; }
+
+/* Niche radar */
+.watch-list, .radar-list, .question-list, .idea-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.watch-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
+.radar-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; }
+.radar-list li:has(.radar-score) { grid-template-columns: 76px minmax(0, 1fr) auto; }
+.radar-video a { font-weight: 600; color: var(--ink); text-decoration: none; }
+.radar-video a:hover { text-decoration: underline; }
+.radar-score { display: grid; justify-items: center; line-height: 1.1; }
+.radar-score strong { font-size: 18px; font-variant-numeric: tabular-nums; color: var(--accent-hover); }
+.question-list li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; display: grid; gap: 4px; }
+.question-text { font-size: 13.5px; }
+.question-list details ul { margin: 4px 0 0; padding-left: 18px; }
+.idea { padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; display: grid; gap: 4px; }
+.idea.used { background: var(--sunken); }
+.idea.dismissed .idea-text { color: var(--muted); }
+.idea-text { font-size: 13.5px; font-weight: 550; }
+.idea-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+@media (max-width: 960px) { .radar-list li, .radar-list li:has(.radar-score) { grid-template-columns: minmax(0, 1fr); } }

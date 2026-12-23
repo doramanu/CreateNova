@@ -457,7 +457,7 @@ try {
   await waitFor(`document.querySelectorAll('.ref-card').length === 1`, 'reference added');
   await ev(`(() => { const i = document.querySelector('.main input[aria-label="Channel handle or link"]'); i.value = '@demo.crumbandcrust'; })()`);
   await click('.main button', 'Browse');
-  await waitFor(`document.querySelectorAll('.channel-results li').length === 4`, 'channel uploads');
+  await waitFor(`document.querySelectorAll('.channel-results li').length === 10`, 'channel uploads');
   await click('.channel-results button', 'Save');
   await waitFor(`document.querySelectorAll('.ref-card').length === 2 && document.querySelector('.channel-results button')?.textContent === 'Saved'`, 'saved from channel');
   await ev(`(() => { const t = [...document.querySelectorAll('.ref-card')].find(c => c.textContent.includes('Dynamic vs Condenser')).querySelector('textarea'); t.value = 'Names both options, then asks'; t.dispatchEvent(new Event('input')); })()`);
@@ -526,6 +526,32 @@ try {
   await ev(`document.querySelector('[aria-label="Published video"]').scrollIntoView({ block: 'center' })`);
   await shot('12-published');
   ok('Studio CSV imported: 4 rows read, matched to the project by its video, shown as a dated snapshot');
+
+  // Niche radar: watch two channels, find the video that beat its channel, read its viewer questions, save it as an idea, start a brief.
+  await ev(`location.hash = '#/radar'`);
+  await waitFor(`document.querySelector('.main h1')?.textContent === 'Niche radar' && document.querySelector('.question-list .chip')?.textContent === '3 asked'`, 'radar with own viewer questions');
+  for (const handle of ['@demo.quietroom', '@demo.crumbandcrust']) {
+    const n = await ev(`document.querySelectorAll('.watch-list li').length`);
+    await ev(`(() => { document.querySelector('[aria-label="Channel handle or link to watch"]').value = ${JSON.stringify(handle)}; })()`);
+    await click('.main button', 'Watch');
+    await waitFor(`document.querySelectorAll('.watch-list li').length === ${n + 1}`, `watching ${handle}`);
+  }
+  await waitFor(`document.querySelectorAll('.radar-score').length >= 2 && document.querySelector('.radar-list li .radar-video')?.textContent.includes('Closet')`, 'outliers');
+  const topScore = await ev(`document.querySelector('.radar-score strong').textContent`);
+  await waitFor(`document.querySelectorAll('#radar-new ~ ul li, .radar-list li').length > 2`, 'new uploads');
+  await click('.radar-list li button', 'Viewer questions');
+  await waitFor(`document.querySelector('.inspector .question-list li')`, 'outlier questions');
+  await click('.radar-list li button.primary', 'Save as idea');
+  await waitFor(`document.querySelector('dialog[open] textarea')`, 'idea dialog');
+  await ev(`(() => { const t = document.querySelector('dialog[open] textarea'); t.value = 'Treating a closet on a budget: what actually helps'; t.dispatchEvent(new Event('input')); })()`);
+  await click('dialog[open] button.primary', 'Save idea');
+  await waitFor(`document.querySelector('.idea-text')?.textContent === 'Treating a closet on a budget: what actually helps' && document.querySelector('.idea')?.textContent.includes('its median')`, 'idea saved');
+  await shot('15-radar');
+  await click('.main button', 'Mark all seen');
+  await waitFor(`document.querySelector('.main')?.textContent.includes('You are up to date.')`, 'marked seen');
+  await click('.idea button.primary', 'Start a brief');
+  await waitFor(`location.hash.endsWith('/brief') && document.getElementById('f-title')?.value === 'Treating a closet on a budget: what actually helps'`, 'brief from idea');
+  ok(`niche radar: watched 2 channels, top outlier at ${topScore} its channel's median, viewer questions read, saved as an idea that started a brief`);
 
   await send('Emulation.setDeviceMetricsOverride', { width: 420, height: 900, deviceScaleFactor: 1, mobile: true });
   await ev(`location.hash = '#/'`);
