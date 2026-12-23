@@ -1,0 +1,75 @@
+import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
+import path from 'node:path';
+
+// Ordered, append-only migrations. Never edit one that has shipped; add a new entry.
+const MIGRATIONS = [
+  `CREATE TABLE projects (
+     id TEXT PRIMARY KEY,
+     title TEXT NOT NULL,
+     topic TEXT NOT NULL DEFAULT '',
+     audience TEXT NOT NULL DEFAULT '',
+     goal TEXT NOT NULL DEFAULT '',
+     transcript TEXT NOT NULL DEFAULT '',
+     is_demo INTEGER NOT NULL DEFAULT 0,
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+   CREATE TABLE variants (
+     id TEXT PRIMARY KEY,
+     project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+     slot INTEGER NOT NULL,
+     status TEXT NOT NULL,
+     version INTEGER NOT NULL DEFAULT 0,
+     data TEXT,
+     error TEXT,
+     updated_at TEXT NOT NULL,
+     UNIQUE (project_id, slot)
+   );
+   CREATE TABLE variant_versions (
+     variant_id TEXT NOT NULL REFERENCES variants(id) ON DELETE CASCADE,
+     version INTEGER NOT NULL,
+     data TEXT NOT NULL,
+     source TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     PRIMARY KEY (variant_id, version)
+   );
+   CREATE TABLE jobs (
+     id TEXT PRIMARY KEY,
+     project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+     status TEXT NOT NULL,
+     slots TEXT NOT NULL,
+     done INTEGER NOT NULL DEFAULT 0,
+     results TEXT NOT NULL DEFAULT '{}',
+     provider TEXT NOT NULL,
+     cancel_requested INTEGER NOT NULL DEFAULT 0,
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+   CREATE INDEX jobs_project ON jobs(project_id, created_at);
+   CREATE TABLE exports (
+     id TEXT PRIMARY KEY,
+     project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+     manifest TEXT NOT NULL,
+     created_at TEXT NOT NULL
+   );`
+];
+
+export function openDb(file) {
+  if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
+  const db = new DatabaseSync(file);
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;');
+  const current = db.prepare('PRAGMA user_version').get().user_version;
+  for (let v = current; v < MIGRATIONS.length; v++) {
+    db.exec('BEGIN');
+    try {
+      db.exec(MIGRATIONS[v]);
+      db.exec(`PRAGMA user_version = ${v + 1}`);
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+  }
+  return db;
+}

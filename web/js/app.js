@@ -1,0 +1,149 @@
+import { api } from './api.js';
+import { h, mount, toast, timeAgo } from './dom.js';
+import * as home from './views/home.js';
+import * as brief from './views/brief.js';
+import * as packaging from './views/package.js';
+import * as exporting from './views/export.js';
+import * as tools from './views/tools.js';
+
+const els = {
+  app: document.getElementById('app'),
+  main: document.getElementById('main'),
+  inspector: document.getElementById('inspector'),
+  list: document.getElementById('project-list'),
+  badge: document.getElementById('mode-badge'),
+  toolsLink: document.getElementById('tools-link')
+};
+
+const STAGE_LABEL = { brief: 'Brief', 'ready to generate': 'Ready to generate', packaging: 'Packaging', exported: 'Exported' };
+
+/** Shared context handed to every view. */
+export const ctx = {
+  main: els.main,
+  inspector: els.inspector,
+  health: null,
+  projects: [],
+  bundle: null,
+
+  showInspector(show) { els.app.classList.toggle('no-inspector', !show); },
+  go(hash) { if (location.hash === hash) route(); else location.hash = hash; },
+
+  async refreshProjects() {
+    try {
+      ctx.projects = await api.projects();
+    } catch (err) {
+      toast(err.message, { error: true });
+    }
+    renderRail();
+  },
+
+  async loadBundle(id) {
+    ctx.bundle = await api.project(id);
+    return ctx.bundle;
+  },
+
+  /** Updates the cached bundle after a save without a full reload. */
+  replaceVariant(variant) {
+    if (!ctx.bundle) return;
+    ctx.bundle.variants = ctx.bundle.variants.map((v) => (v.id === variant.id ? variant : v));
+  },
+
+  projectHeader(active) {
+    const { project, variants, exports } = ctx.bundle;
+    const ready = variants.filter((v) => v.version > 0).length;
+    const tab = (key, n, label, extra) => h('a', {
+      class: 'tab', href: `#/p/${project.id}/${key}`, 'aria-current': active === key ? 'page' : null
+    }, h('span', { class: 'num' }, n), label, extra ? h('span', { class: 'faint small' }, extra) : null);
+    return [
+      h('div', { class: 'project-head' },
+        h('div', null,
+          h('h1', null, project.title),
+          h('div', { class: 'meta' }, `${STAGE_LABEL[project.stage] || project.stage} · updated ${timeAgo(project.updatedAt)}`,
+            project.isDemo ? ' · demo project' : '')),
+        h('div', { class: 'spacer' })),
+      h('nav', { class: 'tabs', 'aria-label': 'Project stages' },
+        tab('brief', 1, 'Brief'),
+        tab('package', 2, 'Package', ready ? `${ready}/3` : null),
+        tab('export', 3, 'Export', exports.length ? `${exports.length}` : null))
+    ];
+  }
+};
+
+function renderRail() {
+  const current = location.hash.match(/^#\/p\/([^/]+)/)?.[1];
+  mount(els.list, ctx.projects.length
+    ? ctx.projects.map((p) => h('li', null, h('a', {
+      class: 'rail-item', href: `#/p/${p.id}/${p.readyVariants ? 'package' : 'brief'}`, 'aria-current': p.id === current ? 'page' : null
+    }, h('span', { class: 't' }, p.title), h('span', { class: 's' }, `${STAGE_LABEL[p.stage] || p.stage} · ${timeAgo(p.updatedAt)}`))))
+    : h('li', { class: 'rail-item' }, h('span', { class: 's' }, 'No projects yet')));
+  els.toolsLink.setAttribute('aria-current', location.hash === '#/tools' ? 'page' : 'false');
+}
+
+let cleanup = null;
+let routeSeq = 0;
+
+async function route() {
+  const seq = ++routeSeq;
+  if (cleanup) { try { await cleanup(); } catch { /* a failed flush already showed its own error */ } }
+  cleanup = null;
+  renderRail();
+
+  const hash = location.hash || '#/';
+  const project = hash.match(/^#\/p\/([0-9a-f-]{36})\/(brief|package|export)$/);
+  ctx.showInspector(false);
+  mount(els.inspector);
+
+  try {
+    if (project) {
+      const [, id, stage] = project;
+      await ctx.loadBundle(id); // always fresh: another tab or a finished job may have changed it
+      if (seq !== routeSeq) return;
+      const view = { brief, package: packaging, export: exporting }[stage];
+      cleanup = await view.render(ctx);
+    } else if (hash === '#/tools') {
+      ctx.bundle = null;
+      cleanup = await tools.render(ctx);
+    } else {
+      ctx.bundle = null;
+      cleanup = await home.render(ctx);
+    }
+    document.title = ctx.bundle ? `${ctx.bundle.project.title} · CreateNova` : 'CreateNova';
+  } catch (err) {
+    if (seq !== routeSeq) return;
+    mount(els.main, h('div', { class: 'main-inner' }, h('div', { class: 'notice err' },
+      err.status === 404 ? 'That project does not exist (it may have been deleted).' : err.message),
+    h('p', { style: { marginTop: '12px' } }, h('a', { href: '#/' }, 'Back to projects'))));
+  }
+  els.main.focus({ preventScroll: true });
+  els.main.scrollTop = 0;
+}
+
+async function createProject() {
+  try {
+    const bundle = await api.createProject({ title: 'Untitled video' });
+    await ctx.refreshProjects();
+    ctx.go(`#/p/${bundle.project.id}/brief`);
+  } catch (err) {
+    toast(err.message, { error: true });
+  }
+}
+
+ctx.createProject = createProject;
+document.getElementById('new-project').addEventListener('click', createProject);
+window.addEventListener('hashchange', route);
+window.addEventListener('beforeunload', (e) => {
+  if (document.querySelector('[data-unsaved="true"]')) { e.preventDefault(); e.returnValue = ''; }
+});
+
+(async function boot() {
+  try {
+    ctx.health = await api.health();
+    mount(els.badge, ctx.health.demoMode
+      ? [h('strong', null, 'Demo mode'), ' · offline fixtures, no API key']
+      : [h('strong', null, 'Live'), ` · ${ctx.health.textProvider}`]);
+  } catch (err) {
+    mount(els.badge, 'Server unreachable');
+  }
+  await ctx.refreshProjects();
+  route();
+})();

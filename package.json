@@ -1,20 +1,21 @@
 {
-  "dependencies": {
-    "cors": "^2.8.5",
-    "dotenv": "^16.5.0",
-    "express": "^5.1.0",
-    "express-rate-limit": "^7.5.0",
-    "openai": "^4.95.0",
-    "winston": "^3.17.0"
+  "name": "createnova",
+  "version": "0.2.0",
+  "description": "A packaging studio for educational YouTube creators: transcript-grounded titles and thumbnails, editable variants, and validated exports.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
   },
-  "name": "thumbo",
-  "version": "1.0.0",
-  "main": "script.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node --env-file-if-exists=.env server/main.js",
+    "dev": "node --watch --env-file-if-exists=.env server/main.js",
+    "test": "node --test --test-reporter=spec \"test/*.test.js\"",
+    "check": "node --test \"test/*.test.js\" && node scripts/check-syntax.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": ""
+  "dependencies": {
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0"
+  }
 }

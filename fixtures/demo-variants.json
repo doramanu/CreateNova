@@ -1,0 +1,35 @@
+{
+  "_comment": "Seeded packaging for the demo project. Option 3 deliberately overstates the video (10 mics vs the 3 covered) so the promise check has something real to catch.",
+  "variants": [
+    {
+      "slot": 0,
+      "angle": "outcome",
+      "angleLabel": "Outcome",
+      "title": "Clean Home Audio With a $39 Dynamic Mic",
+      "rationale": "Names the specific pick from the video, so the viewer knows exactly what they will walk away with.",
+      "thumbnail": { "text": "NO MORE ECHO", "palette": ["#0b3d3a", "#14806f", "#f4d35e"], "seed": 1201 }
+    },
+    {
+      "slot": 1,
+      "angle": "problem",
+      "angleLabel": "Problem",
+      "title": "The Mic Mistake That Makes You Sound Cheap",
+      "rationale": "Leads with the distance mistake covered at 3:15, which most beginners recognise in themselves.",
+      "thumbnail": { "text": "TOO FAR AWAY", "palette": ["#3a0d12", "#b3261e", "#ffb4a8"], "seed": 2202 }
+    },
+    {
+      "slot": 2,
+      "angle": "proof",
+      "angleLabel": "Proof",
+      "title": "I Tested 10 Budget Microphones Under $50",
+      "rationale": "A head-to-head test is a strong, concrete promise if the number is right.",
+      "thumbnail": { "text": "10 MICS TESTED", "palette": ["#111827", "#3730a3", "#a5b4fc"], "seed": 3303 }
+    }
+  ],
+  "brief": {
+    "title": "Budget mic audio upgrade",
+    "topic": "Home Recording Audio",
+    "audience": "Beginner tutorial creators recording voiceovers in an untreated room on a small budget.",
+    "goal": "Viewer knows which of three budget mics suits their room and how to position it so it sounds clean."
+  }
+}

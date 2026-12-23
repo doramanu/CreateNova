@@ -1,0 +1,75 @@
+// Optional live text provider (OpenAI chat completions with structured output).
+// The key stays server-side; the transcript is sent to the provider but never logged here.
+
+import { ProviderError } from '../lib/errors.js';
+import { VARIANT_JSON_SCHEMA } from './schema.js';
+import { formatTimestamp } from '../../shared/transcript.js';
+
+const MAX_PROMPT_TRANSCRIPT = 14_000;
+
+export function buildMessages({ project, segments, angle, avoidTitles }) {
+  let transcript = '';
+  for (const s of segments) {
+    const line = `[${s.id}${s.start != null ? ` ${formatTimestamp(s.start)}` : ''}] ${s.text}\n`;
+    if (transcript.length + line.length > MAX_PROMPT_TRANSCRIPT) break;
+    transcript += line;
+  }
+  return [
+    {
+      role: 'system',
+      content: 'You write YouTube packaging (title + thumbnail text) for educational creators. Never promise anything the '
+        + 'transcript does not support: numbers, prices, durations and first-person claims must match what is said. '
+        + 'Cite the transcript segment ids that support the title. Thumbnail text should add to the title, not repeat it.'
+    },
+    {
+      role: 'user',
+      content: [
+        `Working title: ${project.title}`,
+        project.topic && `Topic: ${project.topic}`,
+        project.audience && `Target viewer: ${project.audience}`,
+        project.goal && `What the viewer should get: ${project.goal}`,
+        `Angle: ${angle.label}. ${angle.brief}`,
+        avoidTitles.length ? `Must be clearly different from: ${avoidTitles.map((t) => `"${t}"`).join(', ')}` : '',
+        '',
+        'Transcript (segment id, timestamp, text):',
+        transcript
+      ].filter((l) => l !== undefined && l !== false).join('\n')
+    }
+  ];
+}
+
+export function createOpenAITextProvider({ apiKey, model, baseUrl, fetchImpl = fetch, timeoutMs = 45_000 }) {
+  if (!apiKey) throw new Error('OPENAI_API_KEY is required for TEXT_PROVIDER=openai');
+  return {
+    name: `openai:${model}`,
+    async generate(input) {
+      let res;
+      try {
+        res = await fetchImpl(`${baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model,
+            temperature: 0.9,
+            messages: buildMessages(input),
+            response_format: { type: 'json_schema', json_schema: { name: 'package_variant', strict: true, schema: VARIANT_JSON_SCHEMA } }
+          }),
+          signal: AbortSignal.timeout(timeoutMs)
+        });
+      } catch (err) {
+        throw new ProviderError(`Text provider unreachable: ${err.name === 'TimeoutError' ? 'timed out' : err.message}`, { retryable: true, code: 'provider_unreachable' });
+      }
+      if (!res.ok) {
+        const retryable = res.status === 429 || res.status >= 500;
+        throw new ProviderError(`Text provider returned HTTP ${res.status}`, { retryable, code: 'provider_http' });
+      }
+      const body = await res.json().catch(() => null);
+      const content = body?.choices?.[0]?.message?.content;
+      try {
+        return JSON.parse(content);
+      } catch {
+        throw new ProviderError('Text provider returned something that is not JSON', { retryable: true, code: 'invalid_output' });
+      }
+    }
+  };
+}

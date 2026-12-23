@@ -1,0 +1,12 @@
+[00:00] If your voiceovers sound thin or echoey, the problem probably isn't your voice. Today I'm comparing three budget microphones that all cost under fifty dollars, and I'll show you the one setting that made the biggest difference.
+[00:24] Quick context: I record tutorials in a small bedroom with hard walls, so this is a pretty realistic home setup. No treated studio, no expensive interface.
+[00:51] The first mic is a $25 USB condenser. Out of the box it picks up everything: the fan, the street, the keyboard. Condensers are sensitive, which is great in a quiet room and rough in a normal one.
+[01:40] The second mic is a $39 USB dynamic mic. Dynamic mics reject more of the room, so the same bedroom suddenly sounds a lot tighter. You do have to get closer to it.
+[02:32] The third mic is a $45 dynamic mic with both USB and XLR outputs. On USB it sounds almost identical to the second one, but you get the option to upgrade to an interface later.
+[03:15] Now the mistake I see most often, and I made it for a year: the mic is too far away. People put it on the desk an arm's length away, crank the gain, and then the room is louder than they are.
+[03:58] Here's the fix. Get the mic about a hand's width from your mouth, turn the gain down until your loudest words peak around minus ten, and angle it slightly off to the side so you don't hit it with plosives.
+[04:46] Listen to the difference on the cheap condenser. Same room, same mic, just closer with lower gain. It's not perfect, but most of the echo is gone.
+[05:30] I tested all three in the same spot with the same script. The $39 dynamic mic was the best value for my room. The $45 one is worth it only if you know you want XLR later.
+[06:12] Two free things that help any mic: put a blanket or a couch cushion behind your screen, and record in the room with the most soft stuff in it, like a bedroom closet.
+[06:55] So the short version: if your room is noisy, buy a dynamic mic, keep it close, and keep the gain low. If you already own a condenser, try the distance fix before you spend anything.
+[07:40] Leave your room setup in the comments and I'll tell you which of these three I'd pick for it.

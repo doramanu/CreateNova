@@ -1,115 +1,114 @@
-# 🚀 CreateNova
+# CreateNova
 
-> AI-powered Creator Toolkit for YouTube Creators
+**A packaging studio for educational YouTube creators.** Paste a transcript, get three differently framed title and thumbnail options, see which promises the video actually backs up, fix the ones it doesn't, and export files ready for YouTube Studio.
 
-CreateNova is a full-stack AI web application that helps YouTube creators streamline content creation with AI-powered tools.
+> If a title says *"I Tested 10 Budget Microphones"* and the video covers three, CreateNova flags it, shows the lines at 0:00 and 0:51 that say three, and offers *"I Tested 3 Budget Microphones"* as a one-click fix.
 
-It currently provides:
-
-- 🎨 AI Thumbnail Generator
-- 📈 Title SEO Analyzer
-- 🔍 Keyword Idea Generator
-
-The application features a modern responsive interface with a Node.js + Express backend that integrates AI services for fast and efficient content generation.
+Runs fully offline in demo mode: no API key, no network, deterministic output.
 
 ---
 
-# ✨ Features
+## Quick start
 
-- AI Thumbnail Generation
-- SEO Score Analysis
-- Keyword Suggestions
-- Responsive Design
-- REST API Architecture
-- Rate Limiting
-- Error Logging
-- Express.js Backend
-
----
-
-# 🛠 Tech Stack
-
-### Frontend
-- HTML5
-- CSS3
-- JavaScript (ES6)
-
-### Backend
-- Node.js
-- Express.js
-
-### AI Integration
-- Pollinations AI
-
-### Other Technologies
-- REST APIs
-- CORS
-- Environment Variables
-- Rate Limiting
-- Logging
-
----
-
-# 📁 Project Structure
-
-```
-CreateNova
-│
-├── backend
-│   ├── index.js
-│   ├── service.js
-│   ├── imageGenerator.js
-│   └── utils
-│
-├── index.html
-├── script.js
-├── style.css
-│
-└── README.md
-```
-
----
-
-# 🚀 Getting Started
-
-Clone the repository
-
-```bash
-git clone https://github.com/doramanu/CreateNova.git
-```
-
-Install dependencies
+Requires Node.js 22.13 or newer (it uses the built-in `node:sqlite`).
 
 ```bash
 npm install
-cd backend
-npm install
+npm start            # http://127.0.0.1:3000
 ```
 
-Run the backend
+A sample project is created on first start. Open it from the sidebar to see a flagged option straight away.
 
 ```bash
-node index.js
+npm test             # 28 tests: checker, API flow, failures, exports, restart recovery
+npm run check        # tests + parse and import check of every browser module
+npm run dev          # restart on file changes
 ```
 
-Open the frontend using Live Server.
+Configuration is optional and lives in `.env` (see [.env.example](.env.example)). Set `OPENAI_API_KEY` for live text generation and `IMAGE_PROVIDER=pollinations` for generated background images.
 
----
+## The demo path (about 3 minutes)
 
-# 💡 Future Improvements
+1. **Open "Budget mic audio upgrade"** in the sidebar. Option 3 is marked *2 unsupported promises*.
+2. **Select option 3.** The inspector explains that "10 Budget Microphones" promises 10 while the video covers 3. Click a timestamp to see the exact transcript passage.
+3. **Click "Apply"** on both flags. The title and the thumbnail text are corrected, the checks turn green, and the change autosaves as a new version.
+4. **Drag the thumbnail text** in the editor, then press Ctrl+Z. Open **History** to see every version.
+5. **Click "New take"** on option 1. Only that option regenerates and the others keep your edits.
+6. **Go to Export.** Check the phone-size previews, then export. You get a ZIP with 1280×720 images, `titles.txt`, and a `manifest.json` linking each file to the exact version exported.
+7. **Start a new project** and paste any transcript (plain text, `[mm:ss]` lines, `.srt` or `.vtt`).
 
-- User Authentication
-- Download History
-- Cloud Storage
-- More AI Models
-- Multiple Thumbnail Styles
-- User Dashboard
+To rehearse failure handling, start with `FIXTURE_FAIL_SLOTS=1 npm start`. Option 2 then fails while options 1 and 3 are kept, and the UI offers a retry for option 2 only.
 
----
+## What it does
 
-# 👩‍💻 Author
+| Stage | What you get |
+|---|---|
+| **Brief** | Working title, topic, target viewer and the promise the video makes. The transcript is parsed into addressable passages. Autosaves. |
+| **Package** | Three options with deliberately different framings (*Outcome*, *Problem*, *Proof*), each with a title and an editable thumbnail. |
+| **Check** | Each title and thumbnail is checked against the transcript as you type. The inspector shows every flag with its evidence and a fix where one is possible. |
+| **Export** | Phone-feed preview. Images are validated server-side: 1280×720, PNG or JPEG, under 2 MB. Unsupported promises have to be acknowledged before export, and the manifest records that they were. |
 
-**Samruddhi Patil**
+### What the promise checker looks for
 
-GitHub:
-https://github.com/doramanu
+| Check | Example | Severity |
+|---|---|---|
+| Overstated quantity | "10 mics" when the video counts 3 (from "three microphones", "the third mic") | Unsupported, with a rewrite |
+| Quantity of something never mentioned | "5 webcams" in a microphone video | Unsupported |
+| Price outside what the video says | "Under $20" when the mics cost $25–$45 | Unsupported |
+| Unverifiable duration or first-person claim | "in 2 days", "I built…" | Check this |
+| Absolute claims | "best", "ultimate", "never" (noted with evidence if the video says it too) | Check this |
+| Packaging | Near-duplicate options, text too small at phone size, low contrast, thumbnail repeating the title, truncation | Check this / note |
+
+The checker is rule-based on purpose. It runs identically in the browser (live feedback) and on the server (the export gate), every flag can be traced to a rule and a passage, and it is cheap to test. Generation can be swapped between providers, but the checks stay the same.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI[Workspace UI<br/>vanilla ES modules] --> Canvas[Canvas renderer + editor]
+    UI --> SharedB[shared/: transcript parser,<br/>promise checker, review]
+  end
+  subgraph Server[Node + Express]
+    API[REST API] --> Store[(SQLite<br/>node:sqlite)]
+    API --> Jobs[Job runner<br/>retries · cancel · partial results]
+    Jobs --> Text[Text provider<br/>fixture | OpenAI]
+    Jobs --> Img[Image provider<br/>fixture | Pollinations]
+    API --> SharedS[shared/: same checker<br/>re-run at export]
+    API --> Files[data/exports<br/>PNG/JPEG · manifest · zip]
+  end
+  UI -- JSON --> API
+```
+
+```
+server/          Express app, SQLite store, job runner, providers, export pipeline
+shared/          Code that runs in both browser and server: transcript parsing, promise checks, layer model
+web/             The workspace UI (no build step) and the canvas thumbnail editor
+fixtures/        Sample transcript and seeded options for keyless demos
+test/            node:test suites, including real HTTP round trips
+docs/            Roadmap and design notes
+```
+
+Key decisions are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). In short:
+
+- **Every edit is an immutable version.** Exports point at exact versions. Saves use optimistic concurrency, so a stale tab gets a 409 instead of silently overwriting newer work.
+- **Generation is per option.** Each option is generated, validated against a schema and saved on its own. One failure never discards the others, retrying an option touches nothing else, and a repeat click joins the running job instead of paying twice.
+- **The thumbnail is a layer document, not a picture.** It stays editable, and the browser renders it with the same code for previews and the export.
+- **Nothing from a client or a model is trusted.** Model output is schema-validated, layer documents are validated, export images are checked from their bytes, and the checks are re-run on the server.
+- **Privacy by default.** Logs carry metadata only, never transcripts or images. API keys stay server-side.
+
+## Status
+
+**Phase 1 of the [roadmap](docs/ROADMAP.md) is complete:** saved projects, transcript input, three distinct options, evidence-linked checks, an editable thumbnail canvas with history, and a validated export.
+
+Not built yet: uploading your own photos and brand kits, a research board, a content calendar, recording A/B test results, accounts and multi-user access. CreateNova never writes to YouTube.
+
+Known limits:
+
+- The checker is deliberately conservative. It understands counts, prices, durations and a set of strong words, not general meaning. A title can be misleading in ways it won't catch.
+- The offline fixture provider fills templates from facts in the transcript. It is reliable for demos, but it is not a writer.
+- This is a single-user local app with no authentication. Don't expose it to the internet as is.
+
+## Author
+
+**Samruddhi Patil** · [github.com/doramanu](https://github.com/doramanu)

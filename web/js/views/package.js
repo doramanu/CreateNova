@@ -1,0 +1,483 @@
+import { api } from '../api.js';
+import { h, mount, toast, choose, highlight, timeAgo } from '../dom.js';
+import { renderDoc } from '../render.js';
+import { ThumbnailEditor } from '../editor.js';
+import { reviewPackage } from '/shared/review.js';
+import { applySuggestion } from '/shared/rewrite.js';
+import { formatTimestamp } from '/shared/transcript.js';
+import { ANGLES } from '/shared/angles.js';
+
+const ACTIVE = ['queued', 'running'];
+const SAVE_DELAY = 700;
+
+export async function render(ctx) {
+  const projectId = ctx.bundle.project.id;
+  const local = new Map();   // variantId -> { title?, layers? } unsaved or not-yet-confirmed edits
+  const savers = new Map();  // variantId -> { pending, chain, timer }
+  let review = {};
+  let selectedId = null;
+  let focusSegments = [];
+  let pollTimer = null;
+  let disposed = false;
+  let editor = null;
+
+  const segments = () => ctx.bundle.segments;
+  const bySlot = (slot) => ctx.bundle.variants.find((v) => v.slot === slot);
+  const view = (v) => (v ? { ...v, ...local.get(v.id) } : null);
+  const ready = () => ctx.bundle.variants.filter((v) => v.version > 0).map(view);
+  const activeJob = () => (ctx.bundle.job && ACTIVE.includes(ctx.bundle.job.status) ? ctx.bundle.job : null);
+  const busySlot = (slot) => Boolean(activeJob()?.slots.includes(slot));
+
+  // ---------- DOM skeleton ----------
+  const jobArea = h('div', { 'aria-live': 'polite' });
+  const generateBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => generateAll() });
+  const optionsGrid = h('div', { class: 'grid-3', role: 'listbox', 'aria-label': 'Packaging options' });
+  const editorCard = h('section', { class: 'card editor', 'aria-label': 'Thumbnail editor' });
+
+  const headerEl = h('div', null, ctx.projectHeader('package'));
+  mount(ctx.main, h('div', { class: 'main-inner' },
+    headerEl,
+    h('div', { class: 'row', style: { marginBottom: '14px' } },
+      h('p', { class: 'muted' }, 'Three framings of the same video. Edit anything; checks update as you type.'),
+      h('span', { class: 'spacer' }), generateBtn),
+    jobArea, optionsGrid, editorCard));
+  ctx.showInspector(true);
+
+  // ---------- checks ----------
+  function recheck() {
+    review = reviewPackage(ready(), segments());
+    for (const v of ready()) updateCardChip(v.id);
+    renderInspector();
+  }
+
+  function chipFor(r) {
+    if (!r) return h('span', { class: 'chip' }, 'Not checked');
+    if (r.counts.error) return h('span', { class: 'chip err' }, `${r.counts.error} unsupported promise${r.counts.error > 1 ? 's' : ''}`);
+    if (r.counts.warning) return h('span', { class: 'chip warn' }, `${r.counts.warning} to review`);
+    return h('span', { class: 'chip ok' }, 'Backed by the video');
+  }
+
+  function updateCardChip(id) {
+    const slotEl = optionsGrid.querySelector(`[data-chip="${id}"]`);
+    if (slotEl) mount(slotEl, chipFor(review[id]));
+  }
+
+  // ---------- saving ----------
+  function markSaving(id, text, error = false) {
+    const el = editorCard.querySelector(`[data-save="${id}"]`);
+    if (el) { el.textContent = text; el.className = `status${error ? ' err' : ''}`; }
+    const card = optionsGrid.querySelector(`[data-card="${id}"]`);
+    if (card) card.dataset.unsaved = String(text !== 'Saved' && !text.startsWith('Saved'));
+  }
+
+  function scheduleSave(id, patch) {
+    const s = savers.get(id) || { pending: {}, chain: Promise.resolve(), timer: null };
+    savers.set(id, s);
+    Object.assign(s.pending, patch);
+    clearTimeout(s.timer);
+    s.timer = setTimeout(() => flush(id), SAVE_DELAY);
+    markSaving(id, 'Unsaved changes');
+  }
+
+  function flush(id) {
+    const s = savers.get(id);
+    if (!s) return Promise.resolve();
+    clearTimeout(s.timer);
+    const patch = s.pending;
+    s.pending = {};
+    if (!Object.keys(patch).length) return s.chain;
+    markSaving(id, 'Saving…');
+    s.chain = s.chain.then(async () => {
+      const current = ctx.bundle.variants.find((v) => v.id === id);
+      try {
+        const saved = await api.saveVariant(id, { baseVersion: current.version, ...patch });
+        ctx.replaceVariant(saved);
+        if (!Object.keys(s.pending).length) local.delete(id);
+        markSaving(id, `Saved · v${saved.version}`);
+        const label = editorCard.querySelector(`[data-version="${id}"]`);
+        if (label) label.textContent = `v${saved.version}`;
+      } catch (err) {
+        if (err.status === 409) {
+          toast('This option changed elsewhere. Loaded the latest version.', { error: true });
+          local.delete(id);
+          await reload();
+        } else {
+          s.pending = { ...patch, ...s.pending };
+          markSaving(id, `Not saved: ${err.message}`, true);
+        }
+      }
+    });
+    return s.chain;
+  }
+
+  const flushAll = () => Promise.all([...savers.keys()].map(flush));
+
+  function editLocal(id, patch) {
+    local.set(id, { ...local.get(id), ...patch });
+    scheduleSave(id, patch);
+    recheck();
+  }
+
+  // ---------- generation ----------
+  async function generateAll() {
+    if (ready().length) {
+      const ok = await choose({
+        title: 'Generate three new takes?',
+        body: h('p', null, 'Each option gets a new version. Your current versions, including edits, stay in each option\'s history.'),
+        actions: [{ key: 'cancel', label: 'Cancel' }, { key: 'go', label: 'Generate', primary: true }]
+      });
+      if (!ok) return;
+    }
+    await start([0, 1, 2]);
+  }
+
+  async function start(slots) {
+    await flushAll();
+    try {
+      const { job, reused } = await api.generate(projectId, slots);
+      if (reused) toast('A generation is already running for this project.');
+      ctx.bundle.job = job;
+      renderJob();
+      renderOptions();
+      poll(job.id);
+    } catch (err) {
+      toast(err.message, { error: true });
+    }
+  }
+
+  function poll(jobId) {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(async () => {
+      if (disposed) return;
+      try {
+        const job = await api.job(jobId);
+        ctx.bundle.job = job;
+        if (ACTIVE.includes(job.status)) { renderJob(); poll(jobId); return; }
+        for (const slot of job.slots) { const v = bySlot(slot); if (v) local.delete(v.id); }
+        await reload();
+        if (job.status === 'succeeded') toast(job.slots.length === 3 ? 'Three options ready.' : `Option ${job.slots.map((s) => s + 1).join(', ')} updated.`);
+      } catch (err) {
+        renderJob(err.message);
+        poll(jobId);
+      }
+    }, 600);
+  }
+
+  async function cancel() {
+    const job = activeJob();
+    if (!job) return;
+    try {
+      ctx.bundle.job = await api.cancelJob(job.id);
+      renderJob();
+    } catch (err) {
+      toast(err.message, { error: true });
+    }
+  }
+
+  function renderJob(transientError) {
+    const job = ctx.bundle.job;
+    const hasAny = ready().length > 0;
+    generateBtn.textContent = hasAny ? 'New takes for all three' : 'Generate 3 options';
+    generateBtn.disabled = Boolean(activeJob()) || !segments().length;
+    if (!segments().length) {
+      mount(jobArea, h('div', { class: 'notice warn', style: { marginBottom: '14px' } }, 'Add a transcript in the brief first. Options are generated from what the video actually says. ',
+        h('a', { href: `#/p/${projectId}/brief` }, 'Go to brief')));
+      return;
+    }
+    if (!job) { mount(jobArea); return; }
+    const failed = job.slots.filter((s) => job.results[s]?.status === 'failed');
+    if (ACTIVE.includes(job.status)) {
+      const current = job.slots.find((s) => job.results[s]?.status === 'running');
+      mount(jobArea, h('div', { class: 'card card-pad stack-sm', style: { marginBottom: '14px' } },
+        h('div', { class: 'row' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }),
+          h('strong', null, current != null ? `Generating option ${current + 1} (${ANGLES[current].label})…` : 'Starting…'),
+          h('span', { class: 'muted small' }, `${job.done} of ${job.slots.length} done · ${job.provider}`),
+          h('span', { class: 'spacer' }),
+          job.cancelRequested ? h('span', { class: 'muted small' }, 'Stopping after this option…') : h('button', { class: 'btn small', type: 'button', onclick: cancel }, 'Stop')),
+        h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': job.slots.length, 'aria-valuenow': job.done },
+          h('div', { style: { width: `${Math.max(4, (job.done / job.slots.length) * 100)}%` } })),
+        transientError ? h('p', { class: 'status err' }, `Lost contact with the server (${transientError}). Retrying…`) : null));
+      return;
+    }
+    if (job.status === 'interrupted') {
+      mount(jobArea, h('div', { class: 'notice warn row', style: { marginBottom: '14px' } },
+        h('span', null, 'The last generation was interrupted (the server restarted). Finished options were kept.'),
+        h('span', { class: 'spacer' }), h('button', { class: 'btn small', type: 'button', onclick: () => start(job.slots) }, 'Run it again')));
+      return;
+    }
+    if (failed.length) {
+      mount(jobArea, h('div', { class: `notice ${failed.length === job.slots.length ? 'err' : 'warn'} row wrap`, style: { marginBottom: '14px' } },
+        h('span', null, `${job.slots.length - failed.length} of ${job.slots.length} generated. `,
+          failed.map((s) => `Option ${s + 1}: ${job.results[s].error}`).join(' · ')),
+        h('span', { class: 'spacer' }),
+        h('button', { class: 'btn small', type: 'button', onclick: () => start(failed) }, failed.length > 1 ? 'Retry failed options' : `Retry option ${failed[0] + 1}`)));
+      return;
+    }
+    mount(jobArea);
+  }
+
+  // ---------- option cards ----------
+  function renderOptions() {
+    const cards = ANGLES.map((angle, slot) => {
+      const v = view(bySlot(slot));
+      const head = h('div', { class: 'row' }, h('span', { class: 'chip angle' }, `${slot + 1} · ${angle.label}`), h('span', { class: 'spacer' }),
+        v?.version ? h('span', { 'data-chip': v.id }, chipFor(review[v.id])) : null);
+
+      if (busySlot(slot)) {
+        return h('div', { class: 'card option' }, head, h('div', { class: 'placeholder' }, h('span', { class: 'row' }, h('span', { class: 'spinner' }), 'Generating…')),
+          v?.title ? h('p', { class: 'faint small' }, `Current: ${v.title}`) : null);
+      }
+      if (!v || !v.version) {
+        return h('div', { class: 'card option' }, head,
+          v?.status === 'failed'
+            ? h('div', { class: 'failed' }, h('div', { class: 'stack-sm' }, h('p', null, 'This option failed to generate.'), h('p', { class: 'small' }, v.error),
+              h('button', { class: 'btn small', type: 'button', onclick: () => start([slot]) }, 'Retry')))
+            : h('div', { class: 'placeholder' }, angle.brief));
+      }
+
+      const canvas = h('canvas', { width: 640, height: 360, 'aria-hidden': 'true' });
+      renderDoc(canvas, v.layers, { onImageLoad: () => renderDoc(canvas, view(bySlot(slot)).layers) });
+      const count = h('div', { class: `count${v.title.length > 70 ? ' over' : ''}` }, `${v.title.length}/100`);
+      const title = h('textarea', { class: 'input', rows: 2, maxlength: 100, 'aria-label': `Option ${slot + 1} title`, disabled: busySlot(slot) }, v.title);
+      title.addEventListener('input', () => {
+        count.textContent = `${title.value.length}/100`;
+        count.className = `count${title.value.length > 70 ? ' over' : ''}`;
+        if (title.value.trim()) editLocal(v.id, { title: title.value });
+      });
+      title.addEventListener('focus', () => select(v.id));
+
+      return h('div', {
+        class: 'card option', role: 'option', 'aria-selected': String(v.id === selectedId), tabindex: 0,
+        dataset: { card: v.id }, onclick: () => select(v.id),
+        onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); select(v.id); } }
+      },
+      head, canvas, title, count,
+      v.note ? h('p', { class: 'status err' }, v.note) : null,
+      v.error ? h('p', { class: 'status err' }, `Last new take failed: ${v.error}`) : null,
+      h('div', { class: 'row' },
+        h('span', { class: 'faint small' }, `v${v.version} · ${timeAgo(v.updatedAt)}`),
+        h('span', { class: 'spacer' }),
+        h('button', { class: 'btn ghost small', type: 'button', onclick: (e) => { e.stopPropagation(); newTake(slot); } }, 'New take')));
+    });
+    mount(optionsGrid, cards);
+  }
+
+  async function newTake(slot) {
+    const v = bySlot(slot);
+    const ok = await choose({ title: `New take for option ${slot + 1}?`, body: h('p', null, 'The other two options are not touched. This version stays in the history.'),
+      actions: [{ key: 'cancel', label: 'Cancel' }, { key: 'go', label: 'Generate', primary: true }] });
+    if (ok) { if (v) await flush(v.id); await start([slot]); }
+  }
+
+  function refreshCardPreview(id) {
+    const v = view(ctx.bundle.variants.find((x) => x.id === id));
+    const canvas = optionsGrid.querySelector(`[data-card="${id}"] canvas`);
+    if (canvas && v) renderDoc(canvas, v.layers);
+  }
+
+  // ---------- selection + editor ----------
+  function select(id) {
+    if (id === selectedId) return;
+    selectedId = id;
+    focusSegments = [];
+    for (const card of optionsGrid.querySelectorAll('[data-card]')) card.setAttribute('aria-selected', String(card.dataset.card === id));
+    renderEditor();
+    renderInspector();
+  }
+
+  function renderEditor() {
+    const v = view(ctx.bundle.variants.find((x) => x.id === selectedId));
+    if (!v || !v.version) { mount(editorCard, h('p', { class: 'muted' }, ready().length ? 'Select an option to edit its thumbnail.' : 'Generated thumbnails appear here for editing.')); return; }
+
+    const canvas = h('canvas', { width: 1280, height: 720 });
+    const undoBtn = h('button', { class: 'btn small', type: 'button', title: 'Undo (Ctrl+Z)', onclick: () => editor.undo() }, 'Undo');
+    const redoBtn = h('button', { class: 'btn small', type: 'button', title: 'Redo (Ctrl+Shift+Z)', onclick: () => editor.redo() }, 'Redo');
+    const textInput = h('input', { class: 'input', maxlength: 80, 'aria-label': 'Selected text' });
+    const sizeInput = h('input', { type: 'range', min: 24, max: 260, 'aria-label': 'Text size' });
+    const colorInput = h('input', { type: 'color', 'aria-label': 'Text colour' });
+    const outlineBtn = h('button', { type: 'button', 'aria-pressed': 'false' }, 'Outline');
+    const alignBtns = ['left', 'center', 'right'].map((a) => h('button', { type: 'button', 'aria-pressed': 'false', dataset: { align: a } }, a[0].toUpperCase() + a.slice(1)));
+    const props = h('div', { class: 'layer-props' },
+      h('label', null, h('span', null, 'Text'), textInput),
+      h('label', null, h('span', null, 'Size'), sizeInput),
+      h('label', null, h('span', null, 'Colour'), colorInput),
+      h('div', null, h('span', { class: 'small muted', style: { display: 'block', fontWeight: 600, marginBottom: '3px' } }, 'Style'), h('div', { class: 'seg' }, outlineBtn)),
+      h('div', null, h('span', { class: 'small muted', style: { display: 'block', fontWeight: 600, marginBottom: '3px' } }, 'Align'), h('div', { class: 'seg' }, alignBtns)));
+
+    const syncButtons = () => { undoBtn.disabled = !editor.canUndo; redoBtn.disabled = !editor.canRedo; };
+
+    editor = new ThumbnailEditor(canvas, {
+      onChange: (doc) => {
+        editLocal(v.id, { layers: doc });
+        refreshCardPreview(v.id);
+        syncButtons();
+      },
+      onSelect: (layer) => {
+        props.classList.toggle('hidden', !layer);
+        if (layer) {
+          if (document.activeElement !== textInput) textInput.value = layer.text;
+          sizeInput.value = layer.fontSize;
+          colorInput.value = layer.color;
+          outlineBtn.setAttribute('aria-pressed', String(Boolean(layer.stroke?.width)));
+          alignBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.align === layer.align)));
+        }
+        syncButtons();
+      }
+    });
+
+    // Text typing coalesces into one undo step per focus session.
+    let typingCheckpoint = true;
+    textInput.addEventListener('focus', () => { typingCheckpoint = true; });
+    textInput.addEventListener('input', () => { if (editor.selected) { editor.update(editor.selected.id, { text: textInput.value }, { checkpoint: typingCheckpoint }); typingCheckpoint = false; } });
+    let sizeCheckpoint = true;
+    sizeInput.addEventListener('pointerdown', () => { sizeCheckpoint = true; });
+    sizeInput.addEventListener('input', () => { if (editor.selected) { editor.update(editor.selected.id, { fontSize: Number(sizeInput.value) }, { checkpoint: sizeCheckpoint }); sizeCheckpoint = false; } });
+    sizeInput.addEventListener('change', () => { sizeCheckpoint = true; });
+    colorInput.addEventListener('change', () => editor.selected && editor.update(editor.selected.id, { color: colorInput.value }));
+    outlineBtn.addEventListener('click', () => {
+      const l = editor.selected;
+      if (l) editor.update(l.id, { stroke: l.stroke?.width ? { color: '#000000', width: 0 } : { color: '#000000', width: 10 } });
+    });
+    alignBtns.forEach((b) => b.addEventListener('click', () => editor.selected && editor.update(editor.selected.id, { align: b.dataset.align })));
+
+    mount(editorCard,
+      h('div', { class: 'editor-tools' },
+        h('h2', null, `Option ${v.slot + 1} thumbnail`),
+        h('span', { class: 'chip', 'data-version': v.id }, `v${v.version}`),
+        h('span', { class: 'spacer' }),
+        h('p', { class: 'status', 'data-save': v.id, 'aria-live': 'polite' }, local.has(v.id) ? 'Unsaved changes' : 'Saved'),
+        undoBtn, redoBtn,
+        h('button', { class: 'btn small', type: 'button', onclick: () => { if (!editor.addText()) toast('That is the maximum number of text layers.'); } }, 'Add text'),
+        h('button', { class: 'btn small', type: 'button', onclick: () => editor.removeSelected() }, 'Remove text'),
+        h('button', { class: 'btn small', type: 'button', onclick: () => showHistory(v.id) }, 'History')),
+      h('div', { class: 'editor-stage' }, canvas),
+      h('p', { class: 'faint small', style: { marginTop: '6px' } }, 'Drag text to move it, drag the blue corner to resize. Arrow keys nudge (Shift for bigger steps).'),
+      props);
+    editor.load(v.layers);
+  }
+
+  async function showHistory(id) {
+    await flush(id);
+    let versions;
+    try { versions = await api.versions(id); } catch (err) { toast(err.message, { error: true }); return; }
+    const current = ctx.bundle.variants.find((x) => x.id === id).version;
+    let chosen = current;
+    const picked = await choose({
+      title: 'Version history',
+      body: h('div', { class: 'stack-sm', style: { maxHeight: '50vh', overflow: 'auto' } }, versions.map((ver) => h('label', { class: 'segment row', style: { alignItems: 'flex-start' } },
+        h('input', { type: 'radio', name: 'version', value: ver.version, checked: ver.version === current, onchange: () => { chosen = ver.version; } }),
+        h('div', null,
+          h('strong', null, `v${ver.version}`), h('span', { class: 'faint small' }, ` · ${ver.source} · ${timeAgo(ver.createdAt)}${ver.version === current ? ' · current' : ''}`),
+          h('div', null, ver.title), h('div', { class: 'muted small' }, `Thumbnail: ${ver.thumbnailText}`))))),
+      actions: [{ key: 'cancel', label: 'Close' }, { key: 'restore', label: 'Restore selected', primary: true }]
+    });
+    if (picked !== 'restore' || chosen === current) return;
+    try {
+      const restored = await api.restore(id, chosen);
+      ctx.replaceVariant(restored);
+      local.delete(id);
+      toast(`Restored v${chosen} as v${restored.version}.`);
+      renderOptions();
+      renderEditor();
+      recheck();
+    } catch (err) {
+      toast(err.message, { error: true });
+    }
+  }
+
+  // ---------- inspector ----------
+  function applyFix(v, flag) {
+    if (flag.field === 'title') {
+      const next = applySuggestion(v.title, flag.suggestion);
+      const ta = optionsGrid.querySelector(`[data-card="${v.id}"] textarea`);
+      if (ta && next) { ta.value = next; ta.dispatchEvent(new Event('input')); }
+      return;
+    }
+    const layer = v.layers.layers.find((l) => applySuggestion(l.text, flag.suggestion) !== null);
+    if (layer && editor) editor.update(layer.id, { text: applySuggestion(layer.text, flag.suggestion) });
+  }
+
+  function renderInspector() {
+    const v = view(ctx.bundle.variants.find((x) => x.id === selectedId));
+    if (!v || !v.version) {
+      mount(ctx.inspector, h('div', { class: 'inspector-inner stack' }, h('h3', null, 'Promise check'),
+        h('p', { class: 'muted' }, 'Select an option to see what it promises and where the video backs it up.')));
+      return;
+    }
+    const r = review[v.id] || { flags: [], evidence: [], coverage: { found: [], missing: [], ratio: 1 }, counts: { error: 0, warning: 0, info: 0 } };
+    const segIndex = new Map(segments().map((s) => [s.id, s]));
+    const highlightTerms = [...new Set([...r.coverage.found, ...r.evidence.flatMap((e) => e.terms)])];
+    const shown = [...new Set([...focusSegments, ...r.evidence.map((e) => e.segmentId), ...(v.evidenceSegmentIds || [])])].filter((id) => segIndex.has(id));
+
+    const evLink = (id) => {
+      const s = segIndex.get(id);
+      return h('button', { class: 'ev-link', type: 'button', title: s?.text.slice(0, 120),
+        onclick: () => { focusSegments = [id]; renderInspector(); ctx.inspector.querySelector(`[data-seg="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } },
+      s?.start != null ? formatTimestamp(s.start) : id);
+    };
+
+    const order = { error: 0, warning: 1, info: 2 };
+    const flags = [...r.flags].sort((a, b) => order[a.severity] - order[b.severity]);
+
+    mount(ctx.inspector, h('div', { class: 'inspector-inner stack' },
+      h('div', { class: 'stack-sm' },
+        h('h3', null, `Option ${v.slot + 1} · ${v.angleLabel}`),
+        r.counts.error || r.counts.warning
+          ? h('p', null, h('strong', null, [r.counts.error && `${r.counts.error} unsupported`, r.counts.warning && `${r.counts.warning} to review`].filter(Boolean).join(' · ')))
+          : h('p', { class: 'summary-ok' }, 'Every promise here is backed by the transcript.'),
+        h('p', { class: 'muted small' }, `${r.coverage.found.length} of ${r.coverage.found.length + r.coverage.missing.length} key title words come up in the video.`)),
+      flags.length ? h('div', { class: 'stack-sm' }, flags.map((f) => h('div', { class: `flag ${f.severity}` },
+        h('div', { class: 'where' }, `${f.field} · ${f.severity === 'error' ? 'unsupported' : f.severity === 'warning' ? 'check this' : 'note'}`),
+        h('p', null, f.message),
+        (f.suggestion || f.evidence?.length) ? h('div', { class: 'actions' },
+          f.suggestion ? h('button', { class: 'btn small primary', type: 'button', onclick: () => applyFix(v, f) }, `Apply: ${f.suggestion.text}`) : null,
+          (f.evidence || []).map(evLink)) : null))) : null,
+      v.rationale ? h('div', { class: 'stack-sm' }, h('h3', null, 'Why this framing'), h('p', { class: 'muted' }, v.rationale)) : null,
+      h('div', { class: 'stack-sm' },
+        h('h3', null, 'Evidence from the transcript'),
+        shown.length
+          ? shown.map((id) => {
+            const s = segIndex.get(id);
+            return h('div', { class: `segment${focusSegments.includes(id) ? ' hl' : ''}`, 'data-seg': id },
+              h('span', { class: 'ts' }, s.start != null ? formatTimestamp(s.start) : s.id), highlight(s.text, highlightTerms));
+          })
+          : h('p', { class: 'muted small' }, 'No passage in the transcript matches this title. That usually means it promises something the video doesn\'t cover.')),
+      h('p', { class: 'faint small' }, `Generated by ${v.provider}. Checks are rule-based and run on your device and again on export.`)));
+  }
+
+  // ---------- lifecycle ----------
+  async function reload() {
+    await ctx.loadBundle(projectId);
+    if (!ctx.bundle.variants.some((v) => v.id === selectedId)) selectedId = null;
+    if (!selectedId) selectedId = ctx.bundle.variants.find((v) => v.version > 0)?.id || null;
+    mount(headerEl, ctx.projectHeader('package'));
+    renderJob();
+    review = reviewPackage(ready(), segments());
+    renderOptions();
+    renderEditor();
+    renderInspector();
+    ctx.refreshProjects();
+  }
+
+  const onKey = (e) => {
+    if (!editor || !(e.ctrlKey || e.metaKey) || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); editor.undo(); } else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); editor.redo(); }
+  };
+  document.addEventListener('keydown', onKey);
+
+  selectedId = ctx.bundle.variants.find((v) => v.version > 0)?.id || null;
+  review = reviewPackage(ready(), segments());
+  renderJob();
+  renderOptions();
+  renderEditor();
+  renderInspector();
+  if (activeJob()) poll(activeJob().id); // resume progress after a reload
+
+  return async () => {
+    disposed = true;
+    clearTimeout(pollTimer);
+    document.removeEventListener('keydown', onKey);
+    await flushAll();
+  };
+}

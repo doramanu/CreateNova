@@ -1,0 +1,310 @@
+import express from 'express';
+import rateLimit from 'express-rate-limit';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+import { HttpError, badRequest, notFound, conflict } from './lib/errors.js';
+import { requestLogger } from './lib/log.js';
+import { imageInfo, decodeDataUrl } from './lib/imageInfo.js';
+import { createZip } from './lib/zip.js';
+import { createDemoProject } from './demo.js';
+import { MAX_TRANSCRIPT_CHARS, parseTranscript } from '../shared/transcript.js';
+import { validateLayerDoc, thumbnailTextOf, THUMB_W, THUMB_H } from '../shared/layers.js';
+import { reviewPackage } from '../shared/review.js';
+import { ANGLES } from '../shared/angles.js';
+
+const root = path.dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
+export const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024; // YouTube's custom thumbnail limit
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const FIELD_LIMITS = { title: 120, topic: 120, audience: 400, goal: 600, transcript: MAX_TRANSCRIPT_CHARS };
+
+function projectFields(body, { partial }) {
+  const out = {};
+  for (const [key, max] of Object.entries(FIELD_LIMITS)) {
+    if (body?.[key] === undefined) continue;
+    if (typeof body[key] !== 'string') throw badRequest(`${key} must be a string`);
+    const value = key === 'transcript' ? body[key] : body[key].trim();
+    if (value.length > max) {
+      throw new HttpError(413, 'too_long', key === 'transcript'
+        ? `Transcript is ${value.length.toLocaleString()} characters; the limit is ${max.toLocaleString()}. Trim intros, outros or sponsor reads.`
+        : `${key} must be at most ${max} characters`);
+    }
+    out[key] = value;
+  }
+  if (!partial && !out.title) throw badRequest('title is required');
+  if (partial && out.title === '') throw badRequest('title cannot be empty');
+  return out;
+}
+
+const STUDIO_HANDOFF = [
+  'Upload the video in YouTube Studio as usual.',
+  'If your channel has title and thumbnail testing, add these options in the order listed (Studio tests up to three).',
+  'Let the test run to completion in Studio; CreateNova does not change anything on YouTube.',
+  'Record the outcome against these exact versions, including "no clear winner".'
+];
+
+export function createApp({ store, runner, config, log, dataDir }) {
+  const app = express();
+  const exportsDir = path.join(dataDir, 'exports');
+  const assetsDir = path.join(dataDir, 'assets');
+
+  app.disable('x-powered-by');
+  app.use((req, res, next) => {
+    res.set({
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+      'Content-Security-Policy': [
+        "default-src 'self'",
+        "script-src 'self' https://suggestqueries.google.com", // keyword tool (JSONP)
+        "connect-src 'self' https://en.wikipedia.org",        // keyword tool fallback
+        "img-src 'self' data: blob:",
+        "style-src 'self'",
+        "frame-ancestors 'none'"
+      ].join('; ')
+    });
+    next();
+  });
+  app.use(requestLogger(log));
+
+  const small = express.json({ limit: '1mb' });
+  const large = express.json({ limit: '12mb' }); // three 2 MB images, base64-encoded
+  app.use('/api', (req, res, next) => (/^\/projects\/[^/]+\/exports$/.test(req.path) && req.method === 'POST' ? large : small)(req, res, next));
+
+  const api = express.Router();
+  const generateLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, limit: config.generateLimitPerHour, standardHeaders: 'draft-7', legacyHeaders: false,
+    handler: (req, res) => res.status(429).json({ error: { code: 'rate_limited', message: 'Too many generations this hour. Edit the options you have, or try again later.' } })
+  });
+
+  const loadProject = (id) => {
+    if (!UUID.test(id)) throw notFound('Project');
+    const p = store.getProject(id);
+    if (!p) throw notFound('Project');
+    return p;
+  };
+  const loadVariant = (id) => {
+    if (!UUID.test(id)) throw notFound('Variant');
+    const v = store.getVariant(id);
+    if (!v) throw notFound('Variant');
+    return v;
+  };
+
+  api.get('/health', (req, res) => {
+    res.json({ ok: true, textProvider: runner.textProvider.name, imageProvider: runner.imageProvider.name, demoMode: runner.textProvider.name === 'fixture' });
+  });
+
+  api.get('/angles', (req, res) => res.json(ANGLES));
+
+  // ---- projects ----
+  api.get('/projects', (req, res) => res.json(store.listProjects()));
+
+  api.post('/projects', (req, res) => {
+    const project = store.createProject(projectFields(req.body, { partial: false }));
+    res.status(201).json(store.projectBundle(project.id));
+  });
+
+  api.post('/demo', (req, res) => {
+    const project = createDemoProject(store);
+    res.status(201).json(store.projectBundle(project.id));
+  });
+
+  api.get('/projects/:id', (req, res) => {
+    loadProject(req.params.id);
+    res.json(store.projectBundle(req.params.id));
+  });
+
+  api.patch('/projects/:id', (req, res) => {
+    loadProject(req.params.id);
+    store.updateProject(req.params.id, projectFields(req.body, { partial: true }));
+    res.json(store.projectBundle(req.params.id));
+  });
+
+  api.delete('/projects/:id', (req, res) => {
+    loadProject(req.params.id);
+    store.deleteProject(req.params.id);
+    fs.rmSync(path.join(exportsDir, req.params.id), { recursive: true, force: true });
+    res.status(204).end();
+  });
+
+  // ---- generation ----
+  api.post('/projects/:id/generate', generateLimiter, (req, res) => {
+    const project = loadProject(req.params.id);
+    if (!parseTranscript(project.transcript).length) throw badRequest('Paste a transcript before generating options.');
+    const slots = req.body?.slots ?? [0, 1, 2];
+    if (!Array.isArray(slots) || !slots.length || slots.some((s) => ![0, 1, 2].includes(s)) || new Set(slots).size !== slots.length) {
+      throw badRequest('slots must be a list of distinct option numbers 0-2');
+    }
+    const { job, reused } = runner.start(project.id, [...slots].sort());
+    res.status(reused ? 200 : 202).json({ job, reused });
+  });
+
+  api.get('/jobs/:id', (req, res) => {
+    const job = UUID.test(req.params.id) && store.getJob(req.params.id);
+    if (!job) throw notFound('Job');
+    res.json(job);
+  });
+
+  api.post('/jobs/:id/cancel', (req, res) => {
+    const job = UUID.test(req.params.id) && store.getJob(req.params.id);
+    if (!job) throw notFound('Job');
+    if (!['queued', 'running'].includes(job.status)) throw conflict(`Job already ${job.status}`);
+    res.json(store.requestCancel(job.id));
+  });
+
+  // ---- variants ----
+  api.put('/variants/:id', (req, res) => {
+    const current = loadVariant(req.params.id);
+    if (current.status !== 'ready' && !current.version) throw conflict('This option failed to generate. Regenerate it before editing.');
+    const { baseVersion, title, layers } = req.body || {};
+    if (!Number.isInteger(baseVersion)) throw badRequest('baseVersion is required');
+    if (title !== undefined && (typeof title !== 'string' || !title.trim() || title.length > 100)) throw badRequest('title must be 1-100 characters');
+    if (layers !== undefined) {
+      const problems = validateLayerDoc(layers);
+      if (problems.length) throw badRequest('Invalid thumbnail layers', problems);
+    }
+    const { id, projectId, slot, status, version, error, updatedAt, ...data } = current;
+    try {
+      const saved = store.saveVariant(projectId, slot, {
+        ...data,
+        title: title !== undefined ? title.trim() : data.title,
+        layers: layers ?? data.layers
+      }, { source: 'edit', expectedVersion: baseVersion });
+      res.json(saved);
+    } catch (err) {
+      if (err.code === 'VERSION_CONFLICT') throw conflict('This option changed in another tab. Reload to get the latest.', { current: err.current });
+      throw err;
+    }
+  });
+
+  api.get('/variants/:id/versions', (req, res) => {
+    loadVariant(req.params.id);
+    res.json(store.listVersions(req.params.id).map(({ layers, ...v }) => ({ ...v, thumbnailText: thumbnailTextOf(layers) })));
+  });
+
+  api.post('/variants/:id/restore', (req, res) => {
+    const current = loadVariant(req.params.id);
+    const target = store.getVersion(current.id, req.body?.version);
+    if (!target) throw notFound('Version');
+    const { version, source, createdAt, ...data } = target;
+    res.json(store.saveVariant(current.projectId, current.slot, data, { source: `restore:v${version}` }));
+  });
+
+  // ---- review ----
+  api.get('/projects/:id/review', (req, res) => {
+    loadProject(req.params.id);
+    const bundle = store.projectBundle(req.params.id);
+    res.json(reviewPackage(bundle.variants.filter((v) => v.version > 0), bundle.segments));
+  });
+
+  // ---- exports ----
+  api.post('/projects/:id/exports', (req, res) => {
+    const project = loadProject(req.params.id);
+    const items = req.body?.variants;
+    if (!Array.isArray(items) || items.length < 1 || items.length > 3) throw badRequest('Choose 1-3 options to export');
+    if (new Set(items.map((i) => i.id)).size !== items.length) throw badRequest('Each option can only be exported once');
+
+    const segments = parseTranscript(project.transcript);
+    const prepared = items.map((item) => {
+      const variant = loadVariant(item.id);
+      if (variant.projectId !== project.id) throw notFound('Variant');
+      if (!variant.version) throw conflict(`Option ${variant.slot + 1} has not been generated yet.`);
+      if (variant.version !== item.version) {
+        throw conflict(`Option ${variant.slot + 1} changed since you previewed it (now v${variant.version}). Review it again before exporting.`);
+      }
+      const buf = decodeDataUrl(item.image);
+      if (!buf) throw badRequest(`Option ${variant.slot + 1}: image must be a PNG or JPEG data URL`);
+      const info = imageInfo(buf);
+      if (!info) throw badRequest(`Option ${variant.slot + 1}: image is not a valid PNG or JPEG`);
+      if (info.width !== THUMB_W || info.height !== THUMB_H) throw badRequest(`Option ${variant.slot + 1}: image must be ${THUMB_W}x${THUMB_H}, got ${info.width}x${info.height}`);
+      if (buf.length > MAX_THUMBNAIL_BYTES) throw badRequest(`Option ${variant.slot + 1}: image is ${(buf.length / 1048576).toFixed(1)} MB; YouTube accepts up to 2 MB`);
+      return { variant, buf, info };
+    });
+
+    // The server re-runs the checks itself; the client's view is never trusted for this decision.
+    const review = reviewPackage(prepared.map((p) => p.variant), segments);
+    const unresolved = prepared.flatMap((p) => review[p.variant.id].flags.filter((f) => f.severity === 'error').map((f) => ({ option: p.variant.slot + 1, ...f })));
+    if (unresolved.length && req.body.acknowledgeFlags !== true) {
+      throw new HttpError(422, 'unresolved_flags', `${unresolved.length} unsupported promise${unresolved.length > 1 ? 's' : ''} still in the package.`, { flags: unresolved });
+    }
+
+    const exportId = randomUUID();
+    const dir = path.join(exportsDir, project.id, exportId);
+    fs.mkdirSync(dir, { recursive: true });
+    const createdAt = new Date().toISOString();
+    const variants = prepared.map(({ variant, buf, info }) => {
+      const file = `option-${variant.slot + 1}-v${variant.version}.${info.format === 'png' ? 'png' : 'jpg'}`;
+      fs.writeFileSync(path.join(dir, file), buf);
+      const r = review[variant.id];
+      return {
+        variantId: variant.id, option: variant.slot + 1, angle: variant.angleLabel, version: variant.version,
+        title: variant.title, thumbnailText: thumbnailTextOf(variant.layers),
+        file, format: info.format, width: info.width, height: info.height, bytes: buf.length,
+        sha256: createHash('sha256').update(buf).digest('hex'),
+        checks: r.counts,
+        acknowledgedFlags: r.flags.filter((f) => f.severity === 'error').map((f) => f.message)
+      };
+    });
+    const manifest = {
+      schema: 'createnova.export/1', exportId, projectId: project.id, projectTitle: project.title, createdAt,
+      generator: runner.textProvider.name, variants, studioHandoff: STUDIO_HANDOFF
+    };
+    const titles = variants.map((v) => `Option ${v.option} (${v.angle}, v${v.version})\n${v.title}\nThumbnail: ${v.file}\n`).join('\n');
+    fs.writeFileSync(path.join(dir, 'titles.txt'), titles);
+    fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2));
+    store.createExport(project.id, manifest);
+    log.info('export created', { projectId: project.id, exportId, options: variants.length, acknowledged: unresolved.length });
+    res.status(201).json(manifest);
+  });
+
+  api.get('/projects/:id/exports', (req, res) => {
+    loadProject(req.params.id);
+    res.json(store.listExports(req.params.id));
+  });
+
+  const loadExport = (id) => {
+    const manifest = UUID.test(id) && store.getExport(id);
+    if (!manifest) throw notFound('Export');
+    return { manifest, dir: path.join(exportsDir, manifest.projectId, manifest.exportId) };
+  };
+
+  api.get('/exports/:id/files/:name', (req, res) => {
+    const { manifest, dir } = loadExport(req.params.id);
+    const allowed = new Set(['manifest.json', 'titles.txt', ...manifest.variants.map((v) => v.file)]);
+    if (!allowed.has(req.params.name)) throw notFound('File');
+    res.download(path.join(dir, req.params.name), req.params.name);
+  });
+
+  api.get('/exports/:id/bundle.zip', (req, res) => {
+    const { manifest, dir } = loadExport(req.params.id);
+    const names = ['manifest.json', 'titles.txt', ...manifest.variants.map((v) => v.file)];
+    const zip = createZip(names.map((name) => ({ name, data: fs.readFileSync(path.join(dir, name)) })));
+    const slug = manifest.projectTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'createnova';
+    res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${slug}-${manifest.createdAt.slice(0, 10)}.zip"` });
+    res.send(zip);
+  });
+
+  api.use((req, res) => res.status(404).json({ error: { code: 'not_found', message: 'No such endpoint' } }));
+  app.use('/api', api);
+
+  // No build step means no hashed filenames, so make browsers revalidate (cheap 304s via ETag)
+  // instead of running yesterday's code against today's API.
+  const revalidate = { setHeaders: (res) => res.set('Cache-Control', 'no-cache') };
+  app.use('/shared', express.static(path.join(root, 'shared'), revalidate));
+  app.use('/assets', express.static(assetsDir, { fallthrough: false, immutable: true, maxAge: '1y' })); // names are UUIDs
+  app.use(express.static(path.join(root, 'web'), revalidate));
+
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, req, res, next) => {
+    if (err.type === 'entity.too.large') return res.status(413).json({ error: { code: 'too_large', message: 'Request is too large.' } });
+    if (err.type === 'entity.parse.failed') return res.status(400).json({ error: { code: 'bad_json', message: 'Request body is not valid JSON.' } });
+    if (err instanceof HttpError) return res.status(err.status).json({ error: { code: err.code, message: err.message, details: err.details } });
+    if (err.status === 404) return res.status(404).json({ error: { code: 'not_found', message: 'Not found' } });
+    log.error('unhandled error', { path: req.path, error: err.message });
+    res.status(500).json({ error: { code: 'internal', message: 'Something went wrong on our side.' } });
+  });
+
+  return app;
+}
