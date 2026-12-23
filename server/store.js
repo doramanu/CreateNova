@@ -2,6 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { parseTranscript } from '../shared/transcript.js';
 import { DEFAULT_BRAND } from '../shared/layers.js';
 import { analyzeTitle } from '../shared/patterns.js';
+import { LOCAL_USER_ID } from './db.js';
+
+/** Owner-scoped reads must name their owner: a missing one is a bug, not "everyone". */
+const owner = (id) => {
+  if (typeof id !== 'string' || !id) throw new Error('owner id required');
+  return id;
+};
 
 const now = () => new Date().toISOString();
 const parse = (s) => (s == null ? null : JSON.parse(s));
@@ -31,7 +38,7 @@ export class Store {
     if (!row) return null;
     return {
       id: row.id, title: row.title, topic: row.topic, audience: row.audience, goal: row.goal,
-      transcript: row.transcript, isDemo: Boolean(row.is_demo), brand: { ...DEFAULT_BRAND, ...parse(row.brand || '{}') }, plannedFor: row.planned_for ?? null, publishedVideoId: row.published_video_id ?? null,
+      transcript: row.transcript, isDemo: Boolean(row.is_demo), brand: { ...DEFAULT_BRAND, ...parse(row.brand || '{}') }, plannedFor: row.planned_for ?? null, publishedVideoId: row.published_video_id ?? null, ownerId: row.owner_id,
       createdAt: row.created_at, updatedAt: row.updated_at
     };
   }
@@ -39,8 +46,8 @@ export class Store {
   createProject(fields) {
     const id = randomUUID();
     const t = now();
-    this.db.prepare(`INSERT INTO projects (id, title, topic, audience, goal, transcript, is_demo, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, fields.title, fields.topic || '', fields.audience || '',
+    this.db.prepare(`INSERT INTO projects (id, owner_id, title, topic, audience, goal, transcript, is_demo, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, fields.ownerId || LOCAL_USER_ID, fields.title, fields.topic || '', fields.audience || '',
       fields.goal || '', fields.transcript || '', fields.isDemo ? 1 : 0, t, t);
     return this.getProject(id);
   }
@@ -49,12 +56,12 @@ export class Store {
     return this.#project(this.db.prepare('SELECT * FROM projects WHERE id = ?').get(id));
   }
 
-  listProjects() {
+  listProjects(ownerId) {
     const rows = this.db.prepare(`SELECT p.*,
         (SELECT COUNT(*) FROM variants v WHERE v.project_id = p.id AND v.status = 'ready') AS ready_variants,
         (SELECT COUNT(*) FROM exports e WHERE e.project_id = p.id) AS export_count,
         (SELECT COUNT(*) FROM experiments x WHERE x.project_id = p.id AND x.outcome IS NOT NULL) AS tested_count
-      FROM projects p ORDER BY p.updated_at DESC`).all();
+      FROM projects p WHERE p.owner_id = ? ORDER BY p.updated_at DESC`).all(owner(ownerId));
     return rows.map((r) => ({
       ...this.#project(r),
       transcript: undefined,
@@ -251,7 +258,7 @@ export class Store {
   #reference(r) {
     if (!r) return null;
     return {
-      id: r.id, videoId: r.video_id, url: r.url, title: r.title, channelId: r.channel_id, channelTitle: r.channel_title,
+      id: r.id, ownerId: r.owner_id, videoId: r.video_id, url: r.url, title: r.title, channelId: r.channel_id, channelTitle: r.channel_title,
       publishedAt: r.published_at, durationSeconds: r.duration_seconds, viewCount: r.view_count, likeCount: r.like_count,
       thumbnailUrl: r.thumbnail_url, observation: r.observation, tags: parse(r.tags) || [],
       source: r.source, fetchedAt: r.fetched_at, createdAt: r.created_at, updatedAt: r.updated_at,
@@ -263,10 +270,10 @@ export class Store {
   createReference(f) {
     const id = randomUUID();
     const t = now();
-    this.db.prepare(`INSERT INTO reference_videos (id, video_id, url, title, channel_id, channel_title, published_at, duration_seconds,
+    this.db.prepare(`INSERT INTO reference_videos (id, owner_id, video_id, url, title, channel_id, channel_title, published_at, duration_seconds,
         view_count, like_count, thumbnail_url, observation, tags, source, fetched_at, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(id, f.videoId ?? null, f.url || '', f.title, f.channelId ?? null, f.channelTitle || '', f.publishedAt ?? null,
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, f.ownerId || LOCAL_USER_ID, f.videoId ?? null, f.url || '', f.title, f.channelId ?? null, f.channelTitle || '', f.publishedAt ?? null,
         f.durationSeconds ?? null, f.viewCount ?? null, f.likeCount ?? null, f.thumbnailUrl ?? null, f.observation || '',
         JSON.stringify(f.tags || []), f.source, f.fetchedAt ?? null, t, t);
     return this.getReference(id);
@@ -276,17 +283,17 @@ export class Store {
     return this.#reference(this.db.prepare('SELECT * FROM reference_videos WHERE id = ?').get(id));
   }
 
-  getReferenceByVideo(videoId) {
-    return this.#reference(this.db.prepare('SELECT * FROM reference_videos WHERE video_id = ?').get(videoId));
+  getReferenceByVideo(ownerId, videoId) {
+    return this.#reference(this.db.prepare('SELECT * FROM reference_videos WHERE owner_id = ? AND video_id = ?').get(owner(ownerId), videoId));
   }
 
-  countReferences() {
-    return this.db.prepare('SELECT COUNT(*) AS n FROM reference_videos').get().n;
+  countReferences(ownerId) {
+    return this.db.prepare('SELECT COUNT(*) AS n FROM reference_videos WHERE owner_id = ?').get(owner(ownerId)).n;
   }
 
-  listReferences() {
+  listReferences(ownerId) {
     return this.db.prepare(`SELECT r.*, (SELECT COUNT(*) FROM project_references pr WHERE pr.reference_id = r.id) AS project_count
-      FROM reference_videos r ORDER BY r.created_at DESC, r.rowid DESC`).all()
+      FROM reference_videos r WHERE r.owner_id = ? ORDER BY r.created_at DESC, r.rowid DESC`).all(owner(ownerId))
       .map((r) => ({ ...this.#reference(r), projectCount: r.project_count }));
   }
 
@@ -334,17 +341,19 @@ export class Store {
    * Lineage of one reference: the briefs it is linked to, every generated version it influenced,
    * and every export containing one of those versions.
    */
-  referenceUsage(id) {
+  referenceUsage(id, ownerId) {
+    owner(ownerId);
     const projects = this.db.prepare(`SELECT p.id, p.title, pr.note FROM project_references pr JOIN projects p ON p.id = pr.project_id
-      WHERE pr.reference_id = ? ORDER BY pr.created_at`).all(id).map((r) => ({ id: r.id, title: r.title, note: r.note }));
+      WHERE pr.reference_id = ? AND p.owner_id = ? ORDER BY pr.created_at`).all(id, ownerId).map((r) => ({ id: r.id, title: r.title, note: r.note }));
     const versions = this.db.prepare(`SELECT DISTINCT v.project_id, p.title AS project_title, v.slot, vv.version, vv.created_at,
         json_extract(vv.data, '$.title') AS title, json_extract(vv.data, '$.angleLabel') AS angle
       FROM variant_versions vv JOIN variants v ON v.id = vv.variant_id JOIN projects p ON p.id = v.project_id,
         json_each(vv.data, '$.references') ref
-      WHERE vv.source = 'generated' AND json_extract(ref.value, '$.id') = ?
-      ORDER BY vv.created_at`).all(id)
+      WHERE vv.source = 'generated' AND p.owner_id = ? AND json_extract(ref.value, '$.id') = ?
+      ORDER BY vv.created_at`).all(ownerId, id)
       .map((r) => ({ projectId: r.project_id, projectTitle: r.project_title, option: r.slot + 1, version: r.version, title: r.title, angle: r.angle, createdAt: r.created_at }));
-    const exportsUsing = this.db.prepare('SELECT manifest FROM exports ORDER BY created_at').all().map((r) => parse(r.manifest))
+    const exportsUsing = this.db.prepare(`SELECT e.manifest FROM exports e JOIN projects p ON p.id = e.project_id
+      WHERE p.owner_id = ? ORDER BY e.created_at`).all(ownerId).map((r) => parse(r.manifest))
       .filter((m) => m.variants.some((v) => (v.references || []).some((ref) => ref.id === id)))
       .map((m) => ({ exportId: m.exportId, projectId: m.projectId, projectTitle: m.projectTitle, createdAt: m.createdAt,
         options: m.variants.filter((v) => (v.references || []).some((ref) => ref.id === id)).map((v) => ({ option: v.option, version: v.version, title: v.title })) }));
@@ -392,9 +401,9 @@ export class Store {
   }
 
   /** Every experiment with a recorded outcome, newest first, with its project's title. */
-  finishedExperiments() {
+  finishedExperiments(ownerId) {
     return this.db.prepare(`SELECT e.*, p.title AS project_title FROM experiments e JOIN projects p ON p.id = e.project_id
-      WHERE e.outcome IS NOT NULL ORDER BY COALESCE(e.ended_on, e.updated_at) DESC`).all()
+      WHERE e.outcome IS NOT NULL AND p.owner_id = ? ORDER BY COALESCE(e.ended_on, e.updated_at) DESC`).all(owner(ownerId))
       .map((r) => ({ ...this.#experiment(r), projectTitle: r.project_title }));
   }
 
@@ -419,7 +428,7 @@ export class Store {
   // ---- lessons ----
   #lesson(r) {
     if (!r) return null;
-    return { id: r.id, text: r.text, observedOn: r.observed_on, experimentId: r.experiment_id, favours: parse(r.favours),
+    return { id: r.id, ownerId: r.owner_id, text: r.text, observedOn: r.observed_on, experimentId: r.experiment_id, favours: parse(r.favours),
       source: r.experiment_id ? { experimentId: r.experiment_id, projectId: r.source_project_id, projectTitle: r.source_project_title } : null,
       createdAt: r.created_at, updatedAt: r.updated_at };
   }
@@ -427,11 +436,11 @@ export class Store {
   static #LESSON_SELECT = `SELECT l.*, e.project_id AS source_project_id, p.title AS source_project_title FROM lessons l
     LEFT JOIN experiments e ON e.id = l.experiment_id LEFT JOIN projects p ON p.id = e.project_id`;
 
-  createLesson({ text, observedOn, experimentId = null, favours = null }) {
+  createLesson({ ownerId = LOCAL_USER_ID, text, observedOn, experimentId = null, favours = null }) {
     const id = randomUUID();
     const t = now();
-    this.db.prepare('INSERT INTO lessons (id, text, observed_on, experiment_id, favours, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(id, text, observedOn, experimentId, favours ? JSON.stringify(favours) : null, t, t);
+    this.db.prepare('INSERT INTO lessons (id, owner_id, text, observed_on, experiment_id, favours, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(id, ownerId, text, observedOn, experimentId, favours ? JSON.stringify(favours) : null, t, t);
     return this.getLesson(id);
   }
 
@@ -439,13 +448,13 @@ export class Store {
     return this.#lesson(this.db.prepare(`${Store.#LESSON_SELECT} WHERE l.id = ?`).get(id));
   }
 
-  countLessons() {
-    return this.db.prepare('SELECT COUNT(*) AS n FROM lessons').get().n;
+  countLessons(ownerId) {
+    return this.db.prepare('SELECT COUNT(*) AS n FROM lessons WHERE owner_id = ?').get(owner(ownerId)).n;
   }
 
-  listLessons() {
+  listLessons(ownerId) {
     return this.db.prepare(`SELECT x.*, (SELECT COUNT(*) FROM project_lessons pl WHERE pl.lesson_id = x.id) AS project_count
-      FROM (${Store.#LESSON_SELECT}) x ORDER BY x.observed_on DESC, x.created_at DESC`).all()
+      FROM (${Store.#LESSON_SELECT}) x WHERE x.owner_id = ? ORDER BY x.observed_on DESC, x.created_at DESC`).all(owner(ownerId))
       .map((r) => ({ ...this.#lesson(r), projectCount: r.project_count }));
   }
 
@@ -480,21 +489,22 @@ export class Store {
   }
 
   /** Lineage of a lesson: briefs it is linked to and generated versions that cited it (from their snapshots). */
-  lessonUsage(id) {
+  lessonUsage(id, ownerId) {
+    owner(ownerId);
     const projects = this.db.prepare(`SELECT p.id, p.title FROM project_lessons pl JOIN projects p ON p.id = pl.project_id
-      WHERE pl.lesson_id = ? ORDER BY pl.created_at`).all(id).map((r) => ({ id: r.id, title: r.title }));
+      WHERE pl.lesson_id = ? AND p.owner_id = ? ORDER BY pl.created_at`).all(id, ownerId).map((r) => ({ id: r.id, title: r.title }));
     const versions = this.db.prepare(`SELECT DISTINCT v.project_id, p.title AS project_title, v.slot, vv.version,
         json_extract(vv.data, '$.title') AS title, json_extract(vv.data, '$.angleLabel') AS angle
       FROM variant_versions vv JOIN variants v ON v.id = vv.variant_id JOIN projects p ON p.id = v.project_id,
         json_each(vv.data, '$.lessons') l
-      WHERE vv.source = 'generated' AND json_extract(l.value, '$.id') = ? ORDER BY vv.created_at`).all(id)
+      WHERE vv.source = 'generated' AND p.owner_id = ? AND json_extract(l.value, '$.id') = ? ORDER BY vv.created_at`).all(ownerId, id)
       .map((r) => ({ projectId: r.project_id, projectTitle: r.project_title, option: r.slot + 1, version: r.version, title: r.title, angle: r.angle }));
     return { projects, versions };
   }
 
   // ---- published performance ----
-  getProjectByVideo(videoId) {
-    return this.#project(this.db.prepare('SELECT * FROM projects WHERE published_video_id = ?').get(videoId));
+  getProjectByVideo(ownerId, videoId) {
+    return this.#project(this.db.prepare('SELECT * FROM projects WHERE owner_id = ? AND published_video_id = ?').get(owner(ownerId), videoId));
   }
 
   #stat(r) {
@@ -525,6 +535,97 @@ export class Store {
 
   deleteStat(id) {
     return this.db.prepare('DELETE FROM video_stats WHERE id = ?').run(id).changes > 0;
+  }
+
+  // ---- accounts and sessions ----
+  #user(r) {
+    return r ? { id: r.id, email: r.email, name: r.name, isLocal: Boolean(r.is_local), createdAt: r.created_at, lastLoginAt: r.last_login_at } : null;
+  }
+
+  getUser(id) {
+    return this.#user(this.db.prepare('SELECT * FROM users WHERE id = ?').get(id));
+  }
+
+  /** The user and their password hash, for sign-in only. */
+  getCredentials(email) {
+    const r = this.db.prepare('SELECT * FROM users WHERE email = ? AND is_local = 0').get(email);
+    return r ? { user: this.#user(r), passwordHash: r.password_hash } : null;
+  }
+
+  countAccounts() {
+    return this.db.prepare('SELECT COUNT(*) AS n FROM users WHERE is_local = 0').get().n;
+  }
+
+  createUser({ email, name = '', passwordHash }) {
+    const id = randomUUID();
+    this.db.prepare('INSERT INTO users (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)').run(id, email, name, passwordHash, now());
+    return this.getUser(id);
+  }
+
+  /** The first account takes over what was made before accounts were switched on. */
+  claimLocalData(userId) {
+    return this.tx(() => ['projects', 'reference_videos', 'lessons'].reduce((n, table) =>
+      n + this.db.prepare(`UPDATE ${table} SET owner_id = ? WHERE owner_id = ?`).run(userId, LOCAL_USER_ID).changes, 0));
+  }
+
+  setPassword(userId, passwordHash) {
+    this.db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, userId);
+  }
+
+  touchLogin(userId) {
+    this.db.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').run(now(), userId);
+  }
+
+  /** Files to remove when an account goes: its uploads and export folders. Rows go by cascade. */
+  ownedFiles(userId) {
+    return {
+      assets: this.db.prepare('SELECT a.file FROM assets a JOIN projects p ON p.id = a.project_id WHERE p.owner_id = ?').all(userId).map((r) => r.file),
+      projects: this.db.prepare('SELECT id FROM projects WHERE owner_id = ?').all(userId).map((r) => r.id)
+    };
+  }
+
+  deleteUser(userId) {
+    return this.db.prepare('DELETE FROM users WHERE id = ? AND is_local = 0').run(userId).changes > 0;
+  }
+
+  /** Sessions are stored by the SHA-256 of the cookie value, so a leaked database holds no usable cookie. */
+  createSession(idHash, userId, ttlMs) {
+    const t = new Date();
+    this.db.prepare('INSERT INTO sessions (id, user_id, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)')
+      .run(idHash, userId, t.toISOString(), new Date(t.getTime() + ttlMs).toISOString(), t.toISOString());
+  }
+
+  getSession(idHash) {
+    const r = this.db.prepare('SELECT * FROM sessions WHERE id = ?').get(idHash);
+    return r ? { id: r.id, userId: r.user_id, createdAt: r.created_at, expiresAt: r.expires_at, lastSeenAt: r.last_seen_at } : null;
+  }
+
+  extendSession(idHash, ttlMs) {
+    const t = new Date();
+    this.db.prepare('UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE id = ?').run(t.toISOString(), new Date(t.getTime() + ttlMs).toISOString(), idHash);
+  }
+
+  deleteSession(idHash) {
+    this.db.prepare('DELETE FROM sessions WHERE id = ?').run(idHash);
+  }
+
+  deleteSessions(userId, { except } = {}) {
+    return this.db.prepare('DELETE FROM sessions WHERE user_id = ? AND id IS NOT ?').run(userId, except ?? null).changes;
+  }
+
+  deleteExpiredSessions() {
+    return this.db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now()).changes;
+  }
+
+  /**
+   * Whether a file under /assets belongs to this owner: an upload to one of their projects, or a generated
+   * background that one of their option versions uses.
+   */
+  ownsAssetFile(ownerId, file) {
+    const src = `/assets/${file}`;
+    return Boolean(this.db.prepare(`SELECT 1 FROM assets a JOIN projects p ON p.id = a.project_id WHERE a.file = ? AND p.owner_id = ?
+      UNION ALL SELECT 1 FROM variant_versions vv JOIN variants v ON v.id = vv.variant_id JOIN projects p ON p.id = v.project_id
+        WHERE p.owner_id = ? AND instr(vv.data, ?) > 0 LIMIT 1`).get(file, ownerId, ownerId, src));
   }
 
   // ---- external API bookkeeping ----

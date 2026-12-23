@@ -8,7 +8,7 @@ import { percentile, summarizeJobs } from '../server/metrics.js';
 const brief = { title: 'Budget mic audio', topic: 'Home Recording Audio', transcript: DEMO_TRANSCRIPT };
 
 async function upload(srv, projectId, buf, type = 'image/png') {
-  const res = await fetch(`${srv.base}/api/projects/${projectId}/assets`, { method: 'POST', headers: { 'Content-Type': type, 'X-Filename': 'me.png' }, body: buf });
+  const res = await fetch(`${srv.base}/api/projects/${projectId}/assets`, { method: 'POST', headers: { 'Content-Type': type, 'X-Filename': 'me.png', 'X-CreateNova': '1' }, body: buf });
   return { status: res.status, body: await res.json().catch(() => null) };
 }
 
@@ -33,7 +33,7 @@ test('uploads are identified from their bytes and limited in size and count', as
   assert.equal((await upload(srv, id, Buffer.from('<svg onload=alert(1)>'), 'image/png')).status, 415, 'content, not Content-Type, decides');
   assert.equal((await upload(srv, id, makePng(20, 20))).status, 400, 'too small');
   assert.equal((await upload(srv, id, Buffer.alloc(9 * 1024 * 1024))).status, 413, 'too large');
-  const wrongType = await fetch(`${srv.base}/api/projects/${id}/assets`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'hi' });
+  const wrongType = await fetch(`${srv.base}/api/projects/${id}/assets`, { method: 'POST', headers: { 'Content-Type': 'text/plain', 'X-CreateNova': '1' }, body: 'hi' });
   assert.equal(wrongType.status, 415);
 
   const listed = (await srv.call('GET', `/api/projects/${id}/assets`)).body;

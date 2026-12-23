@@ -19,27 +19,16 @@ function num(value, name, { integer = false } = {}) {
   return integer ? n : Math.round(n * 10) / 10;
 }
 
-export function resultsRouter({ store, log }) {
+export function resultsRouter({ store, log, own }) {
   const r = express.Router();
 
-  const loadProject = (id) => {
-    const p = UUID.test(id) && store.getProject(id);
-    if (!p) throw notFound('Project');
-    return p;
-  };
-  const loadExperiment = (id) => {
-    const e = UUID.test(id) && store.getExperiment(id);
-    if (!e) throw notFound('Test');
-    return e;
-  };
-
   r.get('/projects/:id/experiments', (req, res) => {
-    loadProject(req.params.id);
+    own.project(req, req.params.id);
     res.json(store.listExperiments(req.params.id).map(withAnalysis));
   });
 
   r.post('/projects/:id/experiments', (req, res) => {
-    const project = loadProject(req.params.id);
+    const project = own.project(req, req.params.id);
     const { exportId, options, startedOn = null } = req.body || {};
     const manifest = UUID.test(exportId || '') && store.getExport(exportId);
     if (!manifest || manifest.projectId !== project.id) throw notFound('Export');
@@ -57,7 +46,7 @@ export function resultsRouter({ store, log }) {
   });
 
   r.patch('/experiments/:id', (req, res) => {
-    const current = loadExperiment(req.params.id);
+    const current = own.experiment(req, req.params.id);
     const body = req.body || {};
     if (body.notes !== undefined && (typeof body.notes !== 'string' || body.notes.length > MAX_NOTES)) throw badRequest(`notes must be text of at most ${MAX_NOTES} characters`);
     if (body.arms !== undefined && !Array.isArray(body.arms)) throw badRequest('arms must be a list');
@@ -90,7 +79,7 @@ export function resultsRouter({ store, log }) {
   });
 
   r.delete('/experiments/:id', (req, res) => {
-    store.deleteExperiment(loadExperiment(req.params.id).id);
+    store.deleteExperiment(own.experiment(req, req.params.id).id);
     res.status(204).end();
   });
 

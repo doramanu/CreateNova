@@ -10,6 +10,7 @@ import * as research from './views/research.js';
 import * as calendar from './views/calendar.js';
 import * as results from './views/results.js';
 import * as insights from './views/insights.js';
+import * as account from './views/account.js';
 
 const els = {
   app: document.getElementById('app'),
@@ -20,7 +21,9 @@ const els = {
   toolsLink: document.getElementById('tools-link'),
   researchLink: document.getElementById('research-link'),
   calendarLink: document.getElementById('calendar-link'),
-  insightsLink: document.getElementById('insights-link')
+  insightsLink: document.getElementById('insights-link'),
+  accountLink: document.getElementById('account-link'),
+  accountEmail: document.getElementById('account-email')
 };
 
 const STAGE_LABEL = { brief: 'Brief', 'ready to generate': 'Ready to generate', packaging: 'Packaging', exported: 'Exported', tested: 'Tested' };
@@ -30,8 +33,20 @@ export const ctx = {
   main: els.main,
   inspector: els.inspector,
   health: null,
+  user: null, // set only when the server runs with accounts on
   projects: [],
   bundle: null,
+
+  get signedOutNow() { return Boolean(ctx.health?.auth && !ctx.user); },
+
+  /** The session ended (sign out, account deleted, expired): forget everything and show sign-in. */
+  signedOut() {
+    ctx.user = null;
+    ctx.projects = [];
+    ctx.bundle = null;
+    if (location.hash !== '#/') history.replaceState(null, '', '#/');
+    route();
+  },
 
   showInspector(show) { els.app.classList.toggle('no-inspector', !show); },
   go(hash) { if (location.hash === hash) route(); else location.hash = hash; },
@@ -91,6 +106,23 @@ function renderRail() {
   els.researchLink.setAttribute('aria-current', page === '#/research' ? 'page' : 'false');
   els.calendarLink.setAttribute('aria-current', page === '#/calendar' ? 'page' : 'false');
   els.insightsLink.setAttribute('aria-current', page === '#/insights' ? 'page' : 'false');
+  els.accountLink.hidden = !ctx.user;
+  els.accountEmail.textContent = ctx.user?.email || '';
+  els.accountLink.setAttribute('aria-current', page === '#/account' ? 'page' : 'false');
+}
+
+function showSignIn() {
+  els.app.classList.add('signed-out');
+  account.renderSignIn(ctx, {
+    signup: ctx.health.signup,
+    async onSignedIn(user) {
+      ctx.user = user;
+      els.app.classList.remove('signed-out');
+      await ctx.refreshProjects();
+      route(); // the address they came with, if any
+    }
+  });
+  document.title = 'Sign in · CreateNova';
 }
 
 let cleanup = null;
@@ -106,6 +138,12 @@ async function route() {
   const project = hash.match(/^#\/p\/([0-9a-f-]{36})\/(brief|brand|package|export|results)$/);
   ctx.showInspector(false);
   mount(els.inspector);
+
+  if (ctx.signedOutNow) {
+    // Keep the address: after signing in, a shared link like #/p/<id>/package still opens.
+    showSignIn();
+    return;
+  }
 
   try {
     if (project) {
@@ -126,6 +164,9 @@ async function route() {
     } else if (hash === '#/calendar') {
       ctx.bundle = null;
       cleanup = await calendar.render(ctx);
+    } else if (hash === '#/account' && ctx.user) {
+      ctx.bundle = null;
+      cleanup = await account.render(ctx);
     } else {
       ctx.bundle = null;
       cleanup = await home.render(ctx);
@@ -154,6 +195,14 @@ async function createProject() {
 ctx.createProject = createProject;
 document.getElementById('new-project').addEventListener('click', createProject);
 window.addEventListener('hashchange', route);
+window.addEventListener('createnova:signedout', () => {
+  if (!ctx.user) return;
+  toast('Your session ended. Sign in again to continue.', { error: true });
+  ctx.user = null;
+  ctx.projects = [];
+  ctx.bundle = null;
+  route();
+});
 window.addEventListener('beforeunload', (e) => {
   if (document.querySelector('[data-unsaved="true"]')) { e.preventDefault(); e.returnValue = ''; }
 });
@@ -167,6 +216,11 @@ window.addEventListener('beforeunload', (e) => {
   } catch (err) {
     mount(els.badge, 'Server unreachable');
   }
-  await ctx.refreshProjects();
+  if (ctx.health?.auth) {
+    try {
+      ctx.user = (await api.me()).user; // null when not signed in: route() then shows sign-in
+    } catch { /* unreachable server: the badge already says so */ }
+  }
+  if (!ctx.signedOutNow) await ctx.refreshProjects();
   route();
 })();

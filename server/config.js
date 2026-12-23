@@ -25,6 +25,15 @@ export function loadConfig(env = process.env) {
     // Comma-separated slots (0-2) the fixture provider fails on, to rehearse partial failures.
     fixtureFailSlots: (env.FIXTURE_FAIL_SLOTS || '').split(',').filter(Boolean).map(Number),
     seedDemo: env.SEED_DEMO !== 'false',
+    // Accounts. Off: a single-user local app (only answers to localhost). On: sign-in, per-account data.
+    auth: env.AUTH === 'on',
+    signup: ['open', 'invite', 'closed'].includes(env.SIGNUP) ? env.SIGNUP : 'invite',
+    inviteCode: env.INVITE_CODE || '',
+    secureCookies: env.COOKIE_SECURE ? env.COOKIE_SECURE === 'true' : env.AUTH === 'on' && env.NODE_ENV === 'production',
+    trustProxy: env.TRUST_PROXY ? (/^\d+$/.test(env.TRUST_PROXY) ? Number(env.TRUST_PROXY) : env.TRUST_PROXY) : false,
+    checkHost: env.CHECK_HOST !== 'false',
+    allowedHosts: (env.ALLOWED_HOSTS || '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean),
+    authAttemptsPer15Min: Number(env.AUTH_ATTEMPTS_PER_15_MIN) || 20,
     generateLimitPerHour: Number(env.GENERATE_LIMIT_PER_HOUR) || 60
   };
 }

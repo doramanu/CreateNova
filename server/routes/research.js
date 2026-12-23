@@ -7,7 +7,6 @@ import { summarizePatterns } from '../../shared/patterns.js';
 
 export const MAX_REFERENCES = 500;
 export const MAX_REFERENCES_PER_PROJECT = 8;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function text(value, name, max, { required = false } = {}) {
   if (value === undefined || value === null) {
@@ -44,20 +43,10 @@ function manualFields(m) {
   };
 }
 
-export function researchRouter({ store, youtube, log }) {
+export function researchRouter({ store, youtube, log, own }) {
   const r = express.Router();
 
-  const loadReference = (id) => {
-    const ref = UUID.test(id) && store.getReference(id);
-    if (!ref) throw notFound('Reference');
-    return ref;
-  };
-  const loadProject = (id) => {
-    const p = UUID.test(id) && store.getProject(id);
-    if (!p) throw notFound('Project');
-    return p;
-  };
-  const withUsage = (ref) => ({ ...ref, usage: store.referenceUsage(ref.id) });
+  const withUsage = (ref) => ({ ...ref, usage: store.referenceUsage(ref.id, ref.ownerId) });
 
   r.get('/youtube/status', (req, res) => res.json(youtube.status()));
 
@@ -66,11 +55,11 @@ export function researchRouter({ store, youtube, log }) {
     if (!ref) throw badRequest('Enter a channel handle like @name, or a youtube.com/@name or /channel/UC… link.');
     const result = await youtube.channelUploads(ref);
     if (!result) throw new HttpError(404, 'not_found', youtube.demo ? 'Demo mode only knows the sample channels.' : 'No channel found for that handle.');
-    res.json({ ...result, videos: result.videos.map((v) => ({ ...v, savedAs: store.getReferenceByVideo(v.videoId)?.id || null })) });
+    res.json({ ...result, videos: result.videos.map((v) => ({ ...v, savedAs: store.getReferenceByVideo(req.user.id, v.videoId)?.id || null })) });
   });
 
   r.get('/references', (req, res) => {
-    const references = store.listReferences();
+    const references = store.listReferences(req.user.id);
     res.json({ references, summary: summarizePatterns(references.map((x) => x.title)) });
   });
 
@@ -78,7 +67,7 @@ export function researchRouter({ store, youtube, log }) {
     const body = req.body || {};
     const observation = text(body.observation, 'observation', 500) || '';
     const tags = tagsOf(body.tags) || [];
-    if (store.countReferences() >= MAX_REFERENCES) throw conflict(`The board holds ${MAX_REFERENCES} references. Remove some first.`);
+    if (store.countReferences(req.user.id) >= MAX_REFERENCES) throw conflict(`The board holds ${MAX_REFERENCES} references. Remove some first.`);
 
     let fields;
     if (body.manual) {
@@ -87,7 +76,7 @@ export function researchRouter({ store, youtube, log }) {
     } else {
       const videoId = parseVideoRef(body.url);
       if (!videoId) throw badRequest('That is not a YouTube video link. Paste a watch, youtu.be or shorts URL, or enter the details by hand.');
-      const existing = store.getReferenceByVideo(videoId);
+      const existing = store.getReferenceByVideo(req.user.id, videoId);
       if (existing) throw conflict('That video is already on your board.', { id: existing.id });
       const found = await youtube.video(videoId);
       if (!found) {
@@ -97,16 +86,17 @@ export function researchRouter({ store, youtube, log }) {
       }
       fields = { ...found.video, source: found.source, fetchedAt: found.fetchedAt };
     }
-    if (fields.videoId && store.getReferenceByVideo(fields.videoId)) throw conflict('That video is already on your board.', { id: store.getReferenceByVideo(fields.videoId).id });
-    const ref = store.createReference({ ...fields, observation, tags });
+    const dup = fields.videoId && store.getReferenceByVideo(req.user.id, fields.videoId);
+    if (dup) throw conflict('That video is already on your board.', { id: dup.id });
+    const ref = store.createReference({ ...fields, observation, tags, ownerId: req.user.id });
     log.info('reference saved', { source: ref.source });
     res.status(201).json(withUsage(ref));
   });
 
-  r.get('/references/:id', (req, res) => res.json(withUsage(loadReference(req.params.id))));
+  r.get('/references/:id', (req, res) => res.json(withUsage(own.reference(req, req.params.id))));
 
   r.patch('/references/:id', (req, res) => {
-    const ref = loadReference(req.params.id);
+    const ref = own.reference(req, req.params.id);
     const fields = { observation: text(req.body?.observation, 'observation', 500), tags: tagsOf(req.body?.tags) };
     if (ref.source === 'manual' && req.body?.manual) Object.assign(fields, manualFields({ ...ref, ...req.body.manual }));
     res.json(withUsage(store.updateReference(ref.id, fields)));
@@ -114,7 +104,7 @@ export function researchRouter({ store, youtube, log }) {
 
   // Metadata is a snapshot: views change. Refreshing re-fetches it and records when.
   r.post('/references/:id/refresh', async (req, res) => {
-    const ref = loadReference(req.params.id);
+    const ref = own.reference(req, req.params.id);
     if (ref.source === 'manual' || !ref.videoId) throw conflict('This reference was entered by hand, so there is nothing to refresh.');
     if (ref.source !== youtube.name) throw conflict(`This reference came from ${ref.source === 'fixture' ? 'demo data' : 'the YouTube API'}, which is not the current source.`);
     const found = await youtube.video(ref.videoId, { fresh: true });
@@ -124,22 +114,22 @@ export function researchRouter({ store, youtube, log }) {
   });
 
   r.delete('/references/:id', (req, res) => {
-    const ref = loadReference(req.params.id);
+    const ref = own.reference(req, req.params.id);
     // Generated versions keep their own snapshot of the reference, so lineage survives the delete.
     store.deleteReference(ref.id);
     res.status(204).end();
   });
 
   r.post('/references/:id/brief', (req, res) => {
-    const ref = loadReference(req.params.id);
-    const project = store.createProject({ title: `Idea from: ${ref.title}`.slice(0, 120) });
+    const ref = own.reference(req, req.params.id);
+    const project = store.createProject({ title: `Idea from: ${ref.title}`.slice(0, 120), ownerId: req.user.id });
     store.linkReference(project.id, ref.id, text(req.body?.note, 'note', 300) || ref.observation.slice(0, 300));
     res.status(201).json(store.projectBundle(project.id));
   });
 
   r.put('/projects/:id/references/:refId', (req, res) => {
-    const project = loadProject(req.params.id);
-    const ref = loadReference(req.params.refId);
+    const project = own.project(req, req.params.id);
+    const ref = own.reference(req, req.params.refId);
     const note = text(req.body?.note, 'note', 300) || '';
     const linked = store.projectReferences(project.id).some((x) => x.id === ref.id);
     if (!linked && store.countProjectReferences(project.id) >= MAX_REFERENCES_PER_PROJECT) {
@@ -150,7 +140,7 @@ export function researchRouter({ store, youtube, log }) {
   });
 
   r.delete('/projects/:id/references/:refId', (req, res) => {
-    const project = loadProject(req.params.id);
+    const project = own.project(req, req.params.id);
     if (!store.unlinkReference(project.id, req.params.refId)) throw notFound('Linked reference');
     res.status(204).end();
   });

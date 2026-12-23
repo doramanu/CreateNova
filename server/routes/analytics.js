@@ -9,7 +9,6 @@ import { parseVideoRef } from '../../shared/youtube.js';
 import { parseStudioTable, MAX_CSV_BYTES, METRICS } from '../../shared/studioCsv.js';
 import { isDay } from '../../shared/experiments.js';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_PERIOD = 40;
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -26,24 +25,19 @@ function dayOf(value) {
   return value;
 }
 
-export function analyticsRouter({ store, log }) {
+export function analyticsRouter({ store, log, own }) {
   const r = express.Router();
   const csv = express.text({ type: ['text/csv', 'text/plain', 'application/vnd.ms-excel'], limit: MAX_CSV_BYTES });
 
-  const loadProject = (id) => {
-    const p = UUID.test(id) && store.getProject(id);
-    if (!p) throw notFound('Project');
-    return p;
-  };
 
   r.put('/projects/:id/published-video', (req, res) => {
-    const project = loadProject(req.params.id);
+    const project = own.project(req, req.params.id);
     const value = req.body?.video;
     let videoId = null;
     if (value != null && value !== '') {
       videoId = parseVideoRef(String(value));
       if (!videoId) throw badRequest('That is not a YouTube video link or id.');
-      const other = store.getProjectByVideo(videoId);
+      const other = store.getProjectByVideo(req.user.id, videoId);
       if (other && other.id !== project.id) throw conflict(`That video is already linked to "${other.title}".`, { projectId: other.id });
     }
     store.updateProject(project.id, { publishedVideoId: videoId });
@@ -51,7 +45,7 @@ export function analyticsRouter({ store, log }) {
   });
 
   r.post('/projects/:id/stats', (req, res) => {
-    const project = loadProject(req.params.id);
+    const project = own.project(req, req.params.id);
     if (!project.publishedVideoId) throw conflict('Link the published video first.');
     const body = req.body || {};
     const s = { videoId: project.publishedVideoId, capturedOn: dayOf(body.capturedOn), period: periodOf(body.period), source: 'manual' };
@@ -68,9 +62,7 @@ export function analyticsRouter({ store, log }) {
   });
 
   r.delete('/stats/:id', (req, res) => {
-    const stat = UUID.test(req.params.id) && store.getStat(req.params.id);
-    if (!stat) throw notFound('Snapshot');
-    store.deleteStat(stat.id);
+    store.deleteStat(own.stat(req, req.params.id).id);
     res.status(204).end();
   });
 
@@ -83,7 +75,7 @@ export function analyticsRouter({ store, log }) {
     const matched = [];
     const unmatched = [];
     for (const row of parsed.rows) {
-      const project = store.getProjectByVideo(row.videoId);
+      const project = store.getProjectByVideo(req.user.id, row.videoId);
       if (!project) { unmatched.push({ videoId: row.videoId, title: row.title }); continue; }
       const { title, publishedAt, ...metrics } = row;
       matched.push({ projectId: project.id, projectTitle: project.title, ...store.upsertStat(project.id, { ...metrics, capturedOn, period, source: 'studio-csv' }) });

@@ -201,7 +201,7 @@ test('input limits and error shapes', async () => {
   const long = await srv.call('POST', '/api/projects', { title: 'x', transcript: 'a'.repeat(200_001) });
   assert.equal(long.status, 413);
   assert.match(long.body.error.message, /limit/);
-  const bad = await fetch(`${srv.base}/api/projects`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{nope' });
+  const bad = await fetch(`${srv.base}/api/projects`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CreateNova': '1' }, body: '{nope' });
   assert.equal(bad.status, 400);
   assert.equal((await srv.call('GET', '/api/projects/not-a-uuid')).status, 404);
   assert.equal((await srv.call('GET', '/api/projects/00000000-0000-4000-8000-000000000000')).status, 404);

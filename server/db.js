@@ -2,6 +2,9 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 
+// Owner of every row when accounts are off (and of pre-accounts data until the first account claims it).
+export const LOCAL_USER_ID = '00000000-0000-4000-8000-000000000001';
+
 // Ordered, append-only migrations. Never edit one that has shipped; add a new entry.
 const MIGRATIONS = [
   `CREATE TABLE projects (
@@ -174,23 +177,87 @@ const MIGRATIONS = [
      avg_view_seconds INTEGER,
      created_at TEXT NOT NULL,
      UNIQUE (project_id, captured_on, period)
-   );`
+   );`,
+  // 7: accounts. Every top-level row gets an owner. Without AUTH=on everything belongs to the built-in local
+  // user, so single-user installs behave as before; the first account created claims that data.
+  // reference_videos is rebuilt because "one row per video" becomes "one row per video per owner".
+  { foreignKeysOff: true, sql: `
+   CREATE TABLE users (
+     id TEXT PRIMARY KEY,
+     email TEXT UNIQUE,
+     name TEXT NOT NULL DEFAULT '',
+     password_hash TEXT,
+     is_local INTEGER NOT NULL DEFAULT 0,
+     created_at TEXT NOT NULL,
+     last_login_at TEXT
+   );
+   INSERT INTO users (id, email, name, is_local, created_at) VALUES ('${LOCAL_USER_ID}', NULL, 'Local', 1, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+   CREATE TABLE sessions (
+     id TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     created_at TEXT NOT NULL,
+     expires_at TEXT NOT NULL,
+     last_seen_at TEXT NOT NULL
+   );
+   CREATE INDEX sessions_user ON sessions(user_id);
+   ALTER TABLE projects ADD COLUMN owner_id TEXT NOT NULL DEFAULT '${LOCAL_USER_ID}' REFERENCES users(id) ON DELETE CASCADE;
+   CREATE INDEX projects_owner ON projects(owner_id, updated_at);
+   DROP INDEX projects_published_video;
+   CREATE UNIQUE INDEX projects_published_video ON projects(owner_id, published_video_id) WHERE published_video_id IS NOT NULL;
+   ALTER TABLE lessons ADD COLUMN owner_id TEXT NOT NULL DEFAULT '${LOCAL_USER_ID}' REFERENCES users(id) ON DELETE CASCADE;
+   CREATE INDEX lessons_owner ON lessons(owner_id, observed_on);
+   CREATE TABLE reference_videos_new (
+     id TEXT PRIMARY KEY,
+     owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     video_id TEXT,
+     url TEXT NOT NULL DEFAULT '',
+     title TEXT NOT NULL,
+     channel_id TEXT,
+     channel_title TEXT NOT NULL DEFAULT '',
+     published_at TEXT,
+     duration_seconds INTEGER,
+     view_count INTEGER,
+     like_count INTEGER,
+     thumbnail_url TEXT,
+     observation TEXT NOT NULL DEFAULT '',
+     tags TEXT NOT NULL DEFAULT '[]',
+     source TEXT NOT NULL,
+     fetched_at TEXT,
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL,
+     UNIQUE (owner_id, video_id)
+   );
+   INSERT INTO reference_videos_new SELECT id, '${LOCAL_USER_ID}', video_id, url, title, channel_id, channel_title, published_at, duration_seconds,
+     view_count, like_count, thumbnail_url, observation, tags, source, fetched_at, created_at, updated_at FROM reference_videos;
+   DROP TABLE reference_videos;
+   ALTER TABLE reference_videos_new RENAME TO reference_videos;` }
 ];
 
-export function openDb(file) {
+// `upTo` stops at an older schema version; only the migration tests use it.
+export function openDb(file, { upTo = MIGRATIONS.length } = {}) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;');
   const current = db.prepare('PRAGMA user_version').get().user_version;
-  for (let v = current; v < MIGRATIONS.length; v++) {
+  for (let v = current; v < upTo; v++) {
+    const m = typeof MIGRATIONS[v] === 'string' ? { sql: MIGRATIONS[v] } : MIGRATIONS[v];
+    // Rebuilding a table means dropping it, which would cascade into its children with foreign keys on.
+    // SQLite's documented procedure: switch them off outside the transaction, then verify before committing.
+    if (m.foreignKeysOff) db.exec('PRAGMA foreign_keys = OFF');
     db.exec('BEGIN');
     try {
-      db.exec(MIGRATIONS[v]);
+      db.exec(m.sql);
+      if (m.foreignKeysOff) {
+        const broken = db.prepare('PRAGMA foreign_key_check').all();
+        if (broken.length) throw new Error(`migration ${v + 1} broke ${broken.length} foreign keys (first: ${JSON.stringify(broken[0])})`);
+      }
       db.exec(`PRAGMA user_version = ${v + 1}`);
       db.exec('COMMIT');
     } catch (err) {
       db.exec('ROLLBACK');
       throw err;
+    } finally {
+      if (m.foreignKeysOff) db.exec('PRAGMA foreign_keys = ON');
     }
   }
   return db;

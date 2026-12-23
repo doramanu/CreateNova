@@ -58,6 +58,7 @@ let serverLog = '';
 server.stdout.on('data', (d) => { serverLog += d; });
 server.stderr.on('data', (d) => { serverLog += d; });
 const appUrl = `http://127.0.0.1:${appPort}/`;
+let authUrl = null;
 await waitHttp(`${appUrl}api/health`);
 
 const browser = spawn(findBrowser(), ['--headless=new', `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${path.join(tmp, 'profile')}`,
@@ -388,13 +389,66 @@ try {
 
   const metrics = await (await fetch(`${appUrl}api/metrics`)).json();
   ok(`metrics: ${metrics.options.total} options generated, failure rate ${metrics.options.failureRate}, p95 ${metrics.options.p95Ms} ms`);
+
+  // ---------- accounts: a second server with AUTH=on ----------
+  const authPort = await freePort();
+  const authServer = spawn(process.execPath, ['server/main.js'], { cwd: root, env: { ...process.env, PORT: String(authPort), DATA_DIR: path.join(tmp, 'data-auth'),
+    OPENAI_API_KEY: '', TEXT_PROVIDER: 'fixture', IMAGE_PROVIDER: 'fixture', AUTH: 'on', SIGNUP: 'invite', INVITE_CODE: 'e2e-invite-code-2027' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  children.push(authServer);
+  authServer.stdout.on('data', (d) => { serverLog += d; });
+  authServer.stderr.on('data', (d) => { serverLog += d; });
+  authUrl = `http://127.0.0.1:${authPort}/`;
+  await waitHttp(`${authUrl}api/health`);
+  const type = (selector, value) => ev(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  const submitForm = (selector) => ev(`document.querySelector(${JSON.stringify(selector)}).requestSubmit()`);
+
+  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 960, deviceScaleFactor: 1, mobile: false });
+  await send('Page.navigate', { url: `${authUrl}#/insights` });
+  await waitFor(`document.querySelector('.signin-card') && getComputedStyle(document.querySelector('.rail')).display === 'none'`, 'sign-in screen');
+  await shot('13-signin');
+  ok('accounts on: a signed-out visitor sees only the sign-in screen, no rail, no data');
+
+  await click('.signin-card button.linklike', 'Create an account');
+  await type('.signin-card [name=email]', 'creator@example.com');
+  await type('.signin-card [name=password]', 'three unrelated words');
+  await type('.signin-card [name=invite]', 'not-the-invite');
+  await submitForm('.signin-card');
+  await waitFor(`document.querySelector('.signin-card [role=alert]')?.textContent.includes('invite code is not valid')`, 'bad invite refused');
+  await type('.signin-card [name=invite]', 'e2e-invite-code-2027');
+  await submitForm('.signin-card');
+  await waitFor(`location.hash === '#/insights' && document.querySelector('.main h1')?.textContent === 'Insights' && document.getElementById('account-email').textContent === 'creator@example.com'`, 'signed up, back where they started');
+  ok('sign-up needs the invite; afterwards the address they opened (#/insights) loads, with their email in the rail');
+
+  await ev(`location.hash = '#/account'`);
+  await waitFor(`document.querySelector('.account h1')?.textContent === 'Account'`, 'account page');
+  await type('.account form input[autocomplete=current-password]', 'wrong password here');
+  await type('.account form input[autocomplete=new-password]', 'four more unrelated words');
+  await submitForm('.account form');
+  await waitFor(`document.querySelector('.account form .notice.err')?.textContent.includes('current password is incorrect')`, 'wrong current password');
+  await shot('14-account');
+  await click('.account button', 'Sign out');
+  await waitFor(`document.querySelector('.signin-card') && location.hash === '#/'`, 'signed out');
+  const afterSignOut = await ev(`(async () => (await fetch('/api/projects')).status)()`);
+  if (afterSignOut !== 401) throw new Error(`after sign-out /api/projects answered ${afterSignOut}`);
+  ok('account page: a wrong current password is refused; sign out ends the session on the server (API now 401)');
+
+  await type('.signin-card [name=email]', 'creator@example.com');
+  await type('.signin-card [name=password]', 'not my password!');
+  await submitForm('.signin-card');
+  await waitFor(`document.querySelector('.signin-card [role=alert]')?.textContent === 'Email or password is incorrect.' && document.activeElement.name === 'password'`, 'wrong password');
+  await type('.signin-card [name=password]', 'three unrelated words');
+  await submitForm('.signin-card');
+  await waitFor(`document.querySelectorAll('#project-list a').length === 1 && !document.querySelector('.signin-card')`, 'signed in again');
+  ok('sign in: a wrong password gets the generic message and focus; the right one restores their projects');
 } catch (err) {
   console.error(`\n✖ ${err.message}`);
   console.error(`\nServer log (last 2 KB):\n${serverLog.slice(-2048)}`);
   process.exitCode = 1;
 }
 
-const real = problems.filter((p) => !/suggestqueries|wikipedia/.test(p));
+// The account scenario provokes 401s and 403s on purpose (wrong password, bad invite, API after sign-out);
+// Chrome logs each as "Failed to load resource". Only those, from that server, are expected.
+const real = problems.filter((p) => !/suggestqueries|wikipedia/.test(p) && !(authUrl && p.includes(authUrl) && /status of 40[13]/.test(p)));
 if (real.length) {
   console.error(`\n✖ browser problems:\n${real.join('\n')}`);
   process.exitCode = 1;
