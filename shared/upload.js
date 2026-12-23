@@ -19,7 +19,8 @@ const SPOKEN = new Set(['know', 'think', 'want', 'need', 'see', 'look', 'say', '
   'just', 'gonna', 'wanna', 'yes', 'hey', 'cool', 'probably', 'maybe', 'definitely', 'literally', 'honestly', 'quick',
   'quickly', 'easy', 'simple', 'whole', 'part', 'step', 'talk', 'show', 'tell', 'let', 'try', 'give', 'keep', 'go', 'went',
   'done', 'doing', 'getting', 'going', 'feel', 'find', 'work', 'works', 'okay', 'alright', 'welcome', 'channel', 'subscribe',
-  'comment', 'comments', 'thanks', 'watching', 'today', 'again', 'minute', 'minutes', 'second', 'seconds', 'one', 'two']
+  'comment', 'comments', 'thanks', 'watching', 'today', 'again', 'minute', 'minutes', 'second', 'seconds', 'one', 'two',
+  'whatever', 'whichever', 'anyway', 'anyways', 'basically', 'kinda', 'gotta', 'bunch', 'couple', 'hmm', 'fine']
   .map(stem));
 const isSubject = (t) => isContentToken(t) && t.length > 2 && !SPOKEN.has(stem(t));
 
@@ -33,6 +34,10 @@ const STRONG_CUE = new RegExp(String.raw`^\s*(?:(?:so|and|okay|ok|alright|all ri
   String.raw`finally\b`, String.raw`bottom\s+line`, String.raw`(?:quick\s+|to\s+)?recap`, String.raw`the\s+short\s+version`, String.raw`in\s+short`,
   String.raw`tl;?dr`, String.raw`that'?s\s+(?:it|all)\b`, String.raw`before\s+we\s+(?:start|begin|get)`, String.raw`first\s+(?:up|off|things\s+first)\b`
 ].join('|')})`, 'i');
+// A list item ("Number four", "The second upgrade") often sits inside one chapter, so it counts for less.
+const LIST_CUE = new RegExp(String.raw`^\s*(?:(?:so|and|okay|ok|alright|all right|right|now|well)[,.!]?\s+)*(?:(?:the\s+)?(?:second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\b|number\s+${NUMBER_WORD}\b)`, 'i');
+// Where the wrap-up starts: "So that's it", "So that's my whole list", "To sum up".
+const WRAP = /^\s*(?:(?:so|and|okay|ok|alright|all right|right|well)[,.!]?\s+)*(?:that'?s\s+(?:it|all|everything|(?:my|the)\s+(?:whole|full|entire)\s+\w+)|(?:to\s+)?(?:wrap|sum)\s+(?:this\s+|it\s+)?up|in\s+summary|to\s+recap|the\s+short\s+version|bottom\s+line|that\s+covers)\b/i;
 const WEAK_CUE = /^\s*(?:okay|ok|alright|all right|now|so|right)\b[,.!]?\s/i;
 const OUTRO = /\b(?:thanks\s+for\s+watching|subscribe|see\s+you\s+(?:in|next)|leave\s+(?:a|your)\s+\w+\s+in\s+the\s+comments|in\s+the\s+comments|that'?s\s+(?:it|all)\s+for)\b/i;
 
@@ -86,20 +91,24 @@ export function suggestChapters(segments, { maxChapters } = {}) {
   const sd = Math.sqrt(raw.reduce((a, r) => a + (r.dis - mean) ** 2, 0) / raw.length) || 1;
   for (const r of raw) {
     const text = segs[r.i].text;
-    r.cue = STRONG_CUE.test(text) ? 1.2 : WEAK_CUE.test(text) ? 0.3 : 0;
+    r.cue = LIST_CUE.test(text) ? 0.6 : STRONG_CUE.test(text) ? 1.2 : WEAK_CUE.test(text) ? 0.3 : 0;
+    // The first wrap-up line in the last fifth of the video is where the closing chapter starts.
+    if (WRAP.test(text) && r.start >= duration * 0.8 && !raw.some((o) => o.wrap)) { r.wrap = true; r.cue += 1.5; }
     r.score = (r.dis - mean) / sd + r.cue;
   }
 
   const minGap = Math.max(LIMITS.minChapterSeconds * 2, Math.min(45, duration / 20));
-  const cap = Math.min(LIMITS.chapters, maxChapters || Math.max(LIMITS.minChapters, Math.round(duration / 75) + 1));
+  const cap = Math.min(LIMITS.chapters, maxChapters || Math.max(LIMITS.minChapters, Math.round(duration / 90) + 1));
   const chosen = [0];
-  const fits = (start) => chosen.every((c) => Math.abs(c - start) >= minGap) && duration - start >= minGap;
-  for (const r of [...raw].sort((a, b) => b.score - a.score)) {
+  // A closing chapter can be short ("Thanks for watching"); any other has to leave room for what follows.
+  const fits = (start, wrap) => chosen.every((c) => Math.abs(c - start) >= minGap) && duration - start >= (wrap ? 15 : minGap);
+  // The closing chapter is placed first, so a line just before it can't crowd it out.
+  for (const r of [...raw].sort((a, b) => Number(Boolean(b.wrap)) - Number(Boolean(a.wrap)) || b.score - a.score)) {
     if (chosen.length >= cap) break;
     // With fine captions the scores say which gaps stand out; when each segment is a paragraph (w = 1), almost
     // every gap is a change of subject, so the cap and the spacing decide.
     if (w > 1 && r.score < 0.9 && chosen.length >= LIMITS.minChapters) break;
-    if (fits(r.start)) chosen.push(r.start);
+    if (fits(r.start, r.wrap)) chosen.push(r.start);
   }
   chosen.sort((a, b) => a - b);
   if (chosen.length < LIMITS.minChapters) return { chapters: [], reason: 'too-short' };
