@@ -435,7 +435,7 @@ h1 { font-family: var(--display); font-weight: 600; font-size: 30px; letter-spac
 .main-inner { max-width: 1260px; padding: 24px 32px 140px; }
 
 .brand { font-size: 18px; padding: 22px 20px 16px; gap: 10px; letter-spacing: -.005em; }
-svg.brand-mark { width: 26px; height: 26px; background: none; border-radius: 0; filter: drop-shadow(0 0 8px rgba(124, 240, 255, .45)); }
+svg.brand-mark { width: 32px; height: 26px; background: none; border-radius: 0; filter: drop-shadow(0 0 8px rgba(100, 228, 247, .4)); }
 span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: #fff; }
 .rail-section { padding: 4px 12px 10px; }
 .rail-section .btn { padding: 10px 12px; border-radius: 10px; font-size: 14px; }
@@ -485,10 +485,10 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 :root[data-theme="dark"] body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background: radial-gradient(130% 95% at 62% 18%, transparent 45%, rgba(0, 0, 0, .62) 100%), url(/img/stars.svg) center / cover no-repeat, linear-gradient(180deg, #0a1426 0%, #060b17 34%, #04070f 64%, #020409 100%); }
 :root[data-theme="dark"] .app { position: relative; z-index: 1; }
-:root[data-theme="dark"] .app::before { content: ""; position: fixed; top: -6vh; right: -8vw; width: 88vw; height: 78vh; z-index: -1; pointer-events: none;
-  background: url(/img/aurora.svg) center / 100% 100% no-repeat; animation: aurora-drift 46s ease-in-out infinite alternate; transform-origin: 70% 0; }
-:root[data-theme="dark"] .app::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 22vh; min-height: 150px; z-index: -1; pointer-events: none;
-  background: url(/img/mountains.svg) center bottom / cover no-repeat; }
+:root[data-theme="dark"] .app::before { content: ""; position: fixed; top: -4vh; right: -2vw; width: max(72vw, 760px); height: 58vh; z-index: -1; pointer-events: none;
+  background: url(/img/aurora.webp) right top / cover no-repeat; animation: aurora-drift 46s ease-in-out infinite alternate; transform-origin: 80% 0; }
+:root[data-theme="dark"] .app::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 18vh; min-height: 130px; z-index: -1; pointer-events: none;
+  background: url(/img/mountains.webp) center bottom / cover no-repeat; }
 @keyframes aurora-drift {
   0% { transform: translate3d(0, 0, 0) scale(1, 1); opacity: .92; }
   50% { transform: translate3d(-2.5%, 1%, 0) scale(1.04, 1.08); opacity: 1; }
@@ -528,7 +528,7 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 /* Sidebar, as in the mockups: brand, the main pages with icons, the demo badge at the foot. */
 :root[data-theme] { --rail: 260px; }
 :root[data-theme] .brand { font-size: 25px; font-weight: 600; padding: 26px 22px 26px; gap: 12px; letter-spacing: -.01em; }
-:root[data-theme] svg.brand-mark { width: 34px; height: 34px; }
+:root[data-theme] svg.brand-mark { width: 48px; height: 39px; }
 :root[data-theme] .rail-nav { padding: 0 12px; gap: 6px; }
 :root[data-theme] .nav-item { font-size: 16.5px; font-weight: 500; padding: 11px 14px; gap: 14px; border: 1px solid transparent; }
 :root[data-theme] .nav-item .ico { width: 22px; height: 22px; color: var(--rail-ink); stroke-width: 1.6; }
@@ -658,6 +658,28 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 /* Sidebar: rules under the brand and above the footer; a quiet "offline" mark */
 :root[data-theme] .brand { border-bottom: 1px solid var(--rail-line); margin: 0 14px 14px; padding-inline: 8px; }
 :root[data-theme] .rail-foot { border-top: 1px solid var(--rail-line); margin: 0 14px; padding: 12px 0; }
-/* Dark: the mountains as dim silhouettes, as in the mockups */
-:root[data-theme="dark"] .app::after { height: 19vh; min-height: 130px; filter: brightness(.5) saturate(.85); }
 .home .grid-3 { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+
+/* ---------- Package cards: label, editable title, status line ---------- */
+.package-actions { margin-bottom: 14px; }
+.option { gap: 10px; padding: 12px; }
+.option .opt-head { min-height: 24px; }
+.opt-label { font-weight: 700; font-size: 15px; color: var(--ink); letter-spacing: .01em; }
+.opt-tick { width: 20px; height: 20px; color: var(--accent-ink); stroke-width: 2.4; visibility: hidden; }
+.option[aria-selected="true"] .opt-tick { visibility: visible; }
+.title-edit { position: relative; }
+:root[data-theme] .title-edit textarea { display: block; width: 100%; padding-right: 38px; font-size: 14px; line-height: 1.4; overflow: hidden; }
+.title-pencil { position: absolute; top: 11px; right: 11px; width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
+.title-edit:focus-within .title-pencil { color: var(--accent-ink); }
+.opt-meta { margin-top: -4px; }
+.opt-meta .count { text-align: left; }
+.opt-foot { gap: 8px; flex-wrap: nowrap; }
+.opt-foot [data-chip] { min-width: 0; flex: 0 1 auto; display: flex; }
+.opt-status { display: inline-flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--muted); }
+.opt-status.ok { color: var(--ok); }
+.opt-status.warn { color: var(--warn); }
+.opt-status.err { color: var(--err); }
+.opt-status .txt { overflow: hidden; text-overflow: ellipsis; }
+.opt-status .ico { width: 17px; height: 17px; padding: 3px; border-radius: 50%; background: currentColor; stroke: var(--paper); stroke-width: 3.2; }
+:root[data-theme] .btn.link-btn { flex: none; background: transparent; border-color: transparent; color: var(--accent-ink); font-weight: 650; padding: 4px 0; }
+:root[data-theme] .btn.link-btn:hover { text-decoration: underline; text-underline-offset: 3px; }

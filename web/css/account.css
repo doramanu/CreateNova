@@ -6,7 +6,7 @@
 .signin-card { padding: 30px 34px 26px; }
 .signin-card > :empty { margin-top: 0; } /* the empty error slot and sign-up extras take no space */
 .signin-brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
-.signin-brand svg.brand-mark { width: 30px; height: 30px; }
+.signin-brand svg.brand-mark { width: 37px; height: 30px; }
 .signin .signin-card h1 { font-size: 32px; text-align: center; margin: 6px 0 4px; }
 .signin-card .field > label { display: block; font-weight: 600; margin-bottom: 4px; }
 .signin-card .field > small { display: block; color: var(--muted); margin-top: 4px; font-size: 12px; }
@@ -41,7 +41,7 @@
 :root[data-theme] .signin-card { padding: 38px 44px 32px; border-radius: 22px; border-color: rgba(148, 163, 184, .32);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 40px 80px -30px rgba(0, 0, 0, .85); }
 :root[data-theme] .signin-brand { font-size: 30px; font-weight: 500; }
-:root[data-theme] .signin-brand svg.brand-mark { width: 38px; height: 38px; }
+:root[data-theme] .signin-brand svg.brand-mark { width: 52px; height: 42px; }
 :root[data-theme] .signin .signin-card h1 { font-size: 50px; margin: 14px 0 10px; }
 :root[data-theme] .signin-card .field > label { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
 :root[data-theme] .signin-card label.field > span { font-weight: 500; margin-bottom: 6px; }
