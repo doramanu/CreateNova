@@ -166,7 +166,7 @@ Designs 0–11 are dev and 12–19 are held out.
 
 | | Precision | Recall |
 |---|--:|--:|
-| First dev run, plain dHash | 90.9% | 83.3% |
+| First dev run: plain dHash, placeholder thresholds | 90.9% | 83.3% |
 | Dev, after the change and with dev-chosen thresholds | 100% | 97.2% |
 | **Held out** | **95.8%** | **95.8%** |
 
