@@ -7,7 +7,8 @@ myself no nor not now of off on once only or other our ours ourselves out over o
 than that the their theirs them themselves then there these they this those through to too under until up very was
 we were what when where which while who whom why will with would you your yours yourself yourselves get got go
 going gonna really like okay ok yeah um uh so well also actually basically thing things lot right one's i'm you're
-it's that's don't doesn't isn't can't won't i've you've we're they're there's here's let's`.split(/\s+/));
+it's that's don't doesn't isn't can't won't i've you've we're they're there's here's let's
+you'll we'll i'll they'll it'll you'd we'd i'd they'd`.split(/\s+/));
 
 const UNITS = {
   zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,

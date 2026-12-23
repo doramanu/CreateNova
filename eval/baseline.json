@@ -3,47 +3,47 @@
   "checker": {
     "dev": {
       "blocking": {
-        "precision": 0.92,
-        "recall": 0.6571
+        "precision": 1,
+        "recall": 1
       },
       "micro": {
-        "precision": 0.8333,
-        "recall": 0.8333
+        "precision": 0.974,
+        "recall": 0.8929
       },
       "price": {
         "precision": 1,
-        "recall": 0.8571
+        "recall": 1
       },
       "duration": {
         "precision": 1,
-        "recall": 0.7857
+        "recall": 0.9286
       },
       "quantity": {
-        "precision": 0.7857,
+        "precision": 1,
         "recall": 1
       },
       "experience": {
-        "precision": 0.8889,
+        "precision": 1,
         "recall": 1
       },
       "absolute": {
-        "precision": 0.9,
-        "recall": 0.9
+        "precision": 0.9524,
+        "recall": 1
       },
       "offTopic": {
-        "precision": 0.5,
+        "precision": 0.8333,
         "recall": 0.3846
       },
-      "fixes": 0.875
+      "fixes": 1
     },
     "heldout": {
       "blocking": {
-        "precision": 0.619,
-        "recall": 0.325
+        "precision": 0.6522,
+        "recall": 0.375
       },
       "micro": {
-        "precision": 0.7255,
-        "recall": 0.6066
+        "precision": 0.75,
+        "recall": 0.6393
       },
       "price": {
         "precision": 1,
@@ -54,7 +54,7 @@
         "recall": 0.6429
       },
       "quantity": {
-        "precision": 0.8571,
+        "precision": 0.9231,
         "recall": 0.9231
       },
       "experience": {
@@ -62,8 +62,8 @@
         "recall": 0.2
       },
       "absolute": {
-        "precision": 0.9,
-        "recall": 0.6923
+        "precision": 0.9167,
+        "recall": 0.8462
       },
       "offTopic": {
         "precision": 0,
