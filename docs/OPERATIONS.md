@@ -89,10 +89,14 @@ can't be read and each creator has to disconnect and connect again; nothing else
   Access removed from the Google account side is noticed at the next sync and handled the same way.
 - The daily sync re-checks that access is still granted and deletes numbers for videos that no longer exist.
 - Public statistics read with the API key (early view counts) are deleted after 30 days.
+- Research-board references read with the API key are refreshed once a day when their details are 25 days old
+  (50 videos to a 1-unit call). Details still older than 30 days (quota spent, server off, key removed) are
+  cleared, keeping the creator's note, tags and link; Refresh on the card fetches them again. A video YouTube no
+  longer has is cleared at once. Cached API responses are deleted after 30 days. The pass runs a minute after
+  start, then daily, and logs `youtube data retention` when it changes anything.
 - Figures CreateNova calculates (views a day, "your usual", verdicts) are labelled as not YouTube figures.
 - For a public deployment you also need a privacy policy that links Google's, explains how to remove access
-  in the Google account, and says how to reach you. The research board keeps reference videos' public view
-  counts until refreshed; apply the 30-day rule to them before offering CreateNova publicly.
+  in the Google account, and says how to reach you.
 
 ## Backups
 

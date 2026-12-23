@@ -339,7 +339,12 @@ const MIGRATIONS = [
      owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
      verifier TEXT NOT NULL,
      created_at TEXT NOT NULL
-   );`
+   );`,
+  // 15: YouTube's 30-day rule for the research board. A reference whose YouTube details could not be refreshed
+  // in time (or whose video is gone) keeps the creator's note and link, and `cleared` says why the rest went.
+  `ALTER TABLE reference_videos ADD COLUMN cleared TEXT;
+   CREATE INDEX reference_videos_fetched ON reference_videos (source, fetched_at);
+   CREATE INDEX api_cache_fetched ON api_cache (fetched_at);`
 ];
 
 // `upTo` stops at an older schema version; only the migration tests use it.

@@ -14,6 +14,7 @@ import { createYouTubeDataProvider, createFixtureYouTubeProvider } from './provi
 import { YouTubeService } from './youtube.js';
 import { EarlyTracker } from './early.js';
 import { AnalyticsConnection } from './analyticsConnection.js';
+import { Retention } from './retention.js';
 import { createGoogleClient } from './providers/google.js';
 import { parseKey } from './lib/secretBox.js';
 
@@ -61,10 +62,11 @@ export function createServer(config, overrides = {}) {
   const runner = new JobRunner({ store, textProvider: providers.text, imageProvider: providers.image, log, ...overrides.runner });
   const youtube = new YouTubeService({ provider: providers.youtube, store, dailyUnits: config.youtube.dailyUnits, log });
   const early = new EarlyTracker({ store, youtube, log });
+  const retention = new Retention({ store, youtube, log });
   const g = config.google || {};
   const redirectUri = g.redirectUri || `http://${['0.0.0.0', '::'].includes(config.host) ? 'localhost' : config.host}:${config.port}/api/google/callback`;
   const connection = new AnalyticsConnection({ store, log, key: parseKey(g.tokenKey),
     client: overrides.google || createGoogleClient({ clientId: g.clientId, clientSecret: g.clientSecret, redirectUri, urls: g.urls }) });
   const app = createApp({ store, runner, youtube, config, log, dataDir: config.dataDir, early, connection });
-  return { app, store, runner, youtube, early, connection, db, log };
+  return { app, store, runner, youtube, early, connection, retention, db, log };
 }

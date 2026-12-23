@@ -1,0 +1,171 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { Retention, RETENTION_DAYS, REFRESH_AFTER_DAYS } from '../server/retention.js';
+import { YouTubeService } from '../server/youtube.js';
+import { openDb, LOCAL_USER_ID } from '../server/db.js';
+import { Store } from '../server/store.js';
+import { buildMessages } from '../server/providers/openaiText.js';
+import { parseTranscript } from '../shared/transcript.js';
+import { ANGLES } from '../shared/angles.js';
+import { startTestServer, silentLog } from './helpers.js';
+
+const NOW = new Date('2031-03-01T12:00:00.000Z');
+const daysAgo = (d) => new Date(NOW - d * 86_400_000).toISOString();
+const id = (n) => `vid${String(n).padStart(8, '0')}`;
+
+/** A stand-in for the YouTube Data API: knows the ids in `alive`, counts videos.list calls, can refuse. */
+function fakeApi({ alive = () => true, fail = null } = {}) {
+  const calls = [];
+  return {
+    calls,
+    provider: {
+      name: 'youtube-api',
+      async videos(ids) {
+        calls.push(ids.length);
+        if (fail) throw Object.assign(new Error('quota'), { code: fail });
+        return ids.filter(alive).map((videoId) => ({ videoId, url: `https://www.youtube.com/watch?v=${videoId}`, title: `Fresh title ${videoId}`,
+          channelId: 'UCsomeone', channelTitle: 'Someone', publishedAt: '2030-05-01T00:00:00Z', durationSeconds: 600, viewCount: 5000, likeCount: 300, thumbnailUrl: 'https://i.ytimg.com/x.jpg' }));
+      }
+    }
+  };
+}
+
+function setup(dir, api, { dailyUnits = 100 } = {}) {
+  const db = openDb(path.join(dir, 'r.db'));
+  const store = new Store(db);
+  const youtube = new YouTubeService({ provider: api.provider, store, dailyUnits, log: silentLog, now: () => NOW });
+  const retention = new Retention({ store, youtube, log: silentLog, now: () => NOW });
+  const ref = (n, { source = 'youtube-api', fetched = 1 } = {}) => store.createReference({
+    ownerId: LOCAL_USER_ID, videoId: source === 'manual' ? null : id(n), url: `https://youtu.be/${id(n)}`, title: `Old title ${n}`, channelId: 'UCsomeone',
+    channelTitle: 'Someone', publishedAt: '2030-05-01T00:00:00Z', durationSeconds: 600, viewCount: 1200, likeCount: 80,
+    thumbnailUrl: 'https://i.ytimg.com/old.jpg', observation: `my note ${n}`, tags: ['keep'], source, fetchedAt: source === 'manual' ? null : daysAgo(fetched)
+  });
+  return { db, store, youtube, retention, ref };
+}
+
+async function inDir(fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cn-retention-'));
+  try { await fn(dir); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+test('references near 30 days are refreshed, and a video YouTube no longer has loses its details', () => inDir(async (dir) => {
+  const api = fakeApi({ alive: (v) => v !== id(2) });
+  const s = setup(dir, api);
+  try {
+    const due = s.ref(1, { fetched: REFRESH_AFTER_DAYS + 1 });
+    const gone = s.ref(2, { fetched: REFRESH_AFTER_DAYS + 1 });
+    const recent = s.ref(3, { fetched: 3 });
+    const result = await s.retention.run();
+    assert.deepEqual([result.refreshed, result.removed, result.cleared], [1, 1, 0]);
+    assert.deepEqual(api.calls, [2], 'one videos.list call for both');
+
+    const fresh = s.store.getReference(due.id);
+    assert.equal(fresh.viewCount, 5000);
+    assert.equal(fresh.title, `Fresh title ${id(1)}`);
+    assert.equal(fresh.fetchedAt, NOW.toISOString());
+    assert.equal(fresh.cleared, null);
+    assert.equal(fresh.observation, 'my note 1');
+
+    const cleared = s.store.getReference(gone.id);
+    assert.equal(cleared.cleared, 'removed');
+    assert.deepEqual([cleared.viewCount, cleared.likeCount, cleared.thumbnailUrl, cleared.channelTitle, cleared.publishedAt, cleared.durationSeconds],
+      [null, null, null, '', null, null]);
+    assert.equal(cleared.title, `YouTube video ${id(2)}`);
+    assert.deepEqual([cleared.observation, cleared.tags, cleared.videoId, cleared.url], ['my note 2', ['keep'], id(2), `https://youtu.be/${id(2)}`],
+      'the creator\'s note, tags and the link stay');
+
+    assert.equal(s.store.getReference(recent.id).viewCount, 1200, 'a recent fetch is left alone');
+  } finally { s.db.close(); }
+}));
+
+test('when a refresh cannot happen, YouTube details older than 30 days are cleared; demo and hand-entered ones stay', () => inDir(async (dir) => {
+  const api = fakeApi({ fail: 'quota_exceeded' });
+  const s = setup(dir, api);
+  try {
+    const old = s.ref(1, { fetched: RETENTION_DAYS + 2 });
+    const due = s.ref(2, { fetched: REFRESH_AFTER_DAYS + 1 });
+    const demo = s.ref(3, { source: 'fixture', fetched: 90 });
+    const manual = s.ref(4, { source: 'manual' });
+    const result = await s.retention.run();
+    assert.equal(result.error, 'quota_exceeded');
+    assert.equal(result.cleared, 1);
+
+    const expired = s.store.getReference(old.id);
+    assert.equal(expired.cleared, 'expired');
+    assert.equal(expired.viewCount, null);
+    assert.equal(expired.observation, 'my note 1');
+    assert.equal(s.store.getReference(due.id).viewCount, 1200, 'still inside 30 days: kept for the next try');
+    assert.equal(s.store.getReference(demo.id).viewCount, 1200, 'demo data is not YouTube data');
+    assert.equal(s.store.getReference(manual.id).title, 'Old title 4');
+
+    // YouTube's refusal used up the day's budget, so a second pass the same day calls nothing and clears nothing new.
+    const again = await s.retention.run();
+    assert.deepEqual([again.cleared, again.error, api.calls.length], [0, 'quota_budget', 1]);
+    assert.equal(s.store.referencesToRefresh(daysAgo(REFRESH_AFTER_DAYS)).length, 1, 'cleared ones wait for Refresh on the card');
+  } finally { s.db.close(); }
+}));
+
+test('refreshes go 50 videos to a 1-unit call and stop at the day\'s budget', () => inDir(async (dir) => {
+  const api = fakeApi();
+  const s = setup(dir, api, { dailyUnits: 2 });
+  try {
+    for (let n = 1; n <= 120; n++) s.ref(n, { fetched: REFRESH_AFTER_DAYS + 1 + n / 1000 });
+    const result = await s.retention.run();
+    assert.deepEqual(api.calls, [50, 50]);
+    assert.equal(result.refreshed, 100);
+    assert.equal(result.error, 'quota_budget');
+    assert.equal(s.youtube.status().quota.used, 2);
+    assert.equal(s.store.referencesToRefresh(daysAgo(REFRESH_AFTER_DAYS)).length, 20, 'the newest 20 wait for tomorrow');
+  } finally { s.db.close(); }
+}));
+
+test('cached API responses older than 30 days are deleted; the demo never refreshes', () => inDir(async (dir) => {
+  const api = fakeApi();
+  api.provider.name = 'fixture';
+  const s = setup(dir, api);
+  try {
+    s.store.cacheSet('youtube-api:video:old', { title: 'x' }, daysAgo(RETENTION_DAYS + 1));
+    s.store.cacheSet('youtube-api:video:new', { title: 'y' }, daysAgo(2));
+    s.ref(1, { source: 'fixture', fetched: 40 });
+    const result = await s.retention.run();
+    assert.equal(result.cacheDeleted, 1);
+    assert.equal(s.store.cacheGet('youtube-api:video:old'), null);
+    assert.ok(s.store.cacheGet('youtube-api:video:new'));
+    assert.equal(api.calls.length, 0);
+  } finally { s.db.close(); }
+}));
+
+test('Refresh on a cleared reference fills it in again, or clears it when the video is gone', async () => {
+  let alive = true;
+  const srv = await startTestServer({ providers: { youtube: fakeApi({ alive: () => alive }).provider } });
+  try {
+    const ref = await srv.call('POST', '/api/references', { url: `https://youtu.be/${id(7)}`, observation: 'cold open' });
+    assert.equal(ref.status, 201, JSON.stringify(ref.body));
+    srv.db.prepare('UPDATE reference_videos SET fetched_at = ?').run(new Date(Date.now() - (RETENTION_DAYS + 1) * 86_400_000).toISOString());
+    srv.store.clearStaleReferences(new Date(Date.now() - RETENTION_DAYS * 86_400_000).toISOString());
+    const board = await srv.call('GET', '/api/references');
+    const listed = board.body.references.find((r) => r.id === ref.body.id);
+    assert.equal(listed.cleared, 'expired');
+    assert.deepEqual(listed.patterns, []);
+    assert.equal(board.body.summary.count, 0, 'a placeholder title is not counted as a title');
+    const [, user] = buildMessages({ project: { title: 't' }, segments: parseTranscript('Hello there.'), angle: ANGLES[0], avoidTitles: [],
+      references: [{ title: '', note: 'cold open' }] });
+    assert.match(user.content, /^- creator's note "cold open"$/m, 'only the note reaches generation');
+
+    const back = await srv.call('POST', `/api/references/${ref.body.id}/refresh`);
+    assert.equal(back.status, 200);
+    assert.equal(back.body.cleared, null);
+    assert.equal(back.body.viewCount, 5000);
+    assert.equal(back.body.title, `Fresh title ${id(7)}`);
+
+    alive = false;
+    const gone = await srv.call('POST', `/api/references/${ref.body.id}/refresh`);
+    assert.equal(gone.status, 200);
+    assert.equal(gone.body.cleared, 'removed');
+    assert.equal(gone.body.viewCount, null);
+    assert.equal(gone.body.observation, 'cold open');
+  } finally { await srv.close(); }
+});

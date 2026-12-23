@@ -16,10 +16,10 @@ One Node process serves the API and the static workspace. Two runtime dependenci
 | `jobs` | generation runs | Per-slot status, attempts and errors as JSON |
 | `exports` | the manifest of each export | Files live in `data/exports/<project>/<export>/` |
 | `assets` | uploaded images per project | Files live in `data/assets/<uuid>.<ext>`, served with an immutable cache policy |
-| `reference_videos` | saved reference videos | Public metadata plus `source` (`youtube-api`, `fixture` or `manual`) and `fetched_at`, kept apart from the creator's `observation` and `tags` |
+| `reference_videos` | saved reference videos | Public metadata plus `source` (`youtube-api`, `fixture` or `manual`) and `fetched_at`, kept apart from the creator's `observation` and `tags`. `cleared` marks details removed under the 30-day rule |
 | `project_references` | which references a brief draws on | With a per-brief note. Cascades on either side |
 | `api_usage` | YouTube units spent per Pacific day | The budget check reads it before every call |
-| `api_cache` | cached YouTube responses | Keyed by provider and request |
+| `api_cache` | cached YouTube responses | Keyed by provider and request. Rows older than 30 days are deleted |
 | `experiments` | a Studio test of one export | Outcome, winner, dates and notes. One per export |
 | `experiment_arms` | each option in a test | Copied from the export manifest (version, file, SHA-256), plus watch share, impressions and clicks |
 | `lessons` | the lessons log | Text, date, what it favours, and the test it came from (kept if the test is deleted) |
@@ -71,6 +71,7 @@ Text and image providers share one small interface (`generate()` and `background
 - **Quota.** Each call's cost is known up front (`videos.list` costs 1 unit; a channel's uploads cost 3: channel, playlist, videos; a video's top comments cost 1; a search phrase costs 102: `search.list` at 100, then its videos and channels). The service adds the cost to today's `api_usage` row before calling and refuses with 429 once `YOUTUBE_DAILY_UNITS` would be exceeded. "Today" is the Pacific-time day, because that is when YouTube resets quota. If YouTube itself reports `quotaExceeded`, the day is marked as spent. Fixture mode skips the budget.
 - **Cache.** Responses are cached in SQLite (6 h for a video or its comments, 1 h for a channel listing, 24 h for a search phrase, keyed without case or extra spaces). A refresh bypasses the cache and is charged.
 - **Provenance.** Every reference stores `source` and `fetched_at`, and the UI shows both. View counts are always shown "as of" their fetch time. Hand-entered references are `manual` and can't be refreshed.
+- **30-day rule.** YouTube's developer policies let API data be kept 30 days without a refresh. `server/retention.js` runs daily: it refreshes `youtube-api` references fetched over 25 days ago through `YouTubeService.videos` (50 ids to a 1-unit `videos.list` call, never cached), then clears whatever is still past 30 days. Clearing keeps the video id, link, note and tags and sets `cleared` to `expired` or `removed` (gone from YouTube), which the card explains. Cache rows older than 30 days are deleted. Demo and manual references are not YouTube data and are left alone.
 - **Errors** map to HTTP codes the UI can explain: quota (429), a bad key (502), YouTube down (503, retryable).
 
 ## Niche radar

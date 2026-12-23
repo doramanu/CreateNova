@@ -92,3 +92,7 @@ textarea.borrow-note:hover { border-color: var(--line-strong); }
   .ref-card { grid-template-columns: minmax(0, 1fr); }
   .res-filters, .add-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* A reference whose YouTube details were removed under the 30-day rule. */
+.ref-cleared { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 7px 10px; border-radius: 8px; background: var(--warn-soft); color: var(--ink); line-height: 1.45; }
+.ref-cleared .ico { flex: none; width: 15px; height: 15px; margin-top: 2px; color: var(--warn); }

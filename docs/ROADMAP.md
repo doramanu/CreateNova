@@ -393,8 +393,14 @@ Built as two parts. Checking Google's documentation and developer policies while
 - **Tested** against a stubbed Google (`test/google.test.js`). The browser test runs the consent round trip
   against a stand-in Google server.
 
-**Before a public deployment.** The research board keeps reference videos' public view counts until they are
-refreshed. Apply the same 30-day rule to them, and publish a privacy policy as the policies require.
+**The research board follows the same rule.** References read with the API key are refreshed daily once their
+details are 25 days old, in batches of 50 videos a unit. Anything still past 30 days is cleared down to the
+creator's note, tags and link, and a video YouTube no longer has is cleared at once (migration 15:
+`reference_videos.cleared`). Cached API responses go after 30 days too. Tested in `test/retention.test.js`.
+
+**Before a public deployment.** Publish a privacy policy as the policies require. Ideas and generated versions
+keep their own copies of a few YouTube-derived values (an idea's source title and scores, a version's reference
+titles); those need the same treatment before CreateNova is offered publicly.
 
 ### Not planned
 
