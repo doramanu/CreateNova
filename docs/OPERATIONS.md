@@ -51,3 +51,35 @@ Task Scheduler, and keep at least one copy on another disk or machine.
 `test/backup.test.js` does exactly this. It backs up a running server, restores into a fresh
 directory, starts a server on it, and checks that the projects, versions, exports and files
 match.
+
+## Performance
+
+```bash
+npm run bench                               # 20 signed-in creators for 15 s
+npm run bench -- --users 50 --seconds 30 --json bench.json
+```
+
+The benchmark starts a real server process with accounts on and offline fixtures, signs up N
+creators, and gives each one a project with generated options. Each creator then loops through
+the app's everyday requests, keeping one request in flight at a time: list projects, open a
+project, save an edit (a new immutable version), and open the research board and insights.
+
+Measured on a laptop (Ryzen 5 5600U, Node 26, Windows 11), December 2026:
+
+| Creators at once | Requests/s | p50 | p95 | p99 | Errors |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1,098 | 0.9 ms | 1.7 ms | 2.9 ms | 0 |
+| 20 | 1,578 | 12 ms | 17 ms | 19 ms | 0 |
+
+How to read the table:
+- **1 creator** shows the time one request costs.
+- **20 creators** saturates the single Node process: 20 requests in flight ÷ 1,578 per second
+  ≈ 12.7 ms each. Every request is still served, and the tail stays close to the median.
+
+A creator clicks a few times a minute, not hundreds of times a second, so one process has room
+for a large pilot. Two things cost more on purpose:
+- **Sign-in** (scrypt) takes about 100–150 ms.
+- **Generation** is limited by the text provider, not the server. It took 34 ms with the offline
+  fixture; with OpenAI, expect seconds.
+
+These are figures for this machine. Use them to spot a regression, not as a capacity promise.
