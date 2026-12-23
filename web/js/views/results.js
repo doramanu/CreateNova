@@ -3,6 +3,8 @@ import { api } from '../api.js';
 import { h, mount, toast, choose } from '../dom.js';
 import { OUTCOMES, describeResult, analyze } from '/shared/experiments.js';
 import { pct, MIN_IMPRESSIONS } from '/shared/stats.js';
+import { draftLesson } from '/shared/insights.js';
+import { lessonDialog } from './insights.js';
 
 const day = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -10,7 +12,14 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 export async function render(ctx) {
   const projectId = ctx.bundle.project.id;
   const listEl = h('div', { class: 'stack' });
+  let lessons = await api.lessons().catch(() => []);
   const pendingEl = h('div');
+  const headEl = h('div', null, ctx.projectHeader('results'));
+  // A result changes the project's stage, so the header is refreshed from the server after each change.
+  const refreshHead = async () => {
+    try { ctx.bundle = await api.project(projectId); mount(headEl, ctx.projectHeader('results')); } catch { /* the next visit shows it */ }
+    ctx.refreshProjects();
+  };
 
   const exportOf = (id) => ctx.bundle.exports.find((m) => m.exportId === id);
   const fileUrl = (exportId, name) => `/api/exports/${exportId}/files/${encodeURIComponent(name)}`;
@@ -47,7 +56,7 @@ export async function render(ctx) {
       const exp = await api.createExperiment(projectId, { exportId: m.exportId, options: [...picked].sort(), startedOn: started.value || null });
       ctx.bundle.experiments.unshift(exp);
       renderAll();
-      ctx.refreshProjects();
+      refreshHead();
     } catch (err) { toast(err.message, { error: true }); }
   }
 
@@ -73,7 +82,7 @@ export async function render(ctx) {
             h('span', { class: 'spacer' }), won ? h('span', { class: 'chip ok' }, OUTCOMES[exp.outcome].label) : null),
           h('div', { class: 'arm-title' }, a.title),
           h('div', { class: 'arm-fields' },
-            h('label', null, h('span', null, 'Watch time share'), inputs.watchShare),
+            h('label', null, h('span', null, 'Watch share %'), inputs.watchShare),
             h('label', null, h('span', null, 'Impressions'), inputs.impressions),
             h('label', null, h('span', null, 'Clicks'), inputs.clicks)),
           ctr ? h('div', { class: 'small muted' }, `CTR ${pct(ctr.ctr)} (95% range ${pct(ctr.low)}–${pct(ctr.high)}) · ${pct(ctr.pBest, 0)} chance it's best`) : null));
@@ -103,13 +112,27 @@ export async function render(ctx) {
         const saved = await api.updateExperiment(exp.id, body);
         ctx.bundle.experiments = ctx.bundle.experiments.map((e) => (e.id === saved.id ? saved : e));
         renderAll();
-        ctx.refreshProjects();
+        refreshHead();
         toast('Result saved.');
       } catch (err) {
         status.textContent = err.details?.length > 1 ? err.details.join(' · ') : err.message;
         status.className = 'status err';
       }
     }
+
+    async function saveLesson() {
+      const draft = draftLesson(exp);
+      const fields = await lessonDialog({ title: 'Save a lesson from this test', ...draft, observedOn: exp.endedOn || undefined,
+        intro: 'A starting draft from the result. Rewrite it in your own words: what would you do differently next time?' });
+      if (!fields) return;
+      try {
+        lessons = [await api.addLesson({ ...fields, experimentId: exp.id }), ...lessons];
+        renderAll();
+        toast('Lesson saved to your log.');
+      } catch (err) { toast(err.message, { error: true }); }
+    }
+
+    const fromThis = lessons.filter((l) => l.experimentId === exp.id);
 
     async function remove() {
       const ok = await choose({ title: 'Delete this test?', body: h('p', null, 'The recorded result is deleted. The export itself stays.'),
@@ -119,7 +142,7 @@ export async function render(ctx) {
         await api.deleteExperiment(exp.id);
         ctx.bundle.experiments = ctx.bundle.experiments.filter((e) => e.id !== exp.id);
         renderAll();
-        ctx.refreshProjects();
+        refreshHead();
       } catch (err) { toast(err.message, { error: true }); }
     }
 
@@ -138,7 +161,10 @@ export async function render(ctx) {
         h('label', null, h('span', null, 'Option'), form.winner)),
       help,
       form.notes,
+      fromThis.length ? h('div', { class: 'stack-sm' }, h('h3', null, 'Lessons from this test'),
+        h('ul', { class: 'lineage' }, fromThis.map((l) => h('li', null, h('a', { href: `#/insights?lesson=${l.id}` }, l.text), h('span', { class: 'faint small' }, ` · ${l.observedOn}`))))) : null,
       h('div', { class: 'row' }, status, h('span', { class: 'spacer' }),
+        exp.outcome ? h('button', { class: 'btn', type: 'button', onclick: saveLesson }, 'Save as a lesson') : null,
         h('button', { class: 'btn primary', type: 'button', onclick: save }, 'Save result')));
   }
 
@@ -157,7 +183,7 @@ export async function render(ctx) {
   }
 
   mount(ctx.main, h('div', { class: 'main-inner' },
-    ctx.projectHeader('results'),
+    headEl,
     ctx.bundle.exports.length
       ? [h('p', { class: 'muted', style: { marginBottom: '14px' } }, 'Copy the result of Studio\'s title and thumbnail test here. Inconclusive tests count: they tell you the framing mattered less than you thought.'),
         pendingEl, listEl]

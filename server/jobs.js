@@ -77,8 +77,10 @@ export class JobRunner {
         // Reference videos linked to the brief shape structure; the transcript stays the only source of facts.
         const linked = this.store.projectReferences(projectId);
         const references = linked.map((r) => ({ id: r.id, title: r.title, channelTitle: r.channelTitle, note: r.note || r.observation, patterns: r.patterns }));
+        // Lessons from the creator's own past tests steer framing; they are cited, never treated as facts.
+        const lessons = this.store.projectLessons(projectId).map(({ id, text, observedOn, favours }) => ({ id, text, observedOn, favours }));
 
-        const raw = await this.textProvider.generate({ project, segments, angle, slot, variation, avoidTitles: siblings.map((v) => v.title), references });
+        const raw = await this.textProvider.generate({ project, segments, angle, slot, variation, avoidTitles: siblings.map((v) => v.title), references, lessons });
         const copy = validateGeneration(raw, segments.map((s) => s.id));
 
         const palette = brandPalette(project.brand, angle.key);
@@ -103,6 +105,7 @@ export class JobRunner {
           provider: this.textProvider.name,
           note,
           references: linked.map((r) => ({ id: r.id, title: r.title, url: r.url, source: r.source })),
+          lessons: lessons.map(({ id, text, observedOn }) => ({ id, text, observedOn })),
           layers: applyBrand(defaultLayerDoc({ thumbnailText: copy.thumbnailText, background }), project.brand, angle.key)
         }, { source: 'generated' });
         return { status: 'succeeded', attempts, ms: Date.now() - started };

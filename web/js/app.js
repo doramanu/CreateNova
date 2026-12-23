@@ -9,6 +9,7 @@ import * as tools from './views/tools.js';
 import * as research from './views/research.js';
 import * as calendar from './views/calendar.js';
 import * as results from './views/results.js';
+import * as insights from './views/insights.js';
 
 const els = {
   app: document.getElementById('app'),
@@ -18,7 +19,8 @@ const els = {
   badge: document.getElementById('mode-badge'),
   toolsLink: document.getElementById('tools-link'),
   researchLink: document.getElementById('research-link'),
-  calendarLink: document.getElementById('calendar-link')
+  calendarLink: document.getElementById('calendar-link'),
+  insightsLink: document.getElementById('insights-link')
 };
 
 const STAGE_LABEL = { brief: 'Brief', 'ready to generate': 'Ready to generate', packaging: 'Packaging', exported: 'Exported', tested: 'Tested' };
@@ -88,6 +90,7 @@ function renderRail() {
   els.toolsLink.setAttribute('aria-current', page === '#/tools' ? 'page' : 'false');
   els.researchLink.setAttribute('aria-current', page === '#/research' ? 'page' : 'false');
   els.calendarLink.setAttribute('aria-current', page === '#/calendar' ? 'page' : 'false');
+  els.insightsLink.setAttribute('aria-current', page === '#/insights' ? 'page' : 'false');
 }
 
 let cleanup = null;
@@ -117,6 +120,9 @@ async function route() {
     } else if (hash.split('?')[0] === '#/research') {
       ctx.bundle = null;
       cleanup = await research.render(ctx);
+    } else if (hash.split('?')[0] === '#/insights') {
+      ctx.bundle = null;
+      cleanup = await insights.render(ctx);
     } else if (hash === '#/calendar') {
       ctx.bundle = null;
       cleanup = await calendar.render(ctx);

@@ -2,8 +2,10 @@ import { api } from '../api.js';
 import { h, mount, toast, debounce, choose } from '../dom.js';
 import { parseTranscript, formatTimestamp, transcriptDuration, MAX_TRANSCRIPT_CHARS } from '/shared/transcript.js';
 import { SOURCE_LABEL } from './research.js';
+import { favoursLabel } from '/shared/insights.js';
 
 const MAX_LINKED = 8;
+const MAX_LESSONS = 5;
 
 const MAX_FILE_BYTES = 1024 * 1024;
 
@@ -156,6 +158,48 @@ export async function render(ctx) {
     renderRefs();
   }
 
+  // ---------- lessons ----------
+  const lessonsEl = h('section', { class: 'card card-pad stack-sm', style: { marginTop: '12px' }, 'aria-label': 'Lessons' });
+
+  function renderLessons() {
+    const list = ctx.bundle.lessons || [];
+    mount(lessonsEl,
+      h('div', { class: 'row' }, h('h2', null, 'Lessons'), h('span', { class: 'faint small' }, `${list.length} of ${MAX_LESSONS}`), h('span', { class: 'spacer' }),
+        h('button', { class: 'btn small', type: 'button', disabled: list.length >= MAX_LESSONS, onclick: addLessons }, 'Add from lessons log')),
+      h('p', { class: 'faint small' }, 'Optional. What your past tests taught you. Generation leans on these for framing, and the options they shape cite them.'),
+      list.length
+        ? h('ul', { class: 'ref-links' }, list.map((l) => h('li', { class: 'lesson-link' },
+          h('div', { class: 'grow' }, h('a', { href: `#/insights?lesson=${l.id}` }, l.text),
+            h('div', { class: 'faint small' }, [l.observedOn, favoursLabel(l.favours) && `favours ${favoursLabel(l.favours)}`].filter(Boolean).join(' · '))),
+          h('button', { class: 'btn small ghost', type: 'button', 'aria-label': `Unlink lesson: ${l.text}`, onclick: async () => {
+            try {
+              await api.unlinkLesson(project.id, l.id);
+              ctx.bundle.lessons = ctx.bundle.lessons.filter((x) => x.id !== l.id);
+              renderLessons();
+            } catch (err) { toast(err.message, { error: true }); }
+          } }, 'Unlink'))))
+        : h('p', { class: 'muted small' }, 'None linked.'));
+  }
+
+  async function addLessons() {
+    let all;
+    try { all = await api.lessons(); } catch (err) { toast(err.message, { error: true }); return; }
+    const linked = new Set((ctx.bundle.lessons || []).map((l) => l.id));
+    const options = all.filter((l) => !linked.has(l.id));
+    if (!options.length) { toast(all.length ? 'Every lesson is already linked.' : 'Your lessons log is empty. Add lessons under Insights, or from a finished test.'); return; }
+    const picked = new Set();
+    const ok = await choose({ title: 'Add lessons',
+      body: h('div', { class: 'stack-sm pick-list' }, options.map((l) => h('label', { class: 'row' },
+        h('input', { type: 'checkbox', onchange: (e) => { if (e.target.checked) picked.add(l.id); else picked.delete(l.id); } }),
+        h('span', null, l.text, h('span', { class: 'faint small' }, ` · ${l.observedOn}`))))),
+      actions: [{ key: 'cancel', label: 'Cancel' }, { key: 'add', label: 'Link selected', primary: true }] });
+    if (!ok || !picked.size) return;
+    try {
+      for (const id of picked) ctx.bundle.lessons = await api.linkLesson(project.id, id);
+    } catch (err) { toast(err.message, { error: true }); }
+    renderLessons();
+  }
+
   mount(ctx.main, h('div', { class: 'main-inner' },
     ctx.projectHeader('brief'),
     h('div', { class: 'grid-2' },
@@ -167,6 +211,7 @@ export async function render(ctx) {
         field('audience', 'Who is it for?', 'The one viewer you most want to click.', h('textarea', { class: 'input', rows: 2, maxlength: 400 }, project.audience)),
         field('goal', 'What does the video deliver?', 'The promise the packaging has to keep.', h('textarea', { class: 'input', rows: 2, maxlength: 600 }, project.goal)))),
     refsEl,
+    lessonsEl,
     h('div', { class: 'stack', style: { marginTop: '18px' } },
       h('div', { class: 'row' },
         h('label', { class: 'field', for: 'f-transcript', style: { fontWeight: 600 } }, 'Transcript'),
@@ -187,6 +232,7 @@ export async function render(ctx) {
         h('button', { class: 'btn primary', type: 'button', onclick: async () => { await save.flush(); ctx.go(`#/p/${project.id}/package`); } }, 'Continue to package →')))));
 
   renderRefs();
+  renderLessons();
   updateTranscriptInfo();
   return () => save.flush();
 }

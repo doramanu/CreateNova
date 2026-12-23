@@ -416,6 +416,82 @@ export class Store {
     return this.db.prepare('DELETE FROM experiments WHERE id = ?').run(id).changes > 0;
   }
 
+  // ---- lessons ----
+  #lesson(r) {
+    if (!r) return null;
+    return { id: r.id, text: r.text, observedOn: r.observed_on, experimentId: r.experiment_id, favours: parse(r.favours),
+      source: r.experiment_id ? { experimentId: r.experiment_id, projectId: r.source_project_id, projectTitle: r.source_project_title } : null,
+      createdAt: r.created_at, updatedAt: r.updated_at };
+  }
+
+  static #LESSON_SELECT = `SELECT l.*, e.project_id AS source_project_id, p.title AS source_project_title FROM lessons l
+    LEFT JOIN experiments e ON e.id = l.experiment_id LEFT JOIN projects p ON p.id = e.project_id`;
+
+  createLesson({ text, observedOn, experimentId = null, favours = null }) {
+    const id = randomUUID();
+    const t = now();
+    this.db.prepare('INSERT INTO lessons (id, text, observed_on, experiment_id, favours, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(id, text, observedOn, experimentId, favours ? JSON.stringify(favours) : null, t, t);
+    return this.getLesson(id);
+  }
+
+  getLesson(id) {
+    return this.#lesson(this.db.prepare(`${Store.#LESSON_SELECT} WHERE l.id = ?`).get(id));
+  }
+
+  countLessons() {
+    return this.db.prepare('SELECT COUNT(*) AS n FROM lessons').get().n;
+  }
+
+  listLessons() {
+    return this.db.prepare(`SELECT x.*, (SELECT COUNT(*) FROM project_lessons pl WHERE pl.lesson_id = x.id) AS project_count
+      FROM (${Store.#LESSON_SELECT}) x ORDER BY x.observed_on DESC, x.created_at DESC`).all()
+      .map((r) => ({ ...this.#lesson(r), projectCount: r.project_count }));
+  }
+
+  updateLesson(id, fields) {
+    const columns = { text: 'text', observedOn: 'observed_on', favours: 'favours' };
+    const keys = Object.keys(columns).filter((k) => fields[k] !== undefined);
+    if (keys.length) {
+      this.db.prepare(`UPDATE lessons SET ${keys.map((k) => `${columns[k]} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
+        .run(...keys.map((k) => (k === 'favours' ? (fields[k] ? JSON.stringify(fields[k]) : null) : fields[k])), now(), id);
+    }
+    return this.getLesson(id);
+  }
+
+  deleteLesson(id) {
+    return this.db.prepare('DELETE FROM lessons WHERE id = ?').run(id).changes > 0;
+  }
+
+  linkLesson(projectId, lessonId) {
+    this.db.prepare('INSERT OR IGNORE INTO project_lessons (project_id, lesson_id, created_at) VALUES (?, ?, ?)').run(projectId, lessonId, now());
+    this.touchProject(projectId);
+  }
+
+  unlinkLesson(projectId, lessonId) {
+    const removed = this.db.prepare('DELETE FROM project_lessons WHERE project_id = ? AND lesson_id = ?').run(projectId, lessonId).changes > 0;
+    if (removed) this.touchProject(projectId);
+    return removed;
+  }
+
+  projectLessons(projectId) {
+    return this.db.prepare(`SELECT x.*, pl.created_at AS linked_at FROM project_lessons pl JOIN (${Store.#LESSON_SELECT}) x ON x.id = pl.lesson_id
+      WHERE pl.project_id = ? ORDER BY pl.created_at, x.created_at`).all(projectId).map((r) => ({ ...this.#lesson(r), linkedAt: r.linked_at }));
+  }
+
+  /** Lineage of a lesson: briefs it is linked to and generated versions that cited it (from their snapshots). */
+  lessonUsage(id) {
+    const projects = this.db.prepare(`SELECT p.id, p.title FROM project_lessons pl JOIN projects p ON p.id = pl.project_id
+      WHERE pl.lesson_id = ? ORDER BY pl.created_at`).all(id).map((r) => ({ id: r.id, title: r.title }));
+    const versions = this.db.prepare(`SELECT DISTINCT v.project_id, p.title AS project_title, v.slot, vv.version,
+        json_extract(vv.data, '$.title') AS title, json_extract(vv.data, '$.angleLabel') AS angle
+      FROM variant_versions vv JOIN variants v ON v.id = vv.variant_id JOIN projects p ON p.id = v.project_id,
+        json_each(vv.data, '$.lessons') l
+      WHERE vv.source = 'generated' AND json_extract(l.value, '$.id') = ? ORDER BY vv.created_at`).all(id)
+      .map((r) => ({ projectId: r.project_id, projectTitle: r.project_title, option: r.slot + 1, version: r.version, title: r.title, angle: r.angle }));
+    return { projects, versions };
+  }
+
   // ---- external API bookkeeping ----
   apiUsage(day, api) {
     return this.db.prepare('SELECT units, calls FROM api_usage WHERE day = ? AND api = ?').get(day, api) || { units: 0, calls: 0 };
@@ -470,6 +546,7 @@ export class Store {
       exports: exportsList,
       assets: this.listAssets(id),
       references: this.projectReferences(id),
+      lessons: this.projectLessons(id),
       experiments
     };
   }

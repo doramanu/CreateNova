@@ -61,6 +61,16 @@ export const api = {
   updateExperiment: (id, body) => request('PATCH', `/experiments/${id}`, body),
   deleteExperiment: (id) => request('DELETE', `/experiments/${id}`),
 
+  // lessons and insights
+  lessons: () => request('GET', '/lessons'),
+  lesson: (id) => request('GET', `/lessons/${id}`),
+  addLesson: (body) => request('POST', '/lessons', body),
+  updateLesson: (id, body) => request('PATCH', `/lessons/${id}`, body),
+  deleteLesson: (id) => request('DELETE', `/lessons/${id}`),
+  linkLesson: (projectId, lessonId) => request('PUT', `/projects/${projectId}/lessons/${lessonId}`),
+  unlinkLesson: (projectId, lessonId) => request('DELETE', `/projects/${projectId}/lessons/${lessonId}`),
+  insights: () => request('GET', '/insights'),
+
   /** Uploads raw bytes; the server identifies the image from its content. */
   async uploadAsset(projectId, file) {
     let res;

@@ -138,7 +138,24 @@ const MIGRATIONS = [
      impressions INTEGER,
      clicks INTEGER,
      PRIMARY KEY (experiment_id, option)
-   );`
+   );`,
+  // 5: lessons log. Dated observations in the creator's words, optionally from a test, linked to briefs.
+  `CREATE TABLE lessons (
+     id TEXT PRIMARY KEY,
+     text TEXT NOT NULL,
+     observed_on TEXT NOT NULL,
+     experiment_id TEXT REFERENCES experiments(id) ON DELETE SET NULL,
+     favours TEXT,
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+   CREATE TABLE project_lessons (
+     project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+     lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+     created_at TEXT NOT NULL,
+     PRIMARY KEY (project_id, lesson_id)
+   );
+   CREATE INDEX project_lessons_lesson ON project_lessons(lesson_id);`
 ];
 
 export function openDb(file) {
