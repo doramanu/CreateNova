@@ -141,7 +141,8 @@ async function main() {
 
   const report = { fingerprint, checker, groundedness };
 
-  console.log(`\nCreateNova eval · ${sets.length} transcripts · ${results.length} labelled cases · sets ${fingerprint}\n`);
+  const disputed = sets.reduce((n, s) => n + (s.disputed || 0), 0);
+  console.log(`\nCreateNova eval · ${sets.length} transcripts · ${results.length} labelled cases${disputed ? ` (${disputed} disputed, not scored)` : ''} · sets ${fingerprint}\n`);
   for (const [split, s] of Object.entries(checker)) {
     console.log(`Promise checker · ${split}`);
     console.log(checkerTable('rule', s), '\n');

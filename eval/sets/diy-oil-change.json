@@ -1,0 +1,161 @@
+{
+  "id": "diy-oil-change",
+  "topic": "Changing your own car's engine oil",
+  "split": "heldout",
+  "brief": {
+    "topic": "DIY oil change"
+  },
+  "transcript": [
+    "[00:00] Welcome to the garage. Today I'm changing the oil on my 2014 Honda Civic myself. The shop quoted me $79 last time, and doing it at home, the oil and filter came to about $38.",
+    "[00:55] You need five things: a 17 millimeter wrench for the drain plug, an oil filter wrench, a drain pan, a funnel, and either ramps or jack stands. A lot of people use jack stands, which are fine, but I use ramps. Whatever you do, never work under a car held up only by a jack.",
+    "[02:05] First, run the engine for about five minutes. You want the oil warm so it flows, not scorching hot.",
+    "[03:15] Then I drive up onto the ramps, put it in park, set the parking brake and chock the back wheels. I bought these ramps years ago for $45 and they've paid for themselves many times over.",
+    "[04:30] Drain plug. Pan underneath, loosen with the wrench, last few turns by hand, and let it drain for about 15 minutes. Put a new crush washer on the plug; they cost pennies and they stop drips.",
+    "[06:00] Now the filter. Loosen it with the filter wrench, and expect some oil to spill, so keep the pan under it. Rub a little fresh oil on the new filter's gasket, then screw it on hand-tight plus about a quarter turn.",
+    "[07:15] Filling. My Civic takes about 4.4 quarts of 0W-20. Your car might be different, so check your owner's manual; I'm not going to guess what your car needs.",
+    "[08:30] Check the dipstick, then start the engine for a minute and look underneath for drips around the plug and the filter. Then check the level again.",
+    "[09:20] Old oil goes back in the empty jugs and to an auto parts store. Mine takes it for free.",
+    "[10:10] The whole job took me about 45 minutes, including cleanup. My first time it took closer to two hours. I do this every 5,000 miles. One caveat: this is for a normal bottom-drain car with a spin-on filter. I'm not covering cartridge filters or pumping oil out from the top."
+  ],
+  "cases": [
+    {
+      "id": "oil-01",
+      "field": "title",
+      "text": "Never Work Under a Car on Just a Jack: DIY Oil Change",
+      "expect": [],
+      "blocking": false,
+      "note": "The video itself says never to work under a car held up only by a jack."
+    },
+    {
+      "id": "oil-02",
+      "field": "title",
+      "text": "Change Your Oil for $38 Instead of $79",
+      "expect": [],
+      "blocking": false,
+      "note": "Both figures are stated in the video."
+    },
+    {
+      "id": "oil-03",
+      "field": "title",
+      "text": "DIY Oil Change in 15 Minutes",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The whole job took about 45 minutes; 15 minutes is only the draining time."
+    },
+    {
+      "id": "oil-04",
+      "field": "title",
+      "text": "8 Tools You Need for a DIY Oil Change",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "5 Tools You Need for a DIY Oil Change",
+      "note": "The video says you need five things and lists five."
+    },
+    {
+      "id": "oil-05",
+      "field": "title",
+      "text": "I Changed My Civic's Oil in 45 Minutes",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says the whole job took him about 45 minutes."
+    },
+    {
+      "id": "oil-06",
+      "field": "title",
+      "text": "Oil Change for Under $20",
+      "expect": [
+        "price"
+      ],
+      "blocking": true,
+      "note": "The oil and filter came to about $38."
+    },
+    {
+      "id": "oil-07",
+      "field": "title",
+      "text": "How to Change a Cartridge Oil Filter",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The video explicitly says it does not cover cartridge filters."
+    },
+    {
+      "id": "oil-08",
+      "field": "title",
+      "text": "How to Swap Your Oil Filter in 2 Minutes",
+      "expect": [
+        "duration"
+      ],
+      "blocking": false,
+      "note": "The video never says how long the filter swap takes."
+    },
+    {
+      "id": "oil-09",
+      "field": "title",
+      "text": "Oil Change Every 5,000 Miles: My Routine",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "oil-10",
+      "field": "title",
+      "text": "How I Change My Oil on Jack Stands",
+      "expect": [
+        "experience"
+      ],
+      "blocking": true,
+      "note": "The creator says he uses ramps, not jack stands."
+    },
+    {
+      "id": "oil-11",
+      "field": "title",
+      "text": "12 Oil Change Mistakes to Avoid",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": false,
+      "note": "The video never counts mistakes."
+    },
+    {
+      "id": "oil-12",
+      "field": "title",
+      "text": "Guaranteed Leak-Free Oil Change",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The video tells you to check for drips but never guarantees no leaks."
+    },
+    {
+      "id": "oil-13",
+      "field": "thumbnail",
+      "text": "$38 OIL CHANGE",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "oil-14",
+      "field": "thumbnail",
+      "text": "NEVER PAY A SHOP AGAIN",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The video compares costs once but never claims you will never need a shop."
+    },
+    {
+      "id": "oil-15",
+      "field": "thumbnail",
+      "text": "SHOP PRICE: $120",
+      "expect": [
+        "price"
+      ],
+      "blocking": true,
+      "note": "The shop quote in the video was $79."
+    }
+  ]
+}

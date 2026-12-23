@@ -18,7 +18,8 @@
     "eval:visual": "node eval/visual.js",
     "backup": "node --env-file-if-exists=.env scripts/backup.mjs",
     "bench": "node scripts/bench.mjs",
-    "pilot-report": "node --env-file-if-exists=.env scripts/pilot-report.mjs"
+    "pilot-report": "node --env-file-if-exists=.env scripts/pilot-report.mjs",
+    "eval:agreement": "node eval/agreement.js"
   },
   "dependencies": {
     "express": "^5.1.0",

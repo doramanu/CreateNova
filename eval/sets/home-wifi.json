@@ -1,7 +1,8 @@
 {
   "id": "home-wifi",
   "topic": "Fixing slow home Wi-Fi",
-  "split": "heldout",
+  "split": "dev",
+  "history": "Held out until v0.8. Its misses were read and published by cause, so from v0.9 it is dev.",
   "brief": { "topic": "Home Wi-Fi" },
   "transcript": [
     "[00:00] Your Wi-Fi is slow in the back bedroom, and you're thinking about buying a new router. Before you spend anything, try these fixes in order.",

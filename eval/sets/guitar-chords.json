@@ -1,7 +1,8 @@
 {
   "id": "guitar-chords",
   "topic": "First guitar chords for beginners",
-  "split": "heldout",
+  "split": "dev",
+  "history": "Held out until v0.8. Its misses were read and published by cause, so from v0.9 it is dev.",
   "brief": { "topic": "Beginner Guitar" },
   "transcript": [
     "[00:00] If you've just picked up a guitar, these four chords will let you play hundreds of songs: G, C, D and E minor.",

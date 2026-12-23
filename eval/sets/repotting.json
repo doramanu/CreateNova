@@ -1,7 +1,8 @@
 {
   "id": "repotting",
   "topic": "Repotting houseplants",
-  "split": "heldout",
+  "split": "dev",
+  "history": "Held out until v0.8. Its misses were read and published by cause, so from v0.9 it is dev.",
   "brief": { "topic": "Houseplant Care" },
   "transcript": [
     "[00:00] Your plant's roots are coming out of the drainage holes. Here's how to tell if it actually needs a new pot, and how to repot it without killing it.",

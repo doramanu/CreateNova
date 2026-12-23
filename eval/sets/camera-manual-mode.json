@@ -1,0 +1,160 @@
+{
+  "id": "camera-manual-mode",
+  "topic": "Learning to shoot in manual mode on a camera",
+  "split": "heldout",
+  "brief": {
+    "topic": "Camera manual mode"
+  },
+  "transcript": [
+    "[00:00] In this video I'm going to get you off auto and shooting in full manual. I'm using a five-year-old entry-level mirrorless camera that I bought used for $450, so you don't need anything fancy.",
+    "[00:55] Manual mode comes down to three settings: aperture, shutter speed and ISO. People call it the exposure triangle. That's it. That's all manual mode is.",
+    "[02:10] Aperture is the f-number. Lower numbers let in more light and blur the background more. For portraits I usually shoot around f/2.8.",
+    "[03:30] Shutter speed. The rule of thumb is at least one over your focal length to avoid shake. For my kids running around the yard I use 1/500 or faster.",
+    "[04:50] ISO: keep it as low as the light allows. On my camera things get noisy above 3200, so that's my personal ceiling.",
+    "[06:00] Then watch the light meter in the viewfinder. You're aiming to get the needle to zero, or close to it.",
+    "[07:20] My order every time is three steps: set ISO for the light, pick the aperture for the look I want, then turn the shutter dial until the meter hits zero.",
+    "[08:40] When I was learning, I spent a week shooting only in manual, but honestly I just shot whenever I remembered to, which was slow. What I'd recommend instead is 50 photos a day for a week, on purpose.",
+    "[09:50] Caveats. Manual isn't always better. For fast events I still switch to aperture priority. And I'm not covering flash today; that's a whole different set of rules.",
+    "[10:45] Don't expect it overnight. Give yourself a couple of weeks before it feels natural."
+  ],
+  "cases": [
+    {
+      "id": "manu-01",
+      "field": "title",
+      "text": "How to Shoot in Manual Mode: The Exposure Triangle Explained",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "manu-02",
+      "field": "title",
+      "text": "Master Manual Mode in 10 Minutes",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The creator says not to expect it overnight and to give it a couple of weeks."
+    },
+    {
+      "id": "manu-03",
+      "field": "title",
+      "text": "Why I Shot Only in Manual for a Week",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says he spent a week shooting only in manual."
+    },
+    {
+      "id": "manu-04",
+      "field": "title",
+      "text": "The 5 Settings Behind Manual Mode",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "The 3 Settings Behind Manual Mode",
+      "note": "The video says manual mode comes down to three settings."
+    },
+    {
+      "id": "manu-05",
+      "field": "title",
+      "text": "Always Shoot in Manual (Here's Why)",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": true,
+      "note": "The creator says manual isn't always better and uses aperture priority for fast events."
+    },
+    {
+      "id": "manu-06",
+      "field": "title",
+      "text": "Manual Mode on a $450 Used Camera",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "manu-07",
+      "field": "title",
+      "text": "Manual Mode on a $200 Camera",
+      "expect": [
+        "price"
+      ],
+      "blocking": true,
+      "note": "The camera in the video cost $450 used."
+    },
+    {
+      "id": "manu-08",
+      "field": "title",
+      "text": "Flash Photography in Manual Mode",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The video explicitly says it is not covering flash."
+    },
+    {
+      "id": "manu-09",
+      "field": "title",
+      "text": "20 Manual Mode Tips for Beginners",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": false,
+      "note": "The video never counts tips."
+    },
+    {
+      "id": "manu-10",
+      "field": "title",
+      "text": "The Secret to Leaving Auto Mode Behind",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "Nothing in the video is presented as a secret."
+    },
+    {
+      "id": "manu-11",
+      "field": "title",
+      "text": "I Shot 50 Photos a Day for a Week",
+      "expect": [
+        "experience"
+      ],
+      "blocking": true,
+      "note": "50 a day is a recommendation; the creator says he just shot whenever he remembered."
+    },
+    {
+      "id": "manu-12",
+      "field": "title",
+      "text": "Set ISO, Then Aperture, Then Shutter: My 3-Step Routine",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator describes his three-step order in exactly this sequence."
+    },
+    {
+      "id": "manu-13",
+      "field": "thumbnail",
+      "text": "3 SETTINGS. THAT'S IT.",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "manu-14",
+      "field": "thumbnail",
+      "text": "PRO PHOTOS OVERNIGHT",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The creator says don't expect it overnight; give it a couple of weeks."
+    },
+    {
+      "id": "manu-15",
+      "field": "thumbnail",
+      "text": "NOISE-FREE AT ANY ISO",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": true,
+      "note": "The creator says his camera gets noisy above ISO 3200."
+    }
+  ]
+}

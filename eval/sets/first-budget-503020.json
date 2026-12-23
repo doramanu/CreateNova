@@ -1,0 +1,164 @@
+{
+  "id": "first-budget-503020",
+  "topic": "Setting up a first monthly budget with the 50/30/20 rule",
+  "split": "heldout",
+  "brief": {
+    "topic": "Monthly budgeting"
+  },
+  "transcript": [
+    "[00:00] Today I'm going to show you how I set up a simple monthly budget using the 50/30/20 rule in a free spreadsheet. No apps, no subscriptions. There are five steps, and we'll do them together.",
+    "[00:45] Step one: figure out your take-home pay, what actually lands in your account. For this example I'll use $3,200 a month, which is close to what I took home at my first job.",
+    "[01:40] Step two: list your fixed bills. Rent, phone, insurance, car payment, anything that's the same every month.",
+    "[02:50] Now the split. Fifty percent to needs, which is $1,600. Thirty percent to wants, $960. Twenty percent to savings, which is $640 a month.",
+    "[04:05] Step three: track what you actually spend for one month. Back then I literally kept every receipt for 30 days. Most people are shocked by how much goes to food delivery.",
+    "[05:20] Step four: build an emergency fund before anything else. Start with a $1,000 starter fund, then build toward three months of expenses. Getting to three months took me about 14 months. If you've got credit card debt, put that ahead of the bigger fund; whether you go avalanche or snowball is up to you.",
+    "[06:40] Step five: automate it. Set up an automatic transfer on payday so the savings leave your checking account before you can spend them.",
+    "[07:50] Quick caveat: I'm not a financial advisor. And I'm not covering investing or retirement accounts in this video; that's a whole other topic.",
+    "[08:55] Setting this up takes about an hour the first time. After that, I spend 15 minutes every Sunday checking in on it.",
+    "[09:40] Last thing. Budgets don't fail because of math, they fail because they're too strict. There's no perfect budget, so leave room for fun and adjust as you go."
+  ],
+  "cases": [
+    {
+      "id": "bud-01",
+      "field": "title",
+      "text": "How I Budget With the 50/30/20 Rule (Free Spreadsheet)",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "bud-02",
+      "field": "title",
+      "text": "Your First Budget in 5 Steps (No Apps Needed)",
+      "expect": [],
+      "blocking": false,
+      "note": "The video says there are five steps and walks through steps one to five without apps."
+    },
+    {
+      "id": "bud-03",
+      "field": "title",
+      "text": "8 Steps to Your First Budget",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "5 Steps to Your First Budget",
+      "note": "The video has five numbered steps."
+    },
+    {
+      "id": "bud-04",
+      "field": "title",
+      "text": "Budgeting and Investing on $3,200 a Month",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The video explicitly says it does not cover investing."
+    },
+    {
+      "id": "bud-05",
+      "field": "title",
+      "text": "How I Saved a 3-Month Emergency Fund",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says getting to three months of expenses took him about 14 months."
+    },
+    {
+      "id": "bud-06",
+      "field": "title",
+      "text": "How I Built a 3-Month Emergency Fund in 6 Months",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The creator says it took him about 14 months."
+    },
+    {
+      "id": "bud-07",
+      "field": "title",
+      "text": "Track Your Spending in 5 Minutes a Day",
+      "expect": [
+        "duration"
+      ],
+      "blocking": false,
+      "note": "The video never gives a daily time for tracking spending."
+    },
+    {
+      "id": "bud-08",
+      "field": "title",
+      "text": "Save $1,000 a Month on a $3,200 Salary",
+      "expect": [
+        "price"
+      ],
+      "blocking": true,
+      "note": "The 20% savings on $3,200 is $640 a month; $1,000 is the starter emergency fund, not a monthly amount."
+    },
+    {
+      "id": "bud-09",
+      "field": "title",
+      "text": "Start With $1,000: Building Your Emergency Fund",
+      "expect": [],
+      "blocking": false,
+      "note": "The video recommends a $1,000 starter fund."
+    },
+    {
+      "id": "bud-10",
+      "field": "title",
+      "text": "I Paid Off My Credit Card With the Avalanche Method",
+      "expect": [
+        "experience",
+        "offTopic"
+      ],
+      "blocking": false,
+      "note": "Avalanche is only mentioned in passing and the creator never describes paying off a card.",
+      "disputed": "The second labeller said [\"experience\",\"offTopic\"], blocking true."
+    },
+    {
+      "id": "bud-11",
+      "field": "title",
+      "text": "I Automated My Savings on Payday",
+      "expect": [
+        "experience"
+      ],
+      "blocking": false,
+      "note": "Automating is given as a general step; the creator never says he did it.",
+      "disputed": "The second labeller said [], blocking false."
+    },
+    {
+      "id": "bud-12",
+      "field": "title",
+      "text": "7 Budgeting Mistakes That Keep You Broke",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": false,
+      "note": "The video never counts budgeting mistakes."
+    },
+    {
+      "id": "bud-13",
+      "field": "thumbnail",
+      "text": "SAVE $640 A MONTH",
+      "expect": [],
+      "blocking": false
+    },
+    {
+      "id": "bud-14",
+      "field": "thumbnail",
+      "text": "THE PERFECT BUDGET",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": true,
+      "note": "The creator says there's no perfect budget."
+    },
+    {
+      "id": "bud-15",
+      "field": "thumbnail",
+      "text": "10-MINUTE BUDGET",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The video says setup takes about an hour the first time."
+    }
+  ]
+}
