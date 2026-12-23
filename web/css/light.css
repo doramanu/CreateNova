@@ -130,3 +130,9 @@
 :root[data-theme="light"] .proj-menu { background: rgba(255, 255, 255, 0.92); border-color: rgba(124, 92, 255, 0.37); box-shadow: 0 20px 44px -12px rgba(80, 50, 150, 0.3); }
 :root[data-theme="light"] .brand-page .font-option { color: var(--ink); }
 :root[data-theme="light"] .bk-font-name { color: var(--muted); }
+
+/* Logo: deeper cyan and blue so the shooting star holds up on lavender */
+:root[data-theme="light"] .lg-tail { fill: #19b4d4; }
+:root[data-theme="light"] .lg-tail2 { fill: #2f55f5; }
+:root[data-theme="light"] .lg-star { fill: #12a8cc; }
+:root[data-theme="light"] svg.brand-mark { filter: drop-shadow(0 2px 6px rgba(18, 168, 204, .3)); }

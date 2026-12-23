@@ -10,17 +10,15 @@ function field(label, input, hint) {
   return h('label', { class: 'field' }, h('span', null, label), input, hint ? h('small', null, hint) : null);
 }
 
-/** The sparkle mark from the sidebar. h() makes HTML elements only, so this one is built by hand. */
+/** The shooting-star logo from the sidebar. h() makes HTML elements only, so this one is built by hand. */
 function sparkMark() {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', 'brand-mark');
-  svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
-  const path = document.createElementNS(SVG_NS, 'path');
-  path.setAttribute('fill', 'url(#spark-grad)');
-  path.setAttribute('d', 'M12 1.5c.6 4.9 2.6 8.3 10.5 10.5C14.6 14.2 12.6 17.6 12 22.5 11.4 17.6 9.4 14.2 1.5 12 9.4 9.8 11.4 6.4 12 1.5z');
-  svg.append(path);
+  const use = document.createElementNS(SVG_NS, 'use');
+  use.setAttribute('href', '#logo');
+  svg.append(use);
   return svg;
 }
 

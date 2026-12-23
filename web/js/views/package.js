@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { h, mount, toast, choose, highlight, timeAgo } from '../dom.js';
+import { h, mount, toast, choose, highlight, timeAgo, icon } from '../dom.js';
 import { renderDoc } from '../render.js';
 import { ThumbnailEditor } from '../editor.js';
 import { reviewPackage } from '/shared/review.js';
@@ -61,9 +61,7 @@ export async function render(ctx) {
   const headerEl = h('div', null, ctx.projectHeader('package'));
   mount(ctx.main, h('div', { class: 'main-inner' },
     headerEl,
-    h('div', { class: 'row', style: { marginBottom: '14px' } },
-      h('p', { class: 'muted' }, 'Three framings of the same video. Edit anything; checks update as you type.'),
-      h('span', { class: 'spacer' }), generateBtn),
+    h('div', { class: 'row package-actions' }, h('span', { class: 'spacer' }), generateBtn),
     jobArea, optionsGrid, editorCard));
   ctx.showInspector(true);
 
@@ -75,10 +73,13 @@ export async function render(ctx) {
   }
 
   function chipFor(r) {
-    if (!r) return h('span', { class: 'chip' }, 'Not checked');
-    if (r.counts.error) return h('span', { class: 'chip err' }, `${r.counts.error} unsupported promise${r.counts.error > 1 ? 's' : ''}`);
-    if (r.counts.warning) return h('span', { class: 'chip warn' }, `${r.counts.warning} to review`);
-    return h('span', { class: 'chip ok' }, 'Backed by the video');
+    if (!r) return h('span', { class: 'opt-status' }, 'Not checked');
+    if (r.counts.error) {
+      const text = `${r.counts.error} unsupported promise${r.counts.error > 1 ? 's' : ''}`;
+      return h('span', { class: 'opt-status err', title: text }, icon('x', 'ico'), h('span', { class: 'txt' }, text));
+    }
+    if (r.counts.warning) return h('span', { class: 'opt-status warn' }, icon('alert', 'ico'), h('span', { class: 'txt' }, `${r.counts.warning} to review`));
+    return h('span', { class: 'opt-status ok' }, icon('check', 'ico'), h('span', { class: 'txt' }, 'Backed by the video'));
   }
 
   function updateCardChip(id) {
@@ -244,8 +245,8 @@ export async function render(ctx) {
   function renderOptions() {
     const cards = ANGLES.map((angle, slot) => {
       const v = view(bySlot(slot));
-      const head = h('div', { class: 'row' }, h('span', { class: 'chip angle' }, `${slot + 1} · ${angle.label}`), h('span', { class: 'spacer' }),
-        v?.version ? h('span', { 'data-chip': v.id }, chipFor(review[v.id])) : null);
+      const head = h('div', { class: 'row opt-head' }, h('span', { class: 'opt-label' }, `${slot + 1} · ${angle.label}`), h('span', { class: 'spacer' }),
+        v?.version ? icon('check', 'ico opt-tick') : null);
 
       if (busySlot(slot)) {
         return h('div', { class: 'card option' }, head, h('div', { class: 'placeholder' }, h('span', { class: 'row' }, h('span', { class: 'spinner' }), 'Generating…')),
@@ -264,7 +265,10 @@ export async function render(ctx) {
       sign(v.id, canvas);
       const count = h('div', { class: `count${v.title.length > 70 ? ' over' : ''}` }, `${v.title.length}/100`);
       const title = h('textarea', { class: 'input', rows: 2, maxlength: 100, 'aria-label': `Option ${slot + 1} title`, disabled: busySlot(slot) }, v.title);
+      const fit = () => { title.style.height = 'auto'; title.style.height = `${title.scrollHeight + 2}px`; };
+      requestAnimationFrame(fit);
       title.addEventListener('input', () => {
+        fit();
         count.textContent = `${title.value.length}/100`;
         count.className = `count${title.value.length > 70 ? ' over' : ''}`;
         if (title.value.trim()) editLocal(v.id, { title: title.value });
@@ -276,13 +280,15 @@ export async function render(ctx) {
         dataset: { card: v.id }, onclick: () => select(v.id),
         onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); select(v.id); } }
       },
-      head, canvas, title, count,
+      head, canvas,
+      h('div', { class: 'title-edit' }, title, icon('edit', 'ico title-pencil')),
+      h('div', { class: 'row opt-meta' }, count, h('span', { class: 'spacer' }), h('span', { class: 'faint small' }, `v${v.version} · ${timeAgo(v.updatedAt)}`)),
       v.note ? h('p', { class: 'status err' }, v.note) : null,
       v.error ? h('p', { class: 'status err' }, `Last new take failed: ${v.error}`) : null,
-      h('div', { class: 'row' },
-        h('span', { class: 'faint small' }, `v${v.version} · ${timeAgo(v.updatedAt)}`),
+      h('div', { class: 'row opt-foot' },
+        h('span', { 'data-chip': v.id }, chipFor(review[v.id])),
         h('span', { class: 'spacer' }),
-        h('button', { class: 'btn ghost small', type: 'button', onclick: (e) => { e.stopPropagation(); newTake(slot); } }, 'New take')));
+        h('button', { class: 'btn link-btn small', type: 'button', onclick: (e) => { e.stopPropagation(); newTake(slot); } }, 'New take')));
     });
     mount(optionsGrid, cards);
   }
