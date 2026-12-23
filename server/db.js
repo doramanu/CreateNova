@@ -344,7 +344,13 @@ const MIGRATIONS = [
   // in time (or whose video is gone) keeps the creator's note and link, and `cleared` says why the rest went.
   `ALTER TABLE reference_videos ADD COLUMN cleared TEXT;
    CREATE INDEX reference_videos_fetched ON reference_videos (source, fetched_at);
-   CREATE INDEX api_cache_fetched ON api_cache (fetched_at);`
+   CREATE INDEX api_cache_fetched ON api_cache (fetched_at);`,
+  // 16: the same rule for a watched channel's name and a followed video's title and publish time: when each was
+  // last read from YouTube, so the daily pass can refresh or remove it.
+  `ALTER TABLE watched_channels ADD COLUMN refreshed_at TEXT;
+   UPDATE watched_channels SET refreshed_at = added_at;
+   ALTER TABLE tracked_videos ADD COLUMN fetched_at TEXT;
+   UPDATE tracked_videos SET fetched_at = created_at;`
 ];
 
 // `upTo` stops at an older schema version; only the migration tests use it.

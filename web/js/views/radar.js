@@ -99,6 +99,9 @@ export async function render(ctx) {
     return n ? `${plural(n, 'new upload', 'new uploads')}` : 'No new uploads';
   }
 
+  // The name as of the latest look; a name older than 30 days is removed (YouTube's rules), leaving the @handle.
+  const channelName = (c) => digest?.channels.find((d) => d.channelId === c.channelId)?.title || c.title || c.handle || 'Channel';
+
   function renderWatchlist() {
     const list = radar.watchlist;
     const errors = new Map((digest?.channels || []).filter((c) => c.error).map((c) => [c.channelId, c.error]));
@@ -112,11 +115,11 @@ export async function render(ctx) {
           c.artUrl
             ? h('div', { class: 'watch-art has-art', 'aria-hidden': 'true' }, h('img', { src: c.artUrl, alt: '' }))
             : h('div', { class: `watch-art ${artClass(c.channelId)}`, 'aria-hidden': 'true' },
-              h('span', null, (c.title || '?').trim()[0]?.toUpperCase())),
+              h('span', null, channelName(c).replace(/^@/, '').trim()[0]?.toUpperCase())),
           h('div', { class: 'watch-body' },
-            h('div', { class: 'watch-name' }, c.title),
+            h('div', { class: 'watch-name' }, channelName(c)),
             h('div', { class: `small ${errors.has(c.channelId) ? 'status err' : 'muted'}` }, errors.get(c.channelId) || uploadsLine(c))),
-          h('button', { class: 'btn small watch-remove', type: 'button', 'aria-label': `Stop watching ${c.title}`, title: 'Stop watching', onclick: () => unwatch(c) }, icon('x')))))
+          h('button', { class: 'btn small watch-remove', type: 'button', 'aria-label': `Stop watching ${channelName(c)}`, title: 'Stop watching', onclick: () => unwatch(c) }, icon('x')))))
         : h('p', { class: 'muted small watch-empty' }, 'Watch a few channels in your niche, including small ones. Their new uploads and breakout videos show up here.'),
       statusEl);
   }

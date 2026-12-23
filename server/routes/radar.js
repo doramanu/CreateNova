@@ -53,7 +53,7 @@ export function radarRouter({ store, youtube, log, own }) {
     if (!watched.some((c) => c.channelId === result.channel.channelId) && watched.length >= MAX_WATCHED) {
       throw conflict(`You can watch up to ${MAX_WATCHED} channels. Remove one first.`);
     }
-    store.addWatched(req.user.id, result.channel);
+    store.addWatched(req.user.id, result.channel, result.fetchedAt);
     log.info('channel watched', { source: result.source });
     res.status(201).json({ watchlist: watchlist(req) });
   });
@@ -72,9 +72,16 @@ export function radarRouter({ store, youtube, log, own }) {
     for (const c of watched) {
       try {
         const result = await youtube.channelUploads({ channelId: c.channelId }, { max: 50 });
-        if (!result) { channels.push({ ...c, error: 'YouTube no longer finds this channel.' }); continue; }
-        channels.push({ ...c, fetchedAt: result.fetchedAt, cached: result.cached, uploads: result.videos.length });
-        videos.push(...result.videos.map((v) => ({ ...v, channelTitle: v.channelTitle || c.title })));
+        if (!result) {
+          store.clearWatchedName(c.channelId);
+          channels.push({ ...c, title: '', error: 'YouTube no longer finds this channel.' });
+          continue;
+        }
+        // Each look keeps the stored name current (YouTube's 30-day rule; see server/retention.js).
+        store.refreshWatched(result.channel, result.fetchedAt);
+        const title = result.channel.title || c.title;
+        channels.push({ ...c, title, fetchedAt: result.fetchedAt, cached: result.cached, uploads: result.videos.length });
+        videos.push(...result.videos.map((v) => ({ ...v, channelTitle: v.channelTitle || title })));
       } catch (err) {
         // Out of quota: say so for this channel and the rest, rather than failing the whole page.
         channels.push({ ...c, error: err.message });

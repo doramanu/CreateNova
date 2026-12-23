@@ -95,6 +95,8 @@ can't be read and each creator has to disconnect and connect again; nothing else
   longer has is cleared at once. Cached API responses are deleted after 30 days. Ideas keep their source's
   YouTube details for 29 days, then only their text, video id and search phrase. Generated versions and export
   manifests never store YouTube titles (older ones, `manifest.json` files included, are cleaned by the same pass).
+  Watched channels' names are refreshed whenever the radar opens and by the pass at 25 days, or blanked at 30
+  (the @handle stays). Followed videos read with the API key are forgotten 30 days after their last read.
   The pass runs a minute after start, then daily, and logs `youtube data retention` when it changes anything.
 - Figures CreateNova calculates (views a day, "your usual", verdicts) are labelled as not YouTube figures.
 - For a public deployment you also need a privacy policy that links Google's, explains how to remove access

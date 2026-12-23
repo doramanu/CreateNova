@@ -46,6 +46,9 @@ export class EarlyTracker {
     if (last && now - Date.parse(last.at) < SAMPLE_GAP_MS) return false;
     const res = await this.youtube.video(tracked.videoId, { fresh: true });
     if (res?.video?.viewCount == null) return false;
+    // The read also refreshes the stored title and publish time, so they are never older than the last sample.
+    const v = res.video;
+    if (v.publishedAt) this.store.trackVideo(ownerId, { videoId: tracked.videoId, channelId: v.channelId ?? tracked.channelId, title: v.title, publishedAt: v.publishedAt });
     this.store.addViewSample(ownerId, tracked.videoId, { at: now.toISOString(), views: res.video.viewCount, source: this.youtube.name });
     return true;
   }
