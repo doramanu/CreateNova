@@ -1,0 +1,87 @@
+// Wraps a YouTube provider with what a real integration needs: a local daily quota budget (counted in
+// the Pacific-time days YouTube uses), a cache so repeat lookups cost nothing, and provenance on every
+// result (which source, fetched when). Fixture mode skips the budget because it never calls YouTube.
+
+import { HttpError } from './lib/errors.js';
+import { COST } from './providers/youtube.js';
+
+const VIDEO_TTL_MS = 6 * 60 * 60 * 1000;
+const CHANNEL_TTL_MS = 60 * 60 * 1000;
+const API = 'youtube-data';
+
+/** The quota day YouTube resets on (midnight America/Los_Angeles), as YYYY-MM-DD. */
+export function quotaDay(date = new Date()) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .formatToParts(date).map((p) => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+/** Turns provider failures into HTTP errors the UI can explain. */
+export function toHttpError(err) {
+  if (err instanceof HttpError) return err;
+  const map = {
+    quota_exceeded: [429, 'quota_exceeded'], key_invalid: [502, 'youtube_key'], forbidden: [502, 'youtube_forbidden'],
+    youtube_unavailable: [503, 'youtube_unavailable']
+  };
+  const [status, code] = map[err.code] || [502, 'youtube_error'];
+  return new HttpError(status, code, err.message);
+}
+
+export class YouTubeService {
+  constructor({ provider, store, dailyUnits = 2000, log, now = () => new Date() }) {
+    Object.assign(this, { provider, store, dailyUnits, log, now });
+  }
+
+  get name() { return this.provider.name; }
+  get demo() { return this.provider.name === 'fixture'; }
+
+  status() {
+    const day = quotaDay(this.now());
+    const used = this.demo ? 0 : this.store.apiUsage(day, API).units;
+    return {
+      source: this.provider.name, demo: this.demo, day,
+      quota: this.demo ? null : { used, limit: this.dailyUnits, remaining: Math.max(0, this.dailyUnits - used) },
+      samples: this.demo ? this.provider.samples?.() : undefined
+    };
+  }
+
+  async #spend(units, fn) {
+    if (this.demo) return fn();
+    const day = quotaDay(this.now());
+    const used = this.store.apiUsage(day, API).units;
+    if (used + units > this.dailyUnits) {
+      throw new HttpError(429, 'quota_budget', `Today's YouTube budget (${this.dailyUnits} units) is used up. It resets at midnight Pacific time; you can still add videos by hand.`);
+    }
+    // YouTube charges for a request whether or not it succeeds, so count it before calling.
+    this.store.addApiUsage(day, API, units);
+    try {
+      return await fn();
+    } catch (err) {
+      if (err.code === 'quota_exceeded') this.store.setApiUsage(day, API, this.dailyUnits);
+      this.log?.warn('youtube call failed', { code: err.code });
+      throw toHttpError(err);
+    }
+  }
+
+  async #cached(key, ttlMs, units, fn, { fresh = false } = {}) {
+    const hit = this.store.cacheGet(`${this.provider.name}:${key}`);
+    if (!fresh && hit && this.now() - new Date(hit.fetchedAt) < ttlMs) return { ...hit, cached: true };
+    const body = await this.#spend(units, fn);
+    const fetchedAt = this.store.cacheSet(`${this.provider.name}:${key}`, body, this.now().toISOString());
+    return { body, fetchedAt, cached: false };
+  }
+
+  /** One video's public metadata, or null if YouTube has no public video with that id. */
+  async video(videoId, { fresh = false } = {}) {
+    const { body, fetchedAt, cached } = await this.#cached(`video:${videoId}`, VIDEO_TTL_MS, COST.videos,
+      async () => (await this.provider.videos([videoId]))[0] || null, { fresh });
+    return body ? { video: body, source: this.provider.name, fetchedAt, cached } : null;
+  }
+
+  /** A channel's latest uploads, for browsing before saving references. */
+  async channelUploads(ref) {
+    const key = ref.handle ? `channel:${ref.handle}` : `channel:${ref.channelId}`;
+    const { body, fetchedAt, cached } = await this.#cached(key, CHANNEL_TTL_MS, COST.channelUploads, () => this.provider.channelUploads(ref));
+    return body ? { ...body, source: this.provider.name, fetchedAt, cached } : null;
+  }
+}

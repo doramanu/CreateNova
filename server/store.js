@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { parseTranscript } from '../shared/transcript.js';
 import { DEFAULT_BRAND } from '../shared/layers.js';
+import { analyzeTitle } from '../shared/patterns.js';
 
 const now = () => new Date().toISOString();
 const parse = (s) => (s == null ? null : JSON.parse(s));
@@ -30,7 +31,7 @@ export class Store {
     if (!row) return null;
     return {
       id: row.id, title: row.title, topic: row.topic, audience: row.audience, goal: row.goal,
-      transcript: row.transcript, isDemo: Boolean(row.is_demo), brand: { ...DEFAULT_BRAND, ...parse(row.brand || '{}') },
+      transcript: row.transcript, isDemo: Boolean(row.is_demo), brand: { ...DEFAULT_BRAND, ...parse(row.brand || '{}') }, plannedFor: row.planned_for ?? null,
       createdAt: row.created_at, updatedAt: row.updated_at
     };
   }
@@ -63,10 +64,11 @@ export class Store {
   }
 
   updateProject(id, fields) {
-    const allowed = ['title', 'topic', 'audience', 'goal', 'transcript', 'brand'];
+    const allowed = ['title', 'topic', 'audience', 'goal', 'transcript', 'brand', 'plannedFor'];
+    const column = (k) => (k === 'plannedFor' ? 'planned_for' : k);
     const keys = allowed.filter((k) => fields[k] !== undefined);
     if (keys.length) {
-      this.db.prepare(`UPDATE projects SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
+      this.db.prepare(`UPDATE projects SET ${keys.map((k) => `${column(k)} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
         .run(...keys.map((k) => (k === 'brand' ? JSON.stringify(fields[k]) : fields[k])), now(), id);
     }
     return this.getProject(id);
@@ -244,6 +246,136 @@ export class Store {
     this.db.prepare('DELETE FROM assets WHERE id = ?').run(id);
   }
 
+  // ---- research board ----
+  #reference(r) {
+    if (!r) return null;
+    return {
+      id: r.id, videoId: r.video_id, url: r.url, title: r.title, channelId: r.channel_id, channelTitle: r.channel_title,
+      publishedAt: r.published_at, durationSeconds: r.duration_seconds, viewCount: r.view_count, likeCount: r.like_count,
+      thumbnailUrl: r.thumbnail_url, observation: r.observation, tags: parse(r.tags) || [],
+      source: r.source, fetchedAt: r.fetched_at, createdAt: r.created_at, updatedAt: r.updated_at,
+      // Detected from the title, never written by a person: kept apart from `observation`.
+      patterns: analyzeTitle(r.title).patterns
+    };
+  }
+
+  createReference(f) {
+    const id = randomUUID();
+    const t = now();
+    this.db.prepare(`INSERT INTO reference_videos (id, video_id, url, title, channel_id, channel_title, published_at, duration_seconds,
+        view_count, like_count, thumbnail_url, observation, tags, source, fetched_at, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, f.videoId ?? null, f.url || '', f.title, f.channelId ?? null, f.channelTitle || '', f.publishedAt ?? null,
+        f.durationSeconds ?? null, f.viewCount ?? null, f.likeCount ?? null, f.thumbnailUrl ?? null, f.observation || '',
+        JSON.stringify(f.tags || []), f.source, f.fetchedAt ?? null, t, t);
+    return this.getReference(id);
+  }
+
+  getReference(id) {
+    return this.#reference(this.db.prepare('SELECT * FROM reference_videos WHERE id = ?').get(id));
+  }
+
+  getReferenceByVideo(videoId) {
+    return this.#reference(this.db.prepare('SELECT * FROM reference_videos WHERE video_id = ?').get(videoId));
+  }
+
+  countReferences() {
+    return this.db.prepare('SELECT COUNT(*) AS n FROM reference_videos').get().n;
+  }
+
+  listReferences() {
+    return this.db.prepare(`SELECT r.*, (SELECT COUNT(*) FROM project_references pr WHERE pr.reference_id = r.id) AS project_count
+      FROM reference_videos r ORDER BY r.created_at DESC, r.rowid DESC`).all()
+      .map((r) => ({ ...this.#reference(r), projectCount: r.project_count }));
+  }
+
+  /** Creator fields (observation, tags) or refreshed metadata; never the source of a manual entry. */
+  updateReference(id, fields) {
+    const columns = { observation: 'observation', tags: 'tags', title: 'title', channelTitle: 'channel_title', publishedAt: 'published_at',
+      durationSeconds: 'duration_seconds', viewCount: 'view_count', likeCount: 'like_count', thumbnailUrl: 'thumbnail_url', fetchedAt: 'fetched_at',
+      url: 'url', channelId: 'channel_id' };
+    const keys = Object.keys(columns).filter((k) => fields[k] !== undefined);
+    if (keys.length) {
+      this.db.prepare(`UPDATE reference_videos SET ${keys.map((k) => `${columns[k]} = ?`).join(', ')}, updated_at = ? WHERE id = ?`)
+        .run(...keys.map((k) => (k === 'tags' ? JSON.stringify(fields[k]) : fields[k])), now(), id);
+    }
+    return this.getReference(id);
+  }
+
+  deleteReference(id) {
+    return this.db.prepare('DELETE FROM reference_videos WHERE id = ?').run(id).changes > 0;
+  }
+
+  linkReference(projectId, referenceId, note = '') {
+    this.db.prepare(`INSERT INTO project_references (project_id, reference_id, note, created_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT (project_id, reference_id) DO UPDATE SET note = excluded.note`).run(projectId, referenceId, note, now());
+    this.touchProject(projectId);
+  }
+
+  unlinkReference(projectId, referenceId) {
+    const removed = this.db.prepare('DELETE FROM project_references WHERE project_id = ? AND reference_id = ?').run(projectId, referenceId).changes > 0;
+    if (removed) this.touchProject(projectId);
+    return removed;
+  }
+
+  countProjectReferences(projectId) {
+    return this.db.prepare('SELECT COUNT(*) AS n FROM project_references WHERE project_id = ?').get(projectId).n;
+  }
+
+  /** The references a brief draws on, each with the creator's note on what to borrow. */
+  projectReferences(projectId) {
+    return this.db.prepare(`SELECT r.*, pr.note AS link_note, pr.created_at AS linked_at FROM project_references pr
+      JOIN reference_videos r ON r.id = pr.reference_id WHERE pr.project_id = ? ORDER BY pr.created_at, r.rowid`).all(projectId)
+      .map((r) => ({ ...this.#reference(r), note: r.link_note, linkedAt: r.linked_at }));
+  }
+
+  /**
+   * Lineage of one reference: the briefs it is linked to, every generated version it influenced,
+   * and every export containing one of those versions.
+   */
+  referenceUsage(id) {
+    const projects = this.db.prepare(`SELECT p.id, p.title, pr.note FROM project_references pr JOIN projects p ON p.id = pr.project_id
+      WHERE pr.reference_id = ? ORDER BY pr.created_at`).all(id).map((r) => ({ id: r.id, title: r.title, note: r.note }));
+    const versions = this.db.prepare(`SELECT DISTINCT v.project_id, p.title AS project_title, v.slot, vv.version, vv.created_at,
+        json_extract(vv.data, '$.title') AS title, json_extract(vv.data, '$.angleLabel') AS angle
+      FROM variant_versions vv JOIN variants v ON v.id = vv.variant_id JOIN projects p ON p.id = v.project_id,
+        json_each(vv.data, '$.references') ref
+      WHERE vv.source = 'generated' AND json_extract(ref.value, '$.id') = ?
+      ORDER BY vv.created_at`).all(id)
+      .map((r) => ({ projectId: r.project_id, projectTitle: r.project_title, option: r.slot + 1, version: r.version, title: r.title, angle: r.angle, createdAt: r.created_at }));
+    const exportsUsing = this.db.prepare('SELECT manifest FROM exports ORDER BY created_at').all().map((r) => parse(r.manifest))
+      .filter((m) => m.variants.some((v) => (v.references || []).some((ref) => ref.id === id)))
+      .map((m) => ({ exportId: m.exportId, projectId: m.projectId, projectTitle: m.projectTitle, createdAt: m.createdAt,
+        options: m.variants.filter((v) => (v.references || []).some((ref) => ref.id === id)).map((v) => ({ option: v.option, version: v.version, title: v.title })) }));
+    return { projects, versions, exports: exportsUsing };
+  }
+
+  // ---- external API bookkeeping ----
+  apiUsage(day, api) {
+    return this.db.prepare('SELECT units, calls FROM api_usage WHERE day = ? AND api = ?').get(day, api) || { units: 0, calls: 0 };
+  }
+
+  addApiUsage(day, api, units) {
+    this.db.prepare(`INSERT INTO api_usage (day, api, units, calls) VALUES (?, ?, ?, 1)
+      ON CONFLICT (day, api) DO UPDATE SET units = units + excluded.units, calls = calls + 1`).run(day, api, units);
+  }
+
+  setApiUsage(day, api, units) {
+    this.db.prepare(`INSERT INTO api_usage (day, api, units, calls) VALUES (?, ?, ?, 0)
+      ON CONFLICT (day, api) DO UPDATE SET units = excluded.units`).run(day, api, units);
+  }
+
+  cacheGet(key) {
+    const r = this.db.prepare('SELECT body, fetched_at FROM api_cache WHERE key = ?').get(key);
+    return r ? { body: parse(r.body), fetchedAt: r.fetched_at } : null;
+  }
+
+  cacheSet(key, body, fetchedAt = now()) {
+    this.db.prepare(`INSERT INTO api_cache (key, body, fetched_at) VALUES (?, ?, ?)
+      ON CONFLICT (key) DO UPDATE SET body = excluded.body, fetched_at = excluded.fetched_at`).run(key, JSON.stringify(body), fetchedAt);
+    return fetchedAt;
+  }
+
   // ---- metrics ----
   /** Finished jobs and per-option attempts, for p50/p95 latency and failure rates. */
   jobStats(limit = 500) {
@@ -269,7 +401,8 @@ export class Store {
       variants,
       job: this.latestJob(id),
       exports: exportsList,
-      assets: this.listAssets(id)
+      assets: this.listAssets(id),
+      references: this.projectReferences(id)
     };
   }
 }

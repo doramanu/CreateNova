@@ -74,7 +74,11 @@ export class JobRunner {
         // Regenerating a slot asks the provider for a different take than last time.
         const variation = previous?.version ? (previous.generation ?? 0) + 1 : 0;
 
-        const raw = await this.textProvider.generate({ project, segments, angle, slot, variation, avoidTitles: siblings.map((v) => v.title) });
+        // Reference videos linked to the brief shape structure; the transcript stays the only source of facts.
+        const linked = this.store.projectReferences(projectId);
+        const references = linked.map((r) => ({ id: r.id, title: r.title, channelTitle: r.channelTitle, note: r.note || r.observation, patterns: r.patterns }));
+
+        const raw = await this.textProvider.generate({ project, segments, angle, slot, variation, avoidTitles: siblings.map((v) => v.title), references });
         const copy = validateGeneration(raw, segments.map((s) => s.id));
 
         const palette = brandPalette(project.brand, angle.key);
@@ -98,6 +102,7 @@ export class JobRunner {
           generation: variation,
           provider: this.textProvider.name,
           note,
+          references: linked.map((r) => ({ id: r.id, title: r.title, url: r.url, source: r.source })),
           layers: applyBrand(defaultLayerDoc({ thumbnailText: copy.thumbnailText, background }), project.brand, angle.key)
         }, { source: 'generated' });
         return { status: 'succeeded', attempts, ms: Date.now() - started };

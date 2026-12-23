@@ -9,6 +9,8 @@ import { createDemoProject } from './demo.js';
 import { createFixtureTextProvider } from './providers/fixtureText.js';
 import { createOpenAITextProvider } from './providers/openaiText.js';
 import { createFixtureImageProvider, createPollinationsImageProvider } from './providers/images.js';
+import { createYouTubeDataProvider, createFixtureYouTubeProvider } from './providers/youtube.js';
+import { YouTubeService } from './youtube.js';
 
 export function createProviders(config) {
   const text = config.textProvider === 'openai'
@@ -17,7 +19,8 @@ export function createProviders(config) {
   const image = config.imageProvider === 'pollinations'
     ? createPollinationsImageProvider({ assetsDir: path.join(config.dataDir, 'assets') })
     : createFixtureImageProvider();
-  return { text, image };
+  const youtube = config.youtubeProvider === 'youtube' ? createYouTubeDataProvider(config.youtube) : createFixtureYouTubeProvider();
+  return { text, image, youtube };
 }
 
 /** Wires everything together. Tests call this with injected providers and a temp data dir. */
@@ -31,6 +34,7 @@ export function createServer(config, overrides = {}) {
 
   const providers = { ...createProviders(config), ...overrides.providers };
   const runner = new JobRunner({ store, textProvider: providers.text, imageProvider: providers.image, log, ...overrides.runner });
-  const app = createApp({ store, runner, config, log, dataDir: config.dataDir });
-  return { app, store, runner, db, log };
+  const youtube = new YouTubeService({ provider: providers.youtube, store, dailyUnits: config.youtube.dailyUnits, log });
+  const app = createApp({ store, runner, youtube, config, log, dataDir: config.dataDir });
+  return { app, store, runner, youtube, db, log };
 }

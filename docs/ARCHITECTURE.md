@@ -16,8 +16,12 @@ One Node process serves the API and the static workspace. Two runtime dependenci
 | `jobs` | generation runs | Per-slot status, attempts and errors as JSON |
 | `exports` | the manifest of each export | Files live in `data/exports/<project>/<export>/` |
 | `assets` | uploaded images per project | Files live in `data/assets/<uuid>.<ext>`, served with an immutable cache policy |
+| `reference_videos` | saved reference videos | Public metadata plus `source` (`youtube-api`, `fixture` or `manual`) and `fetched_at`, kept apart from the creator's `observation` and `tags` |
+| `project_references` | which references a brief draws on | With a per-brief note. Cascades on either side |
+| `api_usage` | YouTube units spent per Pacific day | The budget check reads it before every call |
+| `api_cache` | cached YouTube responses | Keyed by provider and request |
 
-`projects.brand` holds the brand kit as JSON (colours, text style, face asset).
+`projects.brand` holds the brand kit as JSON (colours, text style, face asset). `projects.planned_for` is the planned publish date (YYYY-MM-DD).
 
 Migrations are append-only and tracked with `PRAGMA user_version`.
 
@@ -46,6 +50,29 @@ Text and image providers share one small interface (`generate()` and `background
 - `openai` text uses chat completions with strict JSON-schema output. The output is validated again regardless, and segment ids the model cites that don't exist are dropped.
 - `fixture` images are seeded procedural backgrounds, drawn in the browser.
 - `pollinations` images are fetched server-side and stored under `data/assets`. Exports never depend on a third-party URL staying alive or sending CORS headers. If the image service fails, the option keeps its copy and gets a drawn background plus a note.
+
+## Research and YouTube data
+
+`server/youtube.js` wraps a metadata provider (`server/providers/youtube.js`: the Data API v3, or fixtures) in a service that owns quota, caching and provenance:
+
+- **Quota.** Each call's cost is known up front (`videos.list` costs 1 unit; a channel's uploads cost 3: channel, playlist, videos). The service adds the cost to today's `api_usage` row before calling and refuses with 429 once `YOUTUBE_DAILY_UNITS` would be exceeded. "Today" is the Pacific-time day, because that is when YouTube resets quota. If YouTube itself reports `quotaExceeded`, the day is marked as spent. Fixture mode skips the budget.
+- **Cache.** Responses are cached in SQLite (6 h for a video, 1 h for a channel listing). A refresh bypasses the cache and is charged.
+- **Provenance.** Every reference stores `source` and `fetched_at`, and the UI shows both. View counts are always shown "as of" their fetch time. Hand-entered references are `manual` and can't be refreshed.
+- **Errors** map to HTTP codes the UI can explain: quota (429), a bad key (502), YouTube down (503, retryable).
+
+Title patterns (`shared/patterns.js`) are simple detectors over the title text: a number, a question, first person, how-to, negative, comparison, price, timeframe, brackets, caps. They describe how a title is built. Nothing claims they explain performance.
+
+## Lineage and the originality guard
+
+A brief links to references through `project_references`. When a job generates an option, it passes the linked references (title, channel, note, detected patterns) to the text provider and stores a snapshot `{id, title, url, source}` in the version's data. Lineage is read from those snapshots (`json_each` over `variant_versions`), not from the current links, so it survives unlinking and later edits. Exports are matched through `manifest.variants[].references`.
+
+The OpenAI prompt passes reference titles as JSON-quoted, length-capped data and says they inform structure only, so an instruction hidden in a video title is treated as text.
+
+`reviewPackage()` takes the linked references and adds `too-close-to-reference` when a title's content-word Jaccard is at least 0.75 or it shares a run of five stemmed words. A lower Jaccard (0.6) flagged the demo project's own honest title against a demo reference on the same subject, so the bar was raised; the shared-run rule still catches a pasted or lightly edited reference title.
+
+## Planning
+
+`shared/calendar.js` builds a Monday-first month grid in UTC (so a date never shifts with the time zone) and lists projects due in the next 14 days, skipping exported ones. `shared/keywords.js` groups suggestion phrases by the intent of the words they add to the seed, so a seed like "budget mic" doesn't put every phrase under *buy*.
 
 ## Promise checker
 
@@ -88,7 +115,7 @@ Evidence is ranked by IDF-weighted term overlap.
 |---|---|---|
 | Unit | `node:test` | Checker rules, parsers, layer validation, metrics maths |
 | API | `node:test` + real HTTP on a random port | Flows, failure injection, concurrency, limits, restart recovery |
-| Browser | `scripts/e2e.mjs` over raw CDP | The UI works end to end with no console errors, including file uploads and canvas drag |
+| Browser | `scripts/e2e.mjs` over raw CDP | The UI works end to end with no console errors, including file uploads, canvas drag, and a reference followed from the board to generated options and back |
 | Eval | `eval/run.js` on labelled sets | The checker's precision and recall per rule, and the groundedness of generated options, are no worse than the baseline |
 | Container | CI `docker` job | The image builds, starts as non-root, and passes its health check |
 
@@ -96,6 +123,7 @@ Evidence is ranked by IDF-weighted term overlap.
 
 - Content-Security-Policy with no inline scripts or styles. The UI builds DOM nodes instead of HTML strings, and user text is only ever inserted as text.
 - Request size limits (1 MB, or 12 MB for exports), a transcript length limit, UUID-validated ids, and file downloads restricted to names listed in the manifest.
-- Generation is rate-limited per hour.
+- Generation is rate-limited per hour. YouTube lookups are capped by a daily unit budget.
+- The CSP allows images from `i.ytimg.com` only, for reference thumbnails. The YouTube key never leaves the server.
 - Logs carry metadata only, never transcripts, images or keys.
 - **Not yet:** authentication or access control. Required before any shared deployment (Phase 5).

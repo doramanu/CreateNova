@@ -92,7 +92,7 @@ async function ev(expression) {
 async function waitFor(expression, label, timeout = 10000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) {
-    if (await ev(`Boolean(${expression})`).catch(() => false)) return;
+    if (await ev(`(async () => Boolean(await (${expression})))()`).catch(() => false)) return;
     await sleep(100);
   }
   await shot(`FAILED-${label.replace(/\W+/g, '-')}`);
@@ -264,6 +264,59 @@ try {
   await ev(`(() => { document.querySelector('.main input').value = '5 Mic Mistakes Beginners Make'; document.querySelector('.main button.primary').click(); })()`);
   await waitFor(`document.querySelector('.score b')`, 'score');
   ok('quick tools work');
+
+  // Research board -> brief -> package lineage -> calendar.
+  await ev(`location.hash = '#/research'`);
+  await waitFor(`document.querySelector('.main h1')?.textContent === 'Research board' && document.querySelector('.main .notice')?.textContent.includes('Demo data')`, 'research board');
+  await ev(`(() => { const i = document.querySelector('.main input[aria-label="YouTube video link"]'); i.value = 'https://youtu.be/cnDemoAud03'; })()`);
+  await click('.main button.primary', 'Add');
+  await waitFor(`document.querySelectorAll('.ref-card').length === 1`, 'reference added');
+  await ev(`(() => { const i = document.querySelector('.main input[aria-label="Channel handle or link"]'); i.value = '@demo.crumbandcrust'; })()`);
+  await click('.main button', 'Browse');
+  await waitFor(`document.querySelectorAll('.channel-results li').length === 4`, 'channel uploads');
+  await click('.channel-results button', 'Save');
+  await waitFor(`document.querySelectorAll('.ref-card').length === 2 && document.querySelector('.channel-results button')?.textContent === 'Saved'`, 'saved from channel');
+  await ev(`(() => { const t = [...document.querySelectorAll('.ref-card')].find(c => c.textContent.includes('Dynamic vs Condenser')).querySelector('textarea'); t.value = 'Names both options, then asks'; t.dispatchEvent(new Event('input')); })()`);
+  await waitFor(`(async () => (await (await fetch('/api/references')).json()).references.some(r => r.observation === 'Names both options, then asks'))()`, 'observation saved');
+  await shot('07-research');
+  ok('research board: added by link, browsed a channel and saved from it, note autosaved');
+
+  await ev(`[...document.querySelectorAll('.ref-card')].find(c => c.textContent.includes('Dynamic vs Condenser')).querySelector('button.primary').click()`);
+  await waitFor(`location.hash.endsWith('/brief') && document.querySelector('.ref-links')?.textContent.includes('Dynamic vs Condenser')`, 'brief from reference');
+  const due = new Date(Date.now() + 3 * 86400000);
+  const dueDay = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;
+  const demoTranscript = fs.readFileSync(path.join(root, 'fixtures', 'demo-transcript.txt'), 'utf8');
+  await ev(`(() => {
+    const t = document.getElementById('f-transcript'); t.value = ${JSON.stringify(demoTranscript)}; t.dispatchEvent(new Event('input'));
+    const tp = document.getElementById('f-topic'); tp.value = 'Home Recording Audio'; tp.dispatchEvent(new Event('input'));
+    const d = document.getElementById('f-plannedFor'); d.value = ${JSON.stringify(dueDay)}; d.dispatchEvent(new Event('input'));
+  })()`);
+  await waitFor(`document.querySelector('.main .status').textContent.startsWith('Saved')`, 'reference brief saved');
+  const refBrief = await projectJson();
+  if (refBrief.project.plannedFor !== dueDay || refBrief.references[0]?.note !== 'Names both options, then asks') throw new Error(`brief not linked: ${JSON.stringify({ plannedFor: refBrief.project.plannedFor, refs: refBrief.references })}`);
+  ok('brief started from a reference: linked with the note, publish date saved');
+
+  await click('.main button.primary', 'Continue to package');
+  await waitFor(`location.hash.endsWith('/package') && !document.querySelector('.main button.primary').disabled`, 'reference package');
+  await click('.main button.primary', 'Generate 3 options');
+  await waitFor(`document.querySelectorAll('.option textarea').length === 3 && document.querySelector('.inspector')?.textContent.includes('Shaped by')`, 'shaped options', 15000);
+  const outcome = await ev(`document.querySelector('.option textarea').value`);
+  if (!outcome.endsWith('?')) throw new Error(`outcome did not borrow the question form: ${outcome}`);
+  await ev(`(() => { const t = document.querySelector('.option textarea'); t.value = 'Dynamic vs Condenser: Which Mic for a Bedroom?'; t.dispatchEvent(new Event('input')); })()`);
+  await waitFor(`document.querySelector('.inspector')?.textContent.includes('reads a lot like')`, 'originality guard');
+  await shot('08-lineage');
+  ok(`generation shaped by the reference ("${outcome}"); copying its title is flagged`);
+
+  const refId = refBrief.references[0].id;
+  await ev(`location.hash = '#/research?ref=${refId}'`);
+  await waitFor(`document.querySelector('.inspector')?.textContent.includes('Options generated with it') && document.querySelectorAll('.inspector .lineage li').length >= 4`, 'reference lineage');
+  ok('reference shows where it was used: 1 brief, 3 generated options');
+
+  await ev(`location.hash = '#/calendar'`);
+  await waitFor(`[...document.querySelectorAll('.cal-item')].some(a => a.textContent.startsWith('Idea from: Dynamic vs Condenser'))`, 'calendar item');
+  await waitFor(`document.querySelector('.main')?.textContent.includes('in 3 days')`, 'coming up');
+  await shot('09-calendar');
+  ok('calendar places the project on its publish date and lists it as coming up');
 
   await send('Emulation.setDeviceMetricsOverride', { width: 420, height: 900, deviceScaleFactor: 1, mobile: true });
   await ev(`location.hash = '#/'`);

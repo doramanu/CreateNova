@@ -45,7 +45,7 @@ export const ABSOLUTE_WORDS = ['best', 'ultimate', 'perfect', 'every', 'never', 
 const PACKAGING_WORDS = new Set(['video', 'watch', 'youtube', 'tutorial', 'guide', 'tip', 'trick', 'hack', 'review',
   'beginner', 'easy', 'simple', 'quick', 'step', 'way', 'better', 'make', 'need', 'know', 'start', 'fix', 'stop',
   'today', 'new', 'real', 'really', 'honest', 'truth', 'test', 'tested', 'tried', 'compar', 'setup', 'sound',
-  'step-by-step', 'checklist', 'upgrade',
+  'step-by-step', 'checklist', 'upgrade', 'vs', 'versus',
   'second', 'minute', 'hour', 'day', 'week', 'month', 'year', 'dollar', 'price',
   // Evaluative words judge the subject; they are not a subject the video has to mention.
   'win', 'winner', 'beat', 'faster', 'slower', 'cheaper', 'easier', 'harder', 'worth', 'worse', 'bad', 'good', 'great',

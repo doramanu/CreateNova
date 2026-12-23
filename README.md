@@ -22,7 +22,7 @@ npm start            # http://127.0.0.1:3000
 A sample project is created on first start. Open it from the sidebar to see a flagged option straight away.
 
 ```bash
-npm test             # 50 tests: checker, API flow, failures, uploads, brand kit, exports, eval maths
+npm test             # 67 tests: checker, API flow, failures, uploads, brand kit, exports, research, eval maths
 npm run check        # tests + parse and import check of every browser module
 npm run e2e          # drives the whole app in headless Chrome/Edge over CDP; screenshots in e2e-artifacts/
 npm run eval         # checker accuracy on 90 labelled cases + groundedness of generated options
@@ -36,9 +36,9 @@ docker build -t createnova .
 docker run -p 3000:3000 -v createnova-data:/data createnova
 ```
 
-Configuration is optional and lives in `.env` (see [.env.example](.env.example)). Set `OPENAI_API_KEY` for live text generation and `IMAGE_PROVIDER=pollinations` for generated background images.
+Configuration is optional and lives in `.env` (see [.env.example](.env.example)). Set `OPENAI_API_KEY` for live text generation, `IMAGE_PROVIDER=pollinations` for generated background images, and `YOUTUBE_API_KEY` to look up real public videos on the research board (otherwise it uses three fictional demo channels).
 
-## The demo path (about 3 minutes)
+## The demo path (about 5 minutes)
 
 1. **Open "Budget mic audio upgrade"** in the sidebar. Option 3 is marked *2 unsupported promises*.
 2. **Select option 3.** The inspector explains that "10 Budget Microphones" promises 10 while the video covers 3. Click a timestamp to see the exact transcript passage.
@@ -48,7 +48,10 @@ Configuration is optional and lives in `.env` (see [.env.example](.env.example))
 6. **Go to Export.** Check the phone-size previews, then export. You get a ZIP with 1280×720 images, `titles.txt`, and a `manifest.json` linking each file to the exact version exported.
 7. **Open the Brand tab.** Upload your photo, pick brand colours and a text style. The preview shows all three framings at once. Click **Apply to existing options**: colours, font and your face are applied, and the wording is left alone.
 8. **Back in Package**, use **Add image**, **Background** and the layer list to build the thumbnail from your own assets.
-9. **Start a new project** and paste any transcript (plain text, `[mm:ss]` lines, `.srt` or `.vtt`).
+9. **Open the Research board** and add `https://youtu.be/cnDemoAud03`, or browse `@demo.crumbandcrust` and save a video. Write what you'd borrow in the note. The board shows the title patterns it detects across your references.
+10. **Click "Start a brief"** on a reference, paste a transcript and pick a publish date. Generate: the rationale says how the reference shaped each option, and the inspector lists it under *Shaped by*. Paste the reference's own title into an option and it is flagged as too close.
+11. **Back on the board**, select the reference: it lists the brief, the options generated with it, and any export they reached. **Calendar** shows the project on its date.
+12. **Start a new project** and paste any transcript (plain text, `[mm:ss]` lines, `.srt` or `.vtt`).
 
 To rehearse failure handling, start with `FIXTURE_FAIL_SLOTS=1 npm start`. Option 2 then fails while options 1 and 3 are kept, and the UI offers a retry for option 2 only.
 
@@ -60,7 +63,9 @@ To rehearse failure handling, start with `FIXTURE_FAIL_SLOTS=1 npm start`. Optio
 | **Brand** | Brand colours, text colour and outline, three text styles, and your face photo. Applied automatically to new options, or to existing ones in one click. Uploads are identified from their bytes (PNG, JPEG, WebP; up to 8 MB). |
 | **Package** | Three options with deliberately different framings (*Outcome*, *Problem*, *Proof*), each with a title and an editable thumbnail: text and image layers, ordering, photo backgrounds, undo/redo and full version history. |
 | **Check** | Each title and thumbnail is checked against the transcript as you type. The inspector shows every flag with its evidence and a fix where one is possible. |
-| **Export** | Phone-feed preview. Images are validated server-side: 1280×720, PNG or JPEG, under 2 MB. Unsupported promises have to be acknowledged before export, and the manifest records that they were. |
+| **Export** | Phone-feed preview. Images are validated server-side: 1280×720, PNG or JPEG, under 2 MB. Unsupported promises have to be acknowledged before export, and the manifest records that they were, along with the references each option was generated from. |
+| **Research** | A board of reference videos with your note on what to borrow, tags, and the title patterns detected across them (questions, numbers, comparisons…). Public metadata comes from the YouTube Data API, with the source and fetch time shown, a daily quota budget and a cache; or enter a video by hand. Link references to a brief and they steer structure, never wording or facts. |
+| **Plan** | A month calendar of planned publish dates with what's coming up in the next two weeks, and keyword phrasing ideas grouped by intent (compare, buy, learn, fix, question). They are phrasings, not search volumes. |
 
 ### What the promise checker looks for
 
@@ -72,6 +77,7 @@ To rehearse failure handling, start with `FIXTURE_FAIL_SLOTS=1 npm start`. Optio
 | Duration the video contradicts | "in 2 hours" when the video says "it takes about two days" | Unsupported |
 | Unverifiable duration, rate or first-person claim | "in 30 seconds", "10 minutes a day", "I built…" when nothing in the video says so | Check this |
 | Absolute claims | "best", "ultimate", "never"; "Perfect" when the video says "it's not perfect"; "every analyst" when the video says "every day" | Check this |
+| Too close to a reference | A title that shares most of its words, or a run of five, with a video on your research board | Check this |
 | Packaging | Near-duplicate options, text too small at phone size, low contrast, thumbnail repeating the title, truncation | Check this / note |
 
 The checker is rule-based on purpose. It runs identically in the browser (live feedback) and on the server (the export gate), every flag can be traced to a rule and a passage, and it is cheap to test. Generation can be swapped between providers, but the checks stay the same.
@@ -100,6 +106,7 @@ flowchart LR
     API --> Jobs[Job runner<br/>retries · cancel · partial results]
     Jobs --> Text[Text provider<br/>fixture | OpenAI]
     Jobs --> Img[Image provider<br/>fixture | Pollinations]
+    API --> YT[YouTube service<br/>quota · cache · provenance] --> YTP[Video metadata<br/>fixture | Data API]
     API --> SharedS[shared/: same checker<br/>re-run at export]
     API --> Files[data/exports<br/>PNG/JPEG · manifest · zip]
   end
@@ -107,10 +114,11 @@ flowchart LR
 ```
 
 ```
-server/          Express app, SQLite store, job runner, providers, export pipeline
-shared/          Code that runs in both browser and server: transcript parsing, promise checks, layer model
+server/          Express app, SQLite store, job runner, providers, export pipeline, YouTube service
+shared/          Code that runs in both browser and server: transcript parsing, promise checks, layer model,
+                 title patterns, calendar and keyword grouping
 web/             The workspace UI (no build step) and the canvas thumbnail editor
-fixtures/        Sample transcript and seeded options for keyless demos
+fixtures/        Sample transcript, seeded options and fictional YouTube channels for keyless demos
 test/            node:test suites, including real HTTP round trips
 eval/            Labelled sets, scoring, baseline and results for the checker and generation
 scripts/         Browser end-to-end run and client module check
@@ -124,6 +132,8 @@ Key decisions are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). In short:
 - **The thumbnail is a layer document, not a picture.** It stays editable, and the browser renders it with the same code for previews and the export.
 - **Nothing from a client or a model is trusted.** Model output is schema-validated, layer documents are validated, export images are checked from their bytes, and the checks are re-run on the server.
 - **Privacy by default.** Logs carry metadata only, never transcripts or images. API keys stay server-side.
+- **Lineage you can follow.** Each generated version stores a snapshot of the references it was generated from, so a reference shows the briefs, options and exports it fed, even after the brief is edited or the link is removed.
+- **Third-party data is labelled.** Every reference says whether it came from the YouTube API, demo data or the creator, and when. View counts are shown "as of" that time. Reference titles reach the model as quoted data, with instructions not to copy them.
 - **Measured, not guessed.** `GET /api/metrics` reports p50/p95 generation latency, failure rate and retry rate from real jobs, and `npm run eval` reports checker accuracy against labelled cases, with a held-out split.
 
 ## Quality gates
@@ -131,17 +141,17 @@ Key decisions are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). In short:
 Every push and pull request runs [CI](.github/workflows/ci.yml):
 
 1. **Tests** on Node 22 and 24: unit tests for the checker and parsers, plus API tests over real HTTP (failure injection, concurrency, upload validation, export validation, restart recovery).
-2. **Browser end-to-end**: [`scripts/e2e.mjs`](scripts/e2e.mjs) starts the app and headless Chrome, then walks the full flow, including uploads through the file picker, canvas drag and undo, brand kit, export, and ZIP validation. It fails on any console error and uploads screenshots as an artifact. It speaks the DevTools Protocol directly, with no Puppeteer or Playwright.
+2. **Browser end-to-end**: [`scripts/e2e.mjs`](scripts/e2e.mjs) starts the app and headless Chrome, then walks the full flow, including uploads through the file picker, canvas drag and undo, brand kit, export, ZIP validation, and a reference followed from the research board through a brief and generation back to the board, then onto the calendar. It fails on any console error and uploads screenshots as an artifact. It speaks the DevTools Protocol directly, with no Puppeteer or Playwright.
 3. **Eval**: scores the checker and the offline generator against the labelled sets and fails if any per-rule precision or recall, or any groundedness rate, drops below [`eval/baseline.json`](eval/baseline.json). The report is shown in the job summary.
 4. **Docker**: builds the image, runs it, and checks `/api/health`.
 
 ## Status
 
-**Done:** Phase 1 (core flow) and Phase 2 (design studio, CI, Docker, metrics, evaluation) of the [roadmap](docs/ROADMAP.md).
+**Done:** Phase 1 (core flow), Phase 2 (design studio, CI, Docker, metrics, evaluation) and Phase 3 (research board, YouTube metadata, reference lineage, calendar, keyword groups) of the [roadmap](docs/ROADMAP.md).
 
-**Next:** Phase 3: accounts, a public deployment and a YouTube research board. A semantic off-topic check is the next checker improvement.
+**Next:** Phase 4: recording A/B test results against the exact exported versions, and a lessons log that feeds the next brief. A semantic off-topic check is the next checker improvement.
 
-Not built yet: research board, content calendar, recording A/B test results, accounts and multi-user access. CreateNova never writes to YouTube.
+Not built yet: A/B test results, analytics, accounts and multi-user access. CreateNova only reads public video metadata and never writes to YouTube.
 
 Known limits:
 

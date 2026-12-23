@@ -1,0 +1,38 @@
+{
+  "note": "Fictional demo channels and videos for keyless mode. None of these are real YouTube channels or videos.",
+  "channels": [
+    {
+      "channelId": "UCcnDemoQuietRoomAudio01",
+      "handle": "@demo.quietroom",
+      "title": "Quiet Room Audio (demo)",
+      "videos": [
+        { "videoId": "cnDemoAud01", "title": "I Tested 5 Budget Mics in a Bad Room", "publishedAt": "2025-09-14T15:00:00Z", "durationSeconds": 852, "viewCount": 182400, "likeCount": 7100 },
+        { "videoId": "cnDemoAud02", "title": "Why Your Voice Sounds Thin (It's Not the Mic)", "publishedAt": "2025-08-02T15:00:00Z", "durationSeconds": 588, "viewCount": 96300, "likeCount": 4200 },
+        { "videoId": "cnDemoAud03", "title": "Dynamic vs Condenser: Which Mic for a Bedroom?", "publishedAt": "2025-06-21T15:00:00Z", "durationSeconds": 665, "viewCount": 241000, "likeCount": 9800 },
+        { "videoId": "cnDemoAud04", "title": "The $0 Fix for Echo in Your Recordings", "publishedAt": "2025-05-10T15:00:00Z", "durationSeconds": 391, "viewCount": 310500, "likeCount": 15200 }
+      ]
+    },
+    {
+      "channelId": "UCcnDemoCrumbAndCrust001",
+      "handle": "@demo.crumbandcrust",
+      "title": "Crumb & Crust (demo)",
+      "videos": [
+        { "videoId": "cnDemoBak01", "title": "My Sourdough Schedule for People With Jobs", "publishedAt": "2025-10-03T12:00:00Z", "durationSeconds": 760, "viewCount": 154000, "likeCount": 6900 },
+        { "videoId": "cnDemoBak02", "title": "5 Sourdough Mistakes I Made for a Year", "publishedAt": "2025-08-29T12:00:00Z", "durationSeconds": 902, "viewCount": 402000, "likeCount": 18800 },
+        { "videoId": "cnDemoBak03", "title": "Is a Dutch Oven Worth It? (Tested)", "publishedAt": "2025-07-11T12:00:00Z", "durationSeconds": 535, "viewCount": 88400, "likeCount": 3100 },
+        { "videoId": "cnDemoBak04", "title": "Why Is My Sourdough Dense?", "publishedAt": "2025-06-06T12:00:00Z", "durationSeconds": 617, "viewCount": 267000, "likeCount": 11300 }
+      ]
+    },
+    {
+      "channelId": "UCcnDemoCellByCell000001",
+      "handle": "@demo.cellbycell",
+      "title": "Cell by Cell (demo)",
+      "videos": [
+        { "videoId": "cnDemoXls01", "title": "Pivot Tables in 8 Minutes (Beginner)", "publishedAt": "2025-09-30T17:00:00Z", "durationSeconds": 501, "viewCount": 512000, "likeCount": 20400 },
+        { "videoId": "cnDemoXls02", "title": "Stop Using VLOOKUP", "publishedAt": "2025-09-02T17:00:00Z", "durationSeconds": 464, "viewCount": 389000, "likeCount": 16700 },
+        { "videoId": "cnDemoXls03", "title": "How I Clean Messy Data Before Every Report", "publishedAt": "2025-07-22T17:00:00Z", "durationSeconds": 790, "viewCount": 74200, "likeCount": 2900 },
+        { "videoId": "cnDemoXls04", "title": "Excel vs Google Sheets for Pivot Tables", "publishedAt": "2025-06-17T17:00:00Z", "durationSeconds": 570, "viewCount": 121000, "likeCount": 4400 }
+      ]
+    }
+  ]
+}

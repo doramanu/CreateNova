@@ -6,6 +6,8 @@ import * as brand from './views/brand.js';
 import * as packaging from './views/package.js';
 import * as exporting from './views/export.js';
 import * as tools from './views/tools.js';
+import * as research from './views/research.js';
+import * as calendar from './views/calendar.js';
 
 const els = {
   app: document.getElementById('app'),
@@ -13,7 +15,9 @@ const els = {
   inspector: document.getElementById('inspector'),
   list: document.getElementById('project-list'),
   badge: document.getElementById('mode-badge'),
-  toolsLink: document.getElementById('tools-link')
+  toolsLink: document.getElementById('tools-link'),
+  researchLink: document.getElementById('research-link'),
+  calendarLink: document.getElementById('calendar-link')
 };
 
 const STAGE_LABEL = { brief: 'Brief', 'ready to generate': 'Ready to generate', packaging: 'Packaging', exported: 'Exported' };
@@ -78,7 +82,10 @@ function renderRail() {
       class: 'rail-item', href: `#/p/${p.id}/${p.readyVariants ? 'package' : 'brief'}`, 'aria-current': p.id === current ? 'page' : null
     }, h('span', { class: 't' }, p.title), h('span', { class: 's' }, `${STAGE_LABEL[p.stage] || p.stage} · ${timeAgo(p.updatedAt)}`))))
     : h('li', { class: 'rail-item' }, h('span', { class: 's' }, 'No projects yet')));
-  els.toolsLink.setAttribute('aria-current', location.hash === '#/tools' ? 'page' : 'false');
+  const page = location.hash.split('?')[0];
+  els.toolsLink.setAttribute('aria-current', page === '#/tools' ? 'page' : 'false');
+  els.researchLink.setAttribute('aria-current', page === '#/research' ? 'page' : 'false');
+  els.calendarLink.setAttribute('aria-current', page === '#/calendar' ? 'page' : 'false');
 }
 
 let cleanup = null;
@@ -105,6 +112,12 @@ async function route() {
     } else if (hash === '#/tools') {
       ctx.bundle = null;
       cleanup = await tools.render(ctx);
+    } else if (hash.split('?')[0] === '#/research') {
+      ctx.bundle = null;
+      cleanup = await research.render(ctx);
+    } else if (hash === '#/calendar') {
+      ctx.bundle = null;
+      cleanup = await calendar.render(ctx);
     } else {
       ctx.bundle = null;
       cleanup = await home.render(ctx);

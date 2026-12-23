@@ -6,7 +6,7 @@ import { reviewPackage } from '/shared/review.js';
 export async function render(ctx) {
   const projectId = ctx.bundle.project.id;
   const variants = ctx.bundle.variants.filter((v) => v.version > 0);
-  const review = reviewPackage(variants, ctx.bundle.segments);
+  const review = reviewPackage(variants, ctx.bundle.segments, { references: ctx.bundle.references });
   const include = new Set(variants.map((v) => v.id));
   const result = h('div', { 'aria-live': 'polite' });
   const exportBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => run() });

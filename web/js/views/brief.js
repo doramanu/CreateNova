@@ -1,6 +1,9 @@
 import { api } from '../api.js';
 import { h, mount, toast, debounce, choose } from '../dom.js';
 import { parseTranscript, formatTimestamp, transcriptDuration, MAX_TRANSCRIPT_CHARS } from '/shared/transcript.js';
+import { SOURCE_LABEL } from './research.js';
+
+const MAX_LINKED = 8;
 
 const MAX_FILE_BYTES = 1024 * 1024;
 
@@ -39,7 +42,7 @@ export async function render(ctx) {
   }, 700);
 
   const onInput = (key) => (e) => {
-    pending[key] = e.target.value;
+    pending[key] = key === 'plannedFor' ? e.target.value || null : e.target.value;
     status.dataset.unsaved = 'true';
     setStatus('Unsaved changes');
     if (key === 'transcript') updateTranscriptInfo();
@@ -104,15 +107,66 @@ export async function render(ctx) {
     ctx.go('#/');
   };
 
+  // ---------- references ----------
+  const refsEl = h('section', { class: 'card card-pad stack-sm', style: { marginTop: '18px' }, 'aria-label': 'References' });
+
+  function renderRefs() {
+    const refs = ctx.bundle.references || [];
+    mount(refsEl,
+      h('div', { class: 'row' }, h('h2', null, 'References'), h('span', { class: 'faint small' }, `${refs.length} of ${MAX_LINKED}`), h('span', { class: 'spacer' }),
+        h('button', { class: 'btn small', type: 'button', disabled: refs.length >= MAX_LINKED, onclick: addRefs }, 'Add from research board')),
+      h('p', { class: 'faint small' }, 'Optional. Videos to learn from: generation borrows their structure, never their wording or facts, and a title that copies one gets flagged.'),
+      refs.length
+        ? h('ul', { class: 'ref-links' }, refs.map((r) => h('li', null,
+          h('div', { class: 'grow' }, h('a', { href: `#/research?ref=${r.id}` }, r.title),
+            h('div', { class: 'faint small' }, [r.channelTitle, SOURCE_LABEL[r.source]].filter(Boolean).join(' · '))),
+          h('input', { class: 'input small', value: r.note, maxlength: 300, placeholder: 'What to borrow', 'aria-label': `What to borrow from ${r.title}`,
+            onchange: async (e) => {
+              try { ctx.bundle.references = await api.linkReference(project.id, r.id, e.target.value); } catch (err) { toast(err.message, { error: true }); }
+            } }),
+          h('button', { class: 'btn small ghost', type: 'button', 'aria-label': `Unlink ${r.title}`, onclick: async () => {
+            try {
+              await api.unlinkReference(project.id, r.id);
+              ctx.bundle.references = ctx.bundle.references.filter((x) => x.id !== r.id);
+              renderRefs();
+            } catch (err) { toast(err.message, { error: true }); }
+          } }, 'Unlink'))))
+        : h('p', { class: 'muted small' }, 'None linked.'));
+  }
+
+  async function addRefs() {
+    let board;
+    try { board = await api.references(); } catch (err) { toast(err.message, { error: true }); return; }
+    const linked = new Set((ctx.bundle.references || []).map((r) => r.id));
+    const options = board.references.filter((r) => !linked.has(r.id));
+    if (!options.length) {
+      toast(board.references.length ? 'Every reference on your board is already linked.' : 'Your research board is empty. Save some videos there first.');
+      return;
+    }
+    const picked = new Set();
+    const ok = await choose({ title: 'Add references',
+      body: h('div', { class: 'stack-sm pick-list' }, options.map((r) => h('label', { class: 'row' },
+        h('input', { type: 'checkbox', onchange: (e) => { if (e.target.checked) picked.add(r.id); else picked.delete(r.id); } }),
+        h('span', null, r.title, h('span', { class: 'faint small' }, r.channelTitle ? ` · ${r.channelTitle}` : ''))))),
+      actions: [{ key: 'cancel', label: 'Cancel' }, { key: 'add', label: 'Link selected', primary: true }] });
+    if (!ok || !picked.size) return;
+    try {
+      for (const id of picked) ctx.bundle.references = await api.linkReference(project.id, id, board.references.find((r) => r.id === id).observation.slice(0, 300));
+    } catch (err) { toast(err.message, { error: true }); }
+    renderRefs();
+  }
+
   mount(ctx.main, h('div', { class: 'main-inner' },
     ctx.projectHeader('brief'),
     h('div', { class: 'grid-2' },
       h('div', { class: 'stack' },
         field('title', 'Working title', 'Only for you; the options are generated separately.', h('input', { class: 'input', value: project.title, maxlength: 120, required: true })),
-        field('topic', 'Topic', 'A short noun phrase, e.g. "home recording audio". Used to frame the options.', h('input', { class: 'input', value: project.topic, maxlength: 120 }))),
+        field('topic', 'Topic', 'A short noun phrase, e.g. "home recording audio". Used to frame the options.', h('input', { class: 'input', value: project.topic, maxlength: 120 })),
+        field('plannedFor', 'Planned publish date', 'Optional. Puts the project on the calendar.', h('input', { class: 'input', type: 'date', value: project.plannedFor || '' }))),
       h('div', { class: 'stack' },
         field('audience', 'Who is it for?', 'The one viewer you most want to click.', h('textarea', { class: 'input', rows: 2, maxlength: 400 }, project.audience)),
         field('goal', 'What does the video deliver?', 'The promise the packaging has to keep.', h('textarea', { class: 'input', rows: 2, maxlength: 600 }, project.goal)))),
+    refsEl,
     h('div', { class: 'stack', style: { marginTop: '18px' } },
       h('div', { class: 'row' },
         h('label', { class: 'field', for: 'f-transcript', style: { fontWeight: 600 } }, 'Transcript'),
@@ -132,6 +186,7 @@ export async function render(ctx) {
         h('button', { class: 'btn ghost danger small', type: 'button', onclick: remove }, 'Delete project'),
         h('button', { class: 'btn primary', type: 'button', onclick: async () => { await save.flush(); ctx.go(`#/p/${project.id}/package`); } }, 'Continue to package →')))));
 
+  renderRefs();
   updateTranscriptInfo();
   return () => save.flush();
 }

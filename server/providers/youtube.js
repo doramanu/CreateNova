@@ -1,0 +1,95 @@
+// YouTube metadata providers. The live one uses only documented YouTube Data API v3 endpoints and fields
+// (videos.list, channels.list, playlistItems.list; one quota unit each). Nothing is scraped. The fixture
+// one serves clearly fictional demo channels so the research board works with no key and no network.
+
+import fs from 'node:fs';
+import { ProviderError } from '../lib/errors.js';
+import { parseIsoDuration, watchUrl } from '../../shared/youtube.js';
+
+/** Quota cost of each operation, in Data API units. */
+export const COST = { videos: 1, channelUploads: 3 };
+
+function normalizeVideo(item) {
+  const sn = item.snippet || {};
+  const thumbs = sn.thumbnails || {};
+  const num = (v) => (v == null || v === '' ? null : Number(v));
+  return {
+    videoId: item.id,
+    url: watchUrl(item.id),
+    title: sn.title || '',
+    channelId: sn.channelId || null,
+    channelTitle: sn.channelTitle || '',
+    publishedAt: sn.publishedAt || null,
+    durationSeconds: parseIsoDuration(item.contentDetails?.duration),
+    viewCount: num(item.statistics?.viewCount),
+    likeCount: num(item.statistics?.likeCount),
+    thumbnailUrl: (thumbs.medium || thumbs.high || thumbs.default)?.url || null
+  };
+}
+
+export function createYouTubeDataProvider({ apiKey, baseUrl = 'https://www.googleapis.com/youtube/v3', fetchImpl = fetch, timeoutMs = 10_000 }) {
+  if (!apiKey) throw new Error('YOUTUBE_API_KEY is required for YOUTUBE_PROVIDER=youtube');
+
+  async function call(resource, params) {
+    const url = new URL(`${baseUrl}/${resource}`);
+    for (const [k, v] of Object.entries({ ...params, key: apiKey })) url.searchParams.set(k, v);
+    let res;
+    try {
+      res = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs), headers: { Accept: 'application/json' } });
+    } catch (err) {
+      throw new ProviderError(`YouTube didn't respond (${err.name === 'TimeoutError' ? 'timed out' : 'network error'}).`, { code: 'youtube_unavailable', retryable: true });
+    }
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      const reason = body?.error?.errors?.[0]?.reason || '';
+      if (['quotaExceeded', 'dailyLimitExceeded', 'rateLimitExceeded'].includes(reason)) {
+        throw new ProviderError('The YouTube API quota for today is used up. It resets at midnight Pacific time.', { code: 'quota_exceeded' });
+      }
+      if (reason === 'keyInvalid' || (res.status === 400 && /api key/i.test(body?.error?.message || ''))) {
+        throw new ProviderError('YouTube rejected the API key. Check YOUTUBE_API_KEY.', { code: 'key_invalid' });
+      }
+      if (res.status === 403) throw new ProviderError('YouTube refused the request (check the key has the YouTube Data API enabled).', { code: 'forbidden' });
+      throw new ProviderError(`YouTube returned ${res.status}.`, { code: 'youtube_unavailable', retryable: res.status >= 500 });
+    }
+    return body || {};
+  }
+
+  return {
+    name: 'youtube-api',
+    async videos(ids) {
+      if (!ids.length) return [];
+      const body = await call('videos', { part: 'snippet,contentDetails,statistics', id: ids.join(','), maxResults: String(ids.length) });
+      return (body.items || []).map(normalizeVideo);
+    },
+    async channelUploads(ref, max = 10) {
+      const lookup = ref.handle ? { forHandle: ref.handle } : { id: ref.channelId };
+      const ch = (await call('channels', { part: 'snippet,contentDetails', ...lookup })).items?.[0];
+      if (!ch) return null;
+      const uploads = ch.contentDetails?.relatedPlaylists?.uploads;
+      const items = uploads ? (await call('playlistItems', { part: 'contentDetails', playlistId: uploads, maxResults: String(max) })).items || [] : [];
+      const ids = items.map((i) => i.contentDetails?.videoId).filter(Boolean);
+      return { channel: { channelId: ch.id, title: ch.snippet?.title || '', handle: ch.snippet?.customUrl || ref.handle || null }, videos: await this.videos(ids) };
+    }
+  };
+}
+
+/** Demo data: fictional channels and videos, labelled as such everywhere they appear. */
+export function createFixtureYouTubeProvider({ file = new URL('../../fixtures/youtube.json', import.meta.url) } = {}) {
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const videos = data.channels.flatMap((c) => c.videos.map((v) => ({ ...v, channelId: c.channelId, channelTitle: c.title })));
+  const shape = (v) => ({ ...v, url: watchUrl(v.videoId), thumbnailUrl: null });
+  return {
+    name: 'fixture',
+    async videos(ids) {
+      return ids.map((id) => videos.find((v) => v.videoId === id)).filter(Boolean).map(shape);
+    },
+    async channelUploads(ref, max = 10) {
+      const c = data.channels.find((x) => (ref.handle ? x.handle === ref.handle : x.channelId === ref.channelId));
+      if (!c) return null;
+      return { channel: { channelId: c.channelId, title: c.title, handle: c.handle },
+        videos: videos.filter((v) => v.channelId === c.channelId).slice(0, max).map(shape) };
+    },
+    /** For the UI's "try one of these" hint in demo mode. */
+    samples: () => ({ handles: data.channels.map((c) => c.handle), videoUrl: watchUrl(data.channels[0].videos[0].videoId) })
+  };
+}

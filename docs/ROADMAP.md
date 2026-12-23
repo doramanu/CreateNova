@@ -62,14 +62,29 @@ Phase 2 was widened from "design studio" to three parts. A creator tool is only 
 - A side-by-side desktop preview (the phone preview exists).
 - Background removal for face photos. Upload a transparent PNG for now.
 
-## Phase 3: Research and planning (about 2 weeks)
+## Phase 3: Research and planning (done)
 
-- A research board: save reference videos with their URL, date and a one-line "what to learn". Observations are kept separate from AI suggestions.
-- Keyword clusters from the existing suggestion tool, labelled as phrasing ideas, never as search volume.
-- A content calendar and briefs built from saved references.
-- A pilot of the YouTube Data API for public video metadata. Use documented fields only, record where data came from and when, handle quota, and provide a fixture mode. No scraping.
+### 3A. Research board and YouTube data (done)
 
-**Exit gate:** a saved reference feeds a brief and the package it influenced.
+- Save reference videos by link (watch, youtu.be, Shorts, embed or a bare id) or by hand, or browse a channel's latest uploads by @handle. Each card keeps three things visibly apart: what YouTube or the creator says (title, channel, date, views "as of"), the creator's own note and tags, and the title patterns the app detected.
+- A patterns summary across the board (questions, numbers, comparisons, first person, how-to, price, timeframe…), described as how titles are built, never as why a video did well.
+- The YouTube Data API v3 behind a provider interface, with documented fields only (`videos.list`, `channels.list`, `playlistItems.list`). A daily unit budget counted in YouTube's Pacific-time day, a response cache (6 h for videos, 1 h for channels), and source and fetch time stored on every reference. A fixture mode with three fictional channels needs no key. No scraping.
+
+### 3B. Briefs and lineage (done)
+
+- Link up to 8 references to a brief, each with a note on what to borrow, or start a brief straight from a reference.
+- Generation receives the references as quoted data: the OpenAI prompt says they inform structure only and must not be copied. The offline provider borrows the dominant pattern (for example a question) and says so in the rationale.
+- Each generated version stores a snapshot of the references it used. A reference lists the briefs it feeds, the options generated with it and the exports they reached. The export manifest records references per option.
+- An originality guard flags any option whose title is too close to a linked reference: a word overlap of 75% or more, or a shared run of five words.
+
+### 3C. Planning (done)
+
+- A planned publish date on the brief, a month calendar coloured by stage, a "coming up" list for the next 14 days, and quick scheduling for undated projects.
+- Keyword suggestions grouped by intent (compare, buy, learn, fix, question) and by shared modifiers, labelled as phrasing ideas, never as search volume.
+
+**Exit gate (met):** a saved reference feeds a brief and the package it influenced. Covered by an API test and by browser e2e steps 13–17: add a reference, start a brief from it, generate, see *Shaped by* on the options, then see those options listed on the reference.
+
+**Follow-ups:** per-video notes on thumbnails (the API gives the image, not what works in it); a watchlist that refreshes saved channels on a schedule; calendar export (iCal).
 
 ## Phase 4: Results and learning (about 2 weeks)
 
