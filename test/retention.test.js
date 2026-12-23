@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Retention, RETENTION_DAYS, REFRESH_AFTER_DAYS } from '../server/retention.js';
+import { Retention, RETENTION_DAYS, REFRESH_AFTER_DAYS, IDEA_SOURCE_DAYS, lineageRef } from '../server/retention.js';
 import { YouTubeService } from '../server/youtube.js';
 import { openDb, LOCAL_USER_ID } from '../server/db.js';
 import { Store } from '../server/store.js';
 import { buildMessages } from '../server/providers/openaiText.js';
 import { parseTranscript } from '../shared/transcript.js';
 import { ANGLES } from '../shared/angles.js';
-import { startTestServer, silentLog } from './helpers.js';
+import { startTestServer, silentLog, pngDataUrl, DEMO_TRANSCRIPT } from './helpers.js';
 
 const NOW = new Date('2031-03-01T12:00:00.000Z');
 const daysAgo = (d) => new Date(NOW - d * 86_400_000).toISOString();
@@ -167,5 +167,78 @@ test('Refresh on a cleared reference fills it in again, or clears it when the vi
     assert.equal(gone.body.cleared, 'removed');
     assert.equal(gone.body.viewCount, null);
     assert.equal(gone.body.observation, 'cold open');
+  } finally { await srv.close(); }
+});
+
+// ---- ideas, generated versions and exports ------------------------------------------------------
+
+test('a lasting record keeps a YouTube reference\'s id, link and source, but not its title', () => {
+  const api = { id: 'a', url: 'u', source: 'youtube-api', title: 'T', channelTitle: 'C' };
+  assert.deepEqual(lineageRef(api, { channel: true }), { id: 'a', url: 'u', source: 'youtube-api' });
+  assert.deepEqual(lineageRef({ ...api, source: 'manual' }, { channel: true }), { id: 'a', url: 'u', source: 'manual', title: 'T', channel: 'C' });
+  assert.deepEqual(lineageRef({ ...api, source: 'fixture' }), { id: 'a', url: 'u', source: 'fixture', title: 'T' });
+});
+
+test('ideas lose their YouTube source details after 29 days; the text, video id and search phrase stay', () => inDir(async (dir) => {
+  const s = setup(dir, fakeApi());
+  try {
+    const outlier = s.store.createIdea(LOCAL_USER_ID, { text: 'My angle on budget mics', source: 'outlier', sourceRef: { videoId: id(1), title: 'Their title', channelTitle: 'Them', score: 4.2 } });
+    const question = s.store.createIdea(LOCAL_USER_ID, { text: 'Answer: does a pop filter help?', source: 'question', sourceRef: { question: 'does a pop filter help?', asked: 3, videoId: id(2), title: 'Theirs' } });
+    const search = s.store.createIdea(LOCAL_USER_ID, { text: 'budget microphone', source: 'search', sourceRef: { query: 'budget microphone', verdict: 'open' } });
+    const recent = s.store.createIdea(LOCAL_USER_ID, { text: 'Fresh one', source: 'outlier', sourceRef: { videoId: id(3), title: 'New', score: 2 } });
+    s.db.prepare('UPDATE ideas SET created_at = ? WHERE id != ?').run(daysAgo(IDEA_SOURCE_DAYS + 1), recent.id);
+    s.db.prepare('UPDATE ideas SET created_at = ? WHERE id = ?').run(daysAgo(IDEA_SOURCE_DAYS - 1), recent.id);
+
+    const result = await s.retention.run();
+    assert.equal(result.ideasCleared, 3);
+    assert.deepEqual(s.store.getIdea(outlier.id).sourceRef, { videoId: id(1), cleared: true });
+    assert.deepEqual(s.store.getIdea(question.id).sourceRef, { videoId: id(2), cleared: true });
+    assert.deepEqual(s.store.getIdea(search.id).sourceRef, { query: 'budget microphone', cleared: true });
+    assert.equal(s.store.getIdea(outlier.id).text, 'My angle on budget mics');
+    assert.equal(s.store.getIdea(recent.id).sourceRef.title, 'New', 'a recent idea keeps its details');
+    assert.equal((await s.retention.run()).ideasCleared, 0, 'nothing to do the second time');
+  } finally { s.db.close(); }
+}));
+
+test('generated versions and exports name YouTube references through the board, and older copies are cleaned', async () => {
+  const srv = await startTestServer({ providers: { youtube: fakeApi().provider } });
+  try {
+    const ref = (await srv.call('POST', '/api/references', { url: `https://youtu.be/${id(9)}` })).body;
+    const manual = (await srv.call('POST', '/api/references', { manual: { title: 'Why Is My Bread Flat?' } })).body;
+    const project = (await srv.call('POST', '/api/projects', { title: 'Budget mic audio', transcript: DEMO_TRANSCRIPT })).body.project;
+    for (const r of [ref, manual]) await srv.call('PUT', `/api/projects/${project.id}/references/${r.id}`, {});
+    const gen = await srv.call('POST', `/api/projects/${project.id}/generate`, {});
+    await srv.runner.wait(gen.body.job.id);
+
+    const bundle = (await srv.call('GET', `/api/projects/${project.id}`)).body;
+    const snap = (v) => Object.fromEntries(v.references.map((r) => [r.source, r]));
+    for (const v of bundle.variants) {
+      assert.deepEqual(snap(v)['youtube-api'], { id: ref.id, url: ref.url, source: 'youtube-api' });
+      assert.equal(snap(v).manual.title, 'Why Is My Bread Flat?');
+    }
+    assert.equal(bundle.referenceTitles[ref.id], `Fresh title ${id(9)}`, 'the page names it from the board');
+
+    const v = bundle.variants[0];
+    const exp = (await srv.call('POST', `/api/projects/${project.id}/exports`, { variants: [{ id: v.id, version: v.version, image: pngDataUrl() }] })).body;
+    const top = exp.references.find((r) => r.source === 'youtube-api');
+    assert.ok(!('title' in top) && !('channel' in top) && top.fetchedAt, JSON.stringify(top));
+    assert.ok(!('title' in exp.variants[0].references.find((r) => r.source === 'youtube-api')));
+
+    // Records saved before this change held titles: the retention pass removes them, in the database and on disk.
+    const legacy = (refs) => refs.map((r) => (r.source === 'youtube-api' ? { ...r, title: 'Old title', channel: 'Them' } : r));
+    const row = srv.db.prepare('SELECT variant_id, version, data FROM variant_versions WHERE variant_id = ?').get(v.id);
+    srv.db.prepare('UPDATE variant_versions SET data = ? WHERE variant_id = ? AND version = ?')
+      .run(JSON.stringify({ ...JSON.parse(row.data), references: legacy(JSON.parse(row.data).references) }), row.variant_id, row.version);
+    const old = { ...exp, references: legacy(exp.references), variants: exp.variants.map((x) => ({ ...x, references: legacy(x.references) })) };
+    srv.store.replaceExportManifest(exp.exportId, old);
+    const file = path.join(srv.dir, 'exports', project.id, exp.exportId, 'manifest.json');
+    fs.writeFileSync(file, JSON.stringify(old));
+
+    assert.equal(srv.retention.stripSnapshots(), 2);
+    assert.ok(!JSON.stringify(srv.store.getVersion(v.id, row.version)).includes('Old title'));
+    assert.ok(!fs.readFileSync(file, 'utf8').includes('Old title'));
+    const stored = srv.store.listExports(project.id).find((e) => e.exportId === exp.exportId);
+    assert.ok(!JSON.stringify(stored).includes('Old title') && JSON.stringify(stored).includes('Why Is My Bread Flat?'), 'hand-entered titles stay');
+    assert.equal(srv.retention.stripSnapshots(), 0);
   } finally { await srv.close(); }
 });

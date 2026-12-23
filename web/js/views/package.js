@@ -17,6 +17,13 @@ const SAVE_DELAY = 700;
 
 export async function render(ctx) {
   const projectId = ctx.bundle.project.id;
+  // A version records which references shaped it; YouTube titles come from the research board (30-day rule).
+  const lineageItem = (r) => {
+    const title = r.title || ctx.bundle.referenceTitles?.[r.id];
+    return h('li', null, title ? h('a', { href: `#/research?ref=${r.id}` }, title)
+      : r.url ? h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' }, 'A video no longer on your research board') : 'A reference no longer on your research board',
+    h('span', { class: 'faint small' }, ` · ${SOURCE_LABEL[r.source] || r.source}`));
+  };
   const local = new Map();   // variantId -> { title?, layers? } unsaved or not-yet-confirmed edits
   const savers = new Map();  // variantId -> { pending, chain, timer }
   let review = {};
@@ -634,7 +641,7 @@ export async function render(ctx) {
       v.rationale ? h('div', { class: 'stack-sm' }, h('h3', null, 'Why this framing'), h('p', { class: 'muted' }, v.rationale)) : null,
       v.references?.length ? h('div', { class: 'stack-sm' }, h('h3', null, 'Shaped by'),
         h('p', { class: 'muted small' }, 'Reference videos linked to the brief when this version was generated. They inform structure only; every fact is checked against your transcript.'),
-        h('ul', { class: 'lineage' }, v.references.map((r) => h('li', null, h('a', { href: `#/research?ref=${r.id}` }, r.title), h('span', { class: 'faint small' }, ` · ${SOURCE_LABEL[r.source] || r.source}`))))) : null,
+        h('ul', { class: 'lineage' }, v.references.map(lineageItem))) : null,
       v.lessons?.length ? h('div', { class: 'stack-sm' }, h('h3', null, 'Lessons applied'),
         h('p', { class: 'muted small' }, 'Your lessons linked to the brief when this version was generated. They steer framing; they are not facts.'),
         h('ul', { class: 'lineage' }, v.lessons.map((l) => h('li', null, h('a', { href: `#/insights?lesson=${l.id}` }, l.text), h('span', { class: 'faint small' }, ` · ${l.observedOn}`))))) : null,

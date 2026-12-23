@@ -315,6 +315,8 @@ export async function render(ctx) {
 
   function origin(idea) {
     const r = idea.sourceRef || {};
+    // YouTube's rules allow 30 days: after that an idea keeps its text, the video's id and your search phrase.
+    if (r.cleared) return `${IDEA_SOURCE[idea.source]}${r.query ? `: "${r.query}"` : ''} · YouTube details removed after 30 days`;
     if (idea.source === 'outlier' && r.title) return `${IDEA_SOURCE.outlier}: "${r.title}"${r.channelTitle ? ` (${r.channelTitle}` : ''}${r.score ? `, ${times(r.score)} its median)` : r.channelTitle ? ')' : ''}`;
     if (idea.source === 'question' && r.asked) return `${IDEA_SOURCE.question} ${r.asked > 1 ? `${r.asked} times` : 'once'}${r.title ? ` under "${r.title}"` : ''}`;
     if (idea.source === 'search' && r.query) return `${IDEA_SOURCE.search}: "${r.query}"${r.verdict ? ` (${SEARCH_VERDICT[r.verdict] || r.verdict})` : ''}`;

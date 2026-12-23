@@ -3,6 +3,7 @@ import { defaultLayerDoc, proceduralBackground, applyBrand, brandPalette } from 
 import { parseTranscript } from '../shared/transcript.js';
 import { validateGeneration } from './providers/schema.js';
 import { seedFrom } from './providers/images.js';
+import { lineageRef } from './retention.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -105,7 +106,7 @@ export class JobRunner {
           generation: variation,
           provider: this.textProvider.name,
           note,
-          references: linked.map((r) => ({ id: r.id, title: r.title, url: r.url, source: r.source })),
+          references: linked.map((r) => lineageRef(r)),
           lessons: lessons.map(({ id, text, observedOn }) => ({ id, text, observedOn })),
           layers: applyBrand(defaultLayerDoc({ thumbnailText: copy.thumbnailText, background }), project.brand, angle.key)
         }, { source: 'generated' });
