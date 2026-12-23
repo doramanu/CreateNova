@@ -8,6 +8,17 @@
 
 Runs fully offline in demo mode: no API key, no network, deterministic output.
 
+![Three framings of one video. Option 3 promises ten microphones; the panel shows the four transcript lines that say three, with a one-click fix.](docs/images/flagged.png)
+
+<details>
+<summary>After applying the fixes: every promise backed, and the thumbnail editor with image layers</summary>
+
+![The same three options after the fixes, all marked as backed by the video, with the thumbnail editor open.](docs/images/studio.png)
+
+</details>
+
+Both screenshots come from the browser end-to-end test, which takes them on every CI run.
+
 ---
 
 ## Quick start
@@ -22,10 +33,10 @@ npm start            # http://127.0.0.1:3000
 A sample project is created on first start. Open it from the sidebar to see a flagged option straight away.
 
 ```bash
-npm test             # 108 tests: checker, API flow, accounts, uploads, exports, research, results, statistics, eval maths
+npm test             # 113 tests: checker, API flow, accounts, uploads, exports, research, results, statistics, eval maths
 npm run check        # tests + parse and import check of every browser module
 npm run e2e          # drives the whole app in headless Chrome/Edge over CDP; screenshots in e2e-artifacts/
-npm run eval         # checker accuracy on 237 labelled cases + groundedness of generated options
+npm run eval         # checker accuracy on 326 labelled cases + groundedness of generated options
 npm run eval:agreement  # how often two labellers agree on the held-out cases
 npm run dev          # restart on file changes
 ```
@@ -89,28 +100,28 @@ The checker is rule-based on purpose. It runs identically in the browser (live f
 
 ### How accurate it is
 
-Measured by [`npm run eval`](eval/README.md) on 237 labelled cases over 16 transcripts. The 87 held-out cases come
+Measured by [`npm run eval`](eval/README.md) on 326 labelled cases over 22 transcripts. The 89 held-out cases come
 from six transcripts that an agent wrote without seeing the checker. A second agent labelled the same copy blind and
-agreed on 87 of 90. The 3 disputed cases aren't scored. The labels were committed before the checker being measured
-ever ran on them:
+agreed on 89 of 90; the disputed case isn't scored. The labels were committed, with the previous checker's score on
+them, before the current checker ever ran on them:
 
-| | Dev (150 cases) | Held out (87 cases) |
+| | Dev (237 cases) | Held out (89 cases) |
 |---|--:|--:|
-| All rules: precision / recall / F1 | 97% / 89% / 93% | 75% / 64% / 69% |
-| Blocks export when it should: precision / recall | 100% / 100% | 65% / 38% |
+| All rules: precision / recall / F1 | 95% / 86% / 90% | 77% / 77% / 77% |
+| Blocks export when it should: precision / recall | 97% / 82% | 85% / 61% |
 
-The held-out column is the honest estimate. It was measured once, before any fix it might have prompted. The latest
-round of fixes lifted dev F1 by ten points and held-out F1 by three: most of what they handle, such as unnumbered
-lists, "two of them" and "$4 a pound", rarely comes up in copy written by someone else.
+The held-out column is the honest estimate, measured once. On copy written by someone else, the checker:
+- catches about three in four problems;
+- blocks about three in five of the exports it should;
+- is right about six times in seven when it blocks.
 
-On new copy, the checker:
-- catches about two in three problems;
-- blocks about two in five of the exports it should;
-- gets about a third of its blocks wrong.
+The last round of fixes raised held-out F1 from 70% to 77% and blocking recall from 42% to 61%. Those fixes came
+from misses on copy someone else wrote, and they carried over to new copy. The round before, the fixes came from the
+author's own copy and barely moved the held-out number.
 
-The weakest rule is off-topic detection. A stemmer bug ("changing" vs "change") raises false alarms, and word
-overlap can't tell "I won't cover flash" from covering it. Both labellers are instances of the same model, so their
-agreement isn't independent human judgement. [eval/README.md](eval/README.md) lists every miss by cause.
+Remaining weak spots: units the checker doesn't know ("80 WPM"), and a new subject inside an otherwise covered
+title ("Paint a Room and the Ceiling"). Both labellers are instances of the same model, so their agreement isn't
+independent human judgement. [eval/README.md](eval/README.md) lists every miss by cause.
 
 ## Architecture
 
@@ -170,7 +181,7 @@ The browser end-to-end step also signs up, signs out and signs back in on a seco
 
 ## Status
 
-**Done:** Phases 1–7 of the [roadmap](docs/ROADMAP.md):
+**Done:** Phases 1–8 of the [roadmap](docs/ROADMAP.md):
 - **Phase 1:** the core flow.
 - **Phase 2:** the design studio, CI, Docker, metrics and the eval.
 - **Phase 3:** the research board, YouTube metadata, reference lineage, the calendar and keyword groups.
@@ -178,8 +189,9 @@ The browser end-to-end step also signs up, signs out and signs back in on a seco
 - **Phase 5:** optional accounts with per-account data, verified backups, a load benchmark, an accessibility audit, 150 labelled eval cases and an opt-in pilot report.
 - **Phase 6:** visual distinctness of thumbnails, measured on 220 labelled image pairs (held out: 95.8% precision and recall).
 - **Phase 7:** a second round of checker fixes, measured on a fresh held-out set that was written without seeing the checker and labelled twice (held-out F1 66% → 69%).
+- **Phase 8:** checker v3 from the misses on that fresh set, measured on a second fresh set (held-out F1 70% → 77%, blocking recall 42% → 61%), plus screenshots.
 
-**Next:** running the creator pilot ([PILOT.md](docs/PILOT.md)) and a public demo. On the checker side, the published held-out misses come next: the stemmer bug and set-aside subjects in off-topic, experience claims with any verb, and contradicted absolutes that should block. They will need another fresh set to measure.
+**Next:** running the creator pilot ([PILOT.md](docs/PILOT.md)) and a public demo. On the checker side, the published held-out misses come next: unknown units, new subjects inside a covered title, and prices bound to the wrong item. They will need another fresh set to measure, ideally labelled by pilot creators.
 
 Not built yet: a direct YouTube Analytics connection ([designed](docs/ANALYTICS_OAUTH.md)). CreateNova only reads public video metadata and the files you give it, and never writes to YouTube.
 
