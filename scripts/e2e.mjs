@@ -573,19 +573,24 @@ try {
   await shot('06-narrow');
   ok('narrow viewport renders');
 
-  // The light theme shares the layout; photograph (and so audit) every page in it too.
+  // Every page again in both themes, now that the demo data is full (projects, references, radar, a test):
+  // D-* (dark) and L-* (light). These are audited like the rest and feed the README screenshots.
   await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 960, deviceScaleFactor: 1, mobile: false });
-  await ev(`localStorage.setItem('cn-theme', 'light'); document.documentElement.dataset.theme = 'light'`);
-  const lightPages = [['home', '#/'], ['projects', '#/projects'], ['research', '#/research'], ['radar', '#/radar'], ['insights', '#/insights'], ['calendar', '#/calendar'], ['tools', '#/tools'],
+  const tourPages = [['home', '#/'], ['projects', '#/projects'], ['research', '#/research'], ['radar', '#/radar'], ['insights', '#/insights'], ['calendar', '#/calendar'], ['tools', '#/tools'],
     ...['brief', 'brand', 'package', 'export', 'upload', 'results'].map((stage) => [stage, `#/p/${tested.project.id}/${stage}`])];
-  for (const [name, hash] of lightPages) {
-    await ev(`location.hash = '${hash}'`);
-    await waitFor(`document.querySelector('.main h1') && !document.querySelector('.main .loading')`, `light ${name}`);
-    await sleep(500);
-    await shot(`L-${name}`);
+  for (const [theme, prefix] of [['dark', 'D'], ['light', 'L']]) {
+    // Through the sidebar switch, as a creator would, so its label matches the theme.
+    await ev(`document.documentElement.dataset.theme === '${theme}' || document.getElementById('theme-toggle').click()`);
+    for (const [name, hash] of tourPages) {
+      await ev(`location.hash = '${hash}'`);
+      await waitFor(`document.querySelector('.main h1') && !document.querySelector('.main .loading')`, `${theme} ${name}`);
+      await sleep(500);
+      await ev(`document.querySelectorAll('.toast').forEach((t) => t.remove())`); // leftover "Saved" toasts from earlier steps
+      await shot(`${prefix}-${name}`);
+    }
   }
-  await ev(`localStorage.removeItem('cn-theme'); document.documentElement.dataset.theme = 'dark'`);
-  ok(`light theme: ${lightPages.length} pages photographed and audited`);
+  await ev(`document.getElementById('theme-toggle').click(); localStorage.removeItem('cn-theme')`); // back to dark, the default
+  ok(`both themes: ${tourPages.length} pages each photographed and audited with the full demo data`);
 
   const metrics = await (await fetch(`${appUrl}api/metrics`)).json();
   ok(`metrics: ${metrics.options.total} options generated, failure rate ${metrics.options.failureRate}, p95 ${metrics.options.p95Ms} ms`);
