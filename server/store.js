@@ -153,6 +153,41 @@ export class Store {
     }
   }
 
+  // ---- flag verdicts ----
+  listFlagFeedback(variantId) {
+    return this.db.prepare('SELECT flag_key, code, severity, verdict, reason, updated_at FROM flag_feedback WHERE variant_id = ? ORDER BY updated_at')
+      .all(variantId).map((r) => ({ key: r.flag_key, code: r.code, severity: r.severity, verdict: r.verdict, reason: r.reason, updatedAt: r.updated_at }));
+  }
+
+  /** Records, changes or (with verdict null) clears a verdict. A reason only goes with "wrong". */
+  setFlagFeedback(variantId, { key, code, severity, verdict, reason = null }) {
+    if (verdict == null) {
+      this.db.prepare('DELETE FROM flag_feedback WHERE variant_id = ? AND flag_key = ?').run(variantId, key);
+      return null;
+    }
+    const t = now();
+    const why = verdict === 'wrong' ? reason : null;
+    this.db.prepare(`INSERT INTO flag_feedback (variant_id, flag_key, code, severity, verdict, reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (variant_id, flag_key) DO UPDATE SET code = excluded.code, severity = excluded.severity, verdict = excluded.verdict,
+        reason = excluded.reason, updated_at = excluded.updated_at`)
+      .run(variantId, key, code, severity, verdict, why, t, t);
+    return { key, code, severity, verdict, reason: why, updatedAt: t };
+  }
+
+  /** How many times this person has called each rule "not a problem", and which rules they have quieted. */
+  flagRules(ownerId) {
+    const wrong = this.db.prepare(`SELECT f.code, COUNT(*) AS n FROM flag_feedback f JOIN variants v ON v.id = f.variant_id
+      JOIN projects p ON p.id = v.project_id WHERE p.owner_id = ? AND f.verdict = 'wrong' GROUP BY f.code`).all(owner(ownerId));
+    const quiet = this.db.prepare('SELECT code FROM quiet_rules WHERE owner_id = ? ORDER BY created_at').all(owner(ownerId));
+    return { wrong: Object.fromEntries(wrong.map((r) => [r.code, r.n])), quiet: quiet.map((r) => r.code) };
+  }
+
+  setQuietRule(ownerId, code, quiet) {
+    if (quiet) this.db.prepare('INSERT OR IGNORE INTO quiet_rules (owner_id, code, created_at) VALUES (?, ?, ?)').run(owner(ownerId), code, now());
+    else this.db.prepare('DELETE FROM quiet_rules WHERE owner_id = ? AND code = ?').run(owner(ownerId), code);
+    return this.flagRules(ownerId);
+  }
+
   listVersions(variantId) {
     return this.db.prepare('SELECT version, source, created_at, data FROM variant_versions WHERE variant_id = ? ORDER BY version DESC')
       .all(variantId).map((r) => ({ version: r.version, source: r.source, createdAt: r.created_at, ...parse(r.data) }));

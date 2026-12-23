@@ -14,6 +14,8 @@ import { MAX_TRANSCRIPT_CHARS, parseTranscript } from '../shared/transcript.js';
 import { validateLayerDoc, validateBrand, assetSources, thumbnailTextOf, THUMB_W, THUMB_H, DEFAULT_BRAND } from '../shared/layers.js';
 import { summarizeJobs } from './metrics.js';
 import { reviewPackage } from '../shared/review.js';
+import { FLAG_CODES } from '../shared/claims.js';
+import { VERDICTS, REASONS, QUIETABLE, isFlagKey } from '../shared/feedback.js';
 import { visualSignature, looksAlike } from '../shared/visual.js';
 import { decodePng } from './lib/png.js';
 import { ANGLES } from '../shared/angles.js';
@@ -264,6 +266,39 @@ export function createApp({ store, runner, youtube, config, log, dataDir }) {
     if (!target) throw notFound('Version');
     const { version, source, createdAt, ...data } = target;
     res.json(store.saveVariant(current.projectId, current.slot, data, { source: `restore:v${version}` }));
+  });
+
+  // ---- flag verdicts: "fair" or "wrong", per flag, keyed by a hash so the flagged words never reach the server ----
+  api.get('/variants/:id/feedback', (req, res) => {
+    const v = own.variant(req, req.params.id);
+    res.json(store.listFlagFeedback(v.id));
+  });
+
+  api.put('/variants/:id/feedback', (req, res) => {
+    const v = own.variant(req, req.params.id);
+    const { key, code, severity, verdict, reason = null } = req.body || {};
+    if (!isFlagKey(key)) throw badRequest('key must be the 16-hex-digit flag key');
+    if (!FLAG_CODES.includes(code)) throw badRequest(`code must be one of ${FLAG_CODES.join(', ')}`);
+    if (!['warning', 'error'].includes(severity)) throw badRequest('severity must be warning or error');
+    if (verdict !== null && !VERDICTS.includes(verdict)) throw badRequest(`verdict must be ${VERDICTS.join(' or ')}, or null to clear it`);
+    if (reason !== null && (verdict !== 'wrong' || !Object.hasOwn(REASONS, reason))) {
+      throw badRequest(`reason goes with "wrong" only, and must be one of ${Object.keys(REASONS).join(', ')}`);
+    }
+    const existing = store.listFlagFeedback(v.id);
+    if (verdict !== null && existing.length >= 200 && !existing.some((f) => f.key === key)) {
+      throw conflict('This option has 200 verdicts already.');
+    }
+    res.json(store.setFlagFeedback(v.id, { key, code, severity, verdict, reason }));
+  });
+
+  // ---- "check this" rules a creator has quieted for their own account ----
+  api.get('/flag-rules', (req, res) => res.json(store.flagRules(req.user.id)));
+
+  api.put('/flag-rules', (req, res) => {
+    const { code, quiet } = req.body || {};
+    if (!Object.hasOwn(QUIETABLE, code)) throw badRequest(`only these rules can be quieted: ${Object.keys(QUIETABLE).join(', ')}`);
+    if (typeof quiet !== 'boolean') throw badRequest('quiet must be true or false');
+    res.json(store.setQuietRule(req.user.id, code, quiet));
   });
 
   // ---- review ----

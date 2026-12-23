@@ -10,6 +10,7 @@ import { formatTimestamp } from '/shared/transcript.js';
 import { ANGLES } from '/shared/angles.js';
 import { FONT_STYLES } from '/shared/layers.js';
 import { pickAsset } from '../assets.js';
+import { flagKey, REASONS, QUIETABLE, QUIET_AFTER } from '/shared/feedback.js';
 
 const ACTIVE = ['queued', 'running'];
 const SAVE_DELAY = 700;
@@ -469,6 +470,108 @@ export async function render(ctx) {
     }
   }
 
+  // ---------- verdicts on flags ----------
+  // Keys are hashes of a flag's field, rule and matched words; they are computed here so the words never leave the page.
+  const keyCache = new Map(); // "field|code|match" -> key
+  const verdicts = new Map(); // variantId -> Map(key -> { verdict, reason }), loaded on first look
+  const flagId = (f) => `${f.field}|${f.code}|${f.match}`;
+  // This person's "not a problem" count per rule, and the "check this" rules they quieted. Loaded once per visit.
+  let rules = null;
+  const isQuiet = (f) => f.severity === 'warning' && Boolean(rules?.quiet.includes(f.code));
+
+  function loadRules() {
+    rules = { wrong: {}, quiet: [] };
+    api.flagRules().then((r) => { rules = r; renderInspector(); }).catch(() => {}); // optional, like verdicts
+  }
+
+  function ensureVerdicts(v, flags) {
+    if (!rules) loadRules();
+    const missing = flags.filter((f) => !keyCache.has(flagId(f)));
+    if (missing.length) {
+      Promise.all(missing.map(async (f) => keyCache.set(flagId(f), await flagKey(f)))).then(() => renderInspector());
+    }
+    if (!verdicts.has(v.id)) {
+      verdicts.set(v.id, new Map());
+      api.flagFeedback(v.id).then((list) => {
+        verdicts.set(v.id, new Map(list.map((x) => [x.key, { verdict: x.verdict, reason: x.reason }])));
+        renderInspector();
+      }).catch(() => {}); // verdicts are optional; the checks work without them
+    }
+  }
+
+  async function saveVerdict(v, f, verdict, reason = null) {
+    const key = keyCache.get(flagId(f));
+    if (!key) return false;
+    try {
+      await api.setFlagFeedback(v.id, { key, code: f.code, severity: f.severity, verdict, reason });
+      const mine = verdicts.get(v.id);
+      if (verdict) mine.set(key, { verdict, reason }); else mine.delete(key);
+      rules = await api.flagRules().catch(() => rules);
+      renderInspector();
+      return true;
+    } catch (err) {
+      toast(err.message, { error: true });
+      return false;
+    }
+  }
+
+  async function setVerdict(v, f, verdict) {
+    const current = verdicts.get(v.id)?.get(keyCache.get(flagId(f)))?.verdict;
+    const next = current === verdict ? null : verdict; // pressing the same button again clears it
+    if (await saveVerdict(v, f, next) && next) {
+      toast(next === 'fair' ? 'Noted: a fair flag.' : 'Noted: not a problem. It still shows, so you can decide. Say why below if you like.');
+    }
+  }
+
+  async function setReason(v, f, reason) {
+    const current = verdicts.get(v.id)?.get(keyCache.get(flagId(f)))?.reason;
+    await saveVerdict(v, f, 'wrong', current === reason ? null : reason);
+  }
+
+  async function setQuiet(code, quiet) {
+    try {
+      rules = await api.setQuietRule(code, quiet);
+      toast(quiet ? `Quieted: ${QUIETABLE[code]}. They now sit under "Quieted" at the bottom.` : `Back on: ${QUIETABLE[code]}.`);
+      renderInspector();
+    } catch (err) {
+      toast(err.message, { error: true });
+    }
+  }
+
+  function verdictButtons(v, f) {
+    if (f.severity === 'info') return null;
+    const key = keyCache.get(flagId(f));
+    const current = key ? verdicts.get(v.id)?.get(key) : undefined;
+    const btn = (verdict, label) => h('button', { class: 'btn small verdict-btn', type: 'button', 'aria-pressed': String(current?.verdict === verdict),
+      disabled: !key, onclick: () => setVerdict(v, f, verdict) }, label);
+    const wrong = current?.verdict === 'wrong';
+    const times = rules?.wrong[f.code] || 0;
+    return h('div', { class: 'stack-sm' },
+      h('div', { class: 'verdict', role: 'group', 'aria-label': 'Was this flag right?' },
+        h('span', { class: 'faint small' }, 'Was this right?'), btn('fair', 'Fair'), btn('wrong', 'Not a problem')),
+      wrong ? h('div', { class: 'verdict reasons', role: 'group', 'aria-label': 'Why is it not a problem?' },
+        h('span', { class: 'faint small' }, 'Why? (optional)'),
+        Object.entries(REASONS).map(([k, label]) => h('button', { class: 'chip-btn', type: 'button', 'aria-pressed': String(current.reason === k),
+          onclick: () => setReason(v, f, k) }, label))) : null,
+      wrong && f.severity === 'warning' && QUIETABLE[f.code] && times >= QUIET_AFTER && !isQuiet(f)
+        ? h('div', { class: 'verdict' },
+          h('span', { class: 'faint small' }, `You've said "Not a problem" to this rule ${times} times.`),
+          h('button', { class: 'linklike small', type: 'button', onclick: () => setQuiet(f.code, true) }, 'Quiet this rule for me'))
+        : null);
+  }
+
+  /** Quieted "check this" flags, folded away with a way to turn each rule back on. */
+  function quietedSection(quieted) {
+    if (!quieted.length) return null;
+    const codes = [...new Set(quieted.map((f) => f.code))];
+    return h('details', { class: 'quieted' },
+      h('summary', { class: 'small muted' }, `Quieted (${quieted.length}): rules you turned off for yourself`),
+      h('div', { class: 'stack-sm' },
+        quieted.map((f) => h('div', { class: 'flag info' }, h('div', { class: 'where' }, `${f.field} · quieted`), h('p', null, f.message))),
+        codes.map((c) => h('div', { class: 'verdict' }, h('span', { class: 'small' }, QUIETABLE[c]),
+          h('button', { class: 'btn small', type: 'button', onclick: () => setQuiet(c, false) }, 'Turn back on')))));
+  }
+
   // ---------- inspector ----------
   function applyFix(v, flag) {
     if (flag.field === 'title') {
@@ -501,21 +604,27 @@ export async function render(ctx) {
     };
 
     const order = { error: 0, warning: 1, info: 2 };
-    const flags = [...r.flags].sort((a, b) => order[a.severity] - order[b.severity]);
+    const all = [...r.flags].sort((a, b) => order[a.severity] - order[b.severity]);
+    ensureVerdicts(v, all.filter((f) => f.severity !== 'info'));
+    const flags = all.filter((f) => !isQuiet(f));
+    const quieted = all.filter(isQuiet);
+    const toReview = r.counts.warning - quieted.length;
 
     mount(ctx.inspector, h('div', { class: 'inspector-inner stack' },
       h('div', { class: 'stack-sm' },
         h('h3', null, `Option ${v.slot + 1} · ${v.angleLabel}`),
-        r.counts.error || r.counts.warning
-          ? h('p', null, h('strong', null, [r.counts.error && `${r.counts.error} unsupported`, r.counts.warning && `${r.counts.warning} to review`].filter(Boolean).join(' · ')))
-          : h('p', { class: 'summary-ok' }, 'Every promise here is backed by the transcript.'),
+        r.counts.error || toReview
+          ? h('p', null, h('strong', null, [r.counts.error && `${r.counts.error} unsupported`, toReview && `${toReview} to review`].filter(Boolean).join(' · ')))
+          : h('p', { class: 'summary-ok' }, quieted.length ? 'Nothing to review, apart from rules you quieted.' : 'Every promise here is backed by the transcript.'),
         h('p', { class: 'muted small' }, `${r.coverage.found.length} of ${r.coverage.found.length + r.coverage.missing.length} key title words come up in the video.`)),
       flags.length ? h('div', { class: 'stack-sm' }, flags.map((f) => h('div', { class: `flag ${f.severity}` },
         h('div', { class: 'where' }, `${f.field} · ${f.severity === 'error' ? 'unsupported' : f.severity === 'warning' ? 'check this' : 'note'}`),
         h('p', null, f.message),
         (f.suggestion || f.evidence?.length) ? h('div', { class: 'actions' },
           f.suggestion ? h('button', { class: 'btn small primary', type: 'button', onclick: () => applyFix(v, f) }, `Apply: ${f.suggestion.text}`) : null,
-          (f.evidence || []).map(evLink)) : null))) : null,
+          (f.evidence || []).map(evLink)) : null,
+        verdictButtons(v, f)))) : null,
+      quietedSection(quieted),
       v.rationale ? h('div', { class: 'stack-sm' }, h('h3', null, 'Why this framing'), h('p', { class: 'muted' }, v.rationale)) : null,
       v.references?.length ? h('div', { class: 'stack-sm' }, h('h3', null, 'Shaped by'),
         h('p', { class: 'muted small' }, 'Reference videos linked to the brief when this version was generated. They inform structure only; every fact is checked against your transcript.'),

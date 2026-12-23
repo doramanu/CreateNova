@@ -170,6 +170,12 @@ textarea.transcript { font-family: var(--mono); font-size: 12.5px; min-height: 3
 .flag .where { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .flag p { margin-top: 2px; }
 .flag .actions { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+.flag .verdict { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.flag .verdict-btn[aria-pressed="true"], .flag .chip-btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.flag .reasons .chip-btn[aria-pressed="false"] { color: var(--ink); }
+.quieted { border-top: 1px solid var(--line); padding-top: 8px; }
+.quieted summary { cursor: pointer; }
+.quieted .verdict { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
 .ev-link { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 999px; padding: 1px 8px; font-size: 12px; cursor: pointer; font-family: var(--mono); }
 .ev-link:hover { border-color: var(--accent); }
 .segment { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); font-size: 13px; scroll-margin: 80px; }

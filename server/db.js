@@ -233,7 +233,26 @@ const MIGRATIONS = [
    ALTER TABLE reference_videos_new RENAME TO reference_videos;` },
   // 8: pilot consent. Off until the person ticks it on their account page; the pilot report reads only
   // accounts that did (plus the local user, whose data belongs to whoever runs the report).
-  `ALTER TABLE users ADD COLUMN pilot_opt_in INTEGER NOT NULL DEFAULT 0;`
+  `ALTER TABLE users ADD COLUMN pilot_opt_in INTEGER NOT NULL DEFAULT 0;`,
+  // 9: a creator's verdict on a flag, with an optional reason picked from a fixed list. Keyed by a hash of the flag,
+  // so the flagged words are never stored. And the "check this" rules a creator has quieted for their account.
+  `CREATE TABLE flag_feedback (
+     variant_id TEXT NOT NULL REFERENCES variants(id) ON DELETE CASCADE,
+     flag_key TEXT NOT NULL,
+     code TEXT NOT NULL,
+     severity TEXT NOT NULL CHECK (severity IN ('warning', 'error')),
+     verdict TEXT NOT NULL CHECK (verdict IN ('fair', 'wrong')),
+     reason TEXT CHECK (reason IS NULL OR (verdict = 'wrong' AND reason IN ('in-video', 'framing', 'misread', 'other'))),
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL,
+     PRIMARY KEY (variant_id, flag_key)
+   );
+   CREATE TABLE quiet_rules (
+     owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     code TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     PRIMARY KEY (owner_id, code)
+   );`
 ];
 
 // `upTo` stops at an older schema version; only the migration tests use it.
