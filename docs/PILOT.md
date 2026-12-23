@@ -38,6 +38,7 @@ accounts that opted in, plus the built-in local user, whose data belongs to whoe
 | How far projects get | Projects started, with a transcript, generated, edited, exported, with a test result recorded |
 | Exported options | How many shipped, how many were edited first, median edits before export, median hours to first export |
 | The promise checker in use | Per rule: flags raised, then whether each was **fixed by an edit**, **gone in a new take**, **restored away**, **exported anyway** or **still open** |
+| Creators' verdicts on flags | Per rule: how many flags creators marked **Fair** or **Not a problem**, creator-judged precision (fair / both), the reasons given, and how many accounts quieted each "check this" rule |
 | Tests and lessons | Finished tests by outcome, lessons saved and linked to briefs |
 | Per account | The same totals per account, labelled A1, A2, … |
 
@@ -56,6 +57,19 @@ appears. How that version was made says what happened:
 - **Gone in a new take.** A regeneration replaced the option.
 - **Exported anyway.** The flag was on a version that shipped, after the export dialog asked for an
   acknowledgement. This is the best evidence of a false alarm, though it can also be a deliberate choice.
+
+## Verdicts, reasons and quieted rules
+
+Under each warning or error, the inspector asks "Was this right?" with **Fair** and **Not a problem**. After
+"Not a problem" a creator can pick why, from a fixed list: it's said in the video but not the transcript, it's
+fair framing, the checker misread the words, or something else. After three "Not a problem" verdicts on the
+same "check this" rule, the flag offers to quiet that rule for their account; quieted flags fold into a
+section with **Turn back on**. Rules that block export can't be quieted.
+
+The browser sends a hash of the flag (field, rule, words), never the words. The server stores the hash, the
+rule, the verdict and the reason. These are the only checker labels that don't come from its author, so they
+are the first thing to read: a rule with low creator-judged precision and "misread" reasons is a checker bug;
+one with "said in the video" reasons points at transcript quality instead.
 
 ## How to use the results
 
