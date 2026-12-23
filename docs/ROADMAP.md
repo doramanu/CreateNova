@@ -410,7 +410,14 @@ creator's @handle. A followed video's title and publish time are refreshed with 
 video read with the API key is forgotten 30 days after its last read; the Results page reads it again when
 needed. Demo history and videos from the connected Analytics account are kept (migration 16).
 
-**Before a public deployment.** Publish a privacy policy as the policies require.
+**Privacy policy and terms.** Every copy serves one at `/privacy`, generated from its settings and covering what
+YouTube's developer policies require (III.A.1, III.A.2). It is linked from the sidebar, sign-in and the Analytics
+card. With accounts on, people agree to it at sign-up, and accounts from before it (or before a new version) agree
+before anything else loads (migration 17). Deleting an account now revokes a YouTube connection at Google first.
+Tested in `test/privacy.test.js` and in the browser test.
+
+**Before a public deployment.** Fill in `OPERATOR_NAME` and `PRIVACY_CONTACT`, read `/privacy` on the deployed
+copy, and go through Google's verification for the Analytics scopes.
 
 ### Not planned
 

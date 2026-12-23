@@ -68,3 +68,8 @@
 :root[data-theme] .danger-zone .btn.danger { background: transparent; border-color: rgba(255, 154, 166, .55); border-radius: 10px; }
 :root[data-theme] .danger-zone .btn.danger:hover { background: var(--err-soft); }
 @media (max-width: 960px) { :root[data-theme] .signin .signin-card h1 { font-size: 38px; } :root[data-theme] .signin-card { padding: 28px 22px 24px; } }
+
+/* Sign-up: agreeing to the privacy policy and terms. */
+.agree-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; margin-top: 4px; font-size: 13.5px; line-height: 1.45; }
+.agree-row input { width: 17px; height: 17px; margin: 1px 0 0; accent-color: var(--accent); }
+.signin-note a { white-space: nowrap; }

@@ -44,6 +44,7 @@ export const ctx = {
   bundle: null,
 
   get signedOutNow() { return Boolean(ctx.health?.auth && !ctx.user); },
+  get needsAgreement() { return Boolean(ctx.health?.auth && ctx.user && !ctx.user.policyAccepted); },
 
   /** The session ended (sign out, account deleted, expired): forget everything and show sign-in. */
   signedOut() {
@@ -145,11 +146,30 @@ function showSignIn() {
     async onSignedIn(user) {
       ctx.user = user;
       els.app.classList.remove('signed-out');
-      await ctx.refreshProjects();
+      if (!ctx.needsAgreement) await ctx.refreshProjects();
       route(); // the address they came with, if any
     }
   });
   document.title = 'Sign in · CreateNova';
+}
+
+function showAgreement() {
+  els.app.classList.add('signed-out');
+  account.renderAgreement(ctx, {
+    version: ctx.policyVersion,
+    async onAgreed(user) {
+      ctx.user = user;
+      els.app.classList.remove('signed-out');
+      await ctx.refreshProjects();
+      route();
+    },
+    async onSignOut() {
+      try { await api.signOut(); } catch { /* signed out locally either way */ }
+      ctx.user = null;
+      route();
+    }
+  });
+  document.title = 'Privacy policy · CreateNova';
 }
 
 let cleanup = null;
@@ -169,6 +189,10 @@ async function route() {
   if (ctx.signedOutNow) {
     // Keep the address: after signing in, a shared link like #/p/<id>/package still opens.
     showSignIn();
+    return;
+  }
+  if (ctx.needsAgreement) {
+    showAgreement();
     return;
   }
 
@@ -257,6 +281,13 @@ researchToggle.addEventListener('click', () => {
   try { localStorage.setItem('cn-research-open', String(open)); } catch { /* not remembered */ }
 });
 window.addEventListener('hashchange', route);
+// The policy changed while the app was open: ask for agreement before anything else.
+window.addEventListener('createnova:policy', async () => {
+  if (!ctx.user || ctx.needsAgreement) return;
+  try { const me = await api.me(); ctx.policyVersion = me.policyVersion; ctx.user = me.user; } catch { /* shown below anyway */ }
+  if (ctx.user) ctx.user = { ...ctx.user, policyAccepted: false };
+  route();
+});
 window.addEventListener('createnova:signedout', () => {
   if (!ctx.user) return;
   toast('Your session ended. Sign in again to continue.', { error: true });
@@ -280,9 +311,11 @@ window.addEventListener('beforeunload', (e) => {
   }
   if (ctx.health?.auth) {
     try {
-      ctx.user = (await api.me()).user; // null when not signed in: route() then shows sign-in
+      const me = await api.me();
+      ctx.user = me.user; // null when not signed in: route() then shows sign-in
+      ctx.policyVersion = me.policyVersion;
     } catch { /* unreachable server: the badge already says so */ }
   }
-  if (!ctx.signedOutNow) await ctx.refreshProjects();
+  if (!ctx.signedOutNow && !ctx.needsAgreement) await ctx.refreshProjects();
   route();
 })();

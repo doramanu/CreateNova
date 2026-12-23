@@ -29,7 +29,8 @@ import { earlyRouter } from './routes/early.js';
 import { EarlyTracker } from './early.js';
 import { googleRouter } from './routes/google.js';
 import { AnalyticsConnection } from './analyticsConnection.js';
-import { guard, requireUser, authRouter } from './auth.js';
+import { guard, requireUser, requirePolicy, authRouter } from './auth.js';
+import { privacyPage } from './privacy.js';
 import { access } from './access.js';
 import { validateUploadKit } from '../shared/upload.js';
 import { lineageRef } from './retention.js';
@@ -126,8 +127,9 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
       demoMode: runner.textProvider.name === 'fixture', auth: config.auth, ...(config.auth ? { signup: config.signup } : {}) });
   });
 
-  api.use(authRouter({ store, config, log, dataDir }));
+  api.use(authRouter({ store, config, log, dataDir, connection }));
   api.use(requireUser);
+  api.use(requirePolicy(config));
 
   api.get('/angles', (req, res) => res.json(ANGLES));
 
@@ -443,6 +445,10 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
 
   api.use((req, res) => res.status(404).json({ error: { code: 'not_found', message: 'No such endpoint' } }));
   app.use('/api', api);
+
+  // The privacy policy and terms: public, readable without signing in, and generated from this copy's settings.
+  const privacyHtml = privacyPage(config);
+  app.get(['/privacy', '/privacy.html'], (req, res) => res.type('html').set('Cache-Control', 'no-cache').send(privacyHtml));
   app.locals.apiRouter = api; // for the route-sweep access test
 
   // No build step means no hashed filenames, so make browsers revalidate (cheap 304s via ETag)

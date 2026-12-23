@@ -74,7 +74,7 @@ const people = [];
 for (let i = 0; i < USERS; i++) {
   const call = creator();
   let t = performance.now();
-  await call('POST', '/auth/signup', { email: `bench${i}@example.com`, password: `bench password number ${i}`, invite: INVITE });
+  await call('POST', '/auth/signup', { agree: true, email: `bench${i}@example.com`, password: `bench password number ${i}`, invite: INVITE });
   setup.signup.push(performance.now() - t);
   const { project } = await call('POST', '/projects', { title: `Bench ${i}`, topic: 'Home Recording Audio', transcript: TRANSCRIPT });
   t = performance.now();

@@ -52,6 +52,7 @@ export function renderSignIn(ctx, { signup = 'closed', onSignedIn }) {
   const extra = h('div', { class: 'stack' });
   const switcher = h('p', { class: 'small muted signin-switch' });
   const passwordHint = h('small');
+  const agree = h('input', { type: 'checkbox', id: 'signin-agree' });
 
   const show = () => {
     const up = mode === 'up';
@@ -61,7 +62,9 @@ export function renderSignIn(ctx, { signup = 'closed', onSignedIn }) {
     password.minLength = up ? MIN_PASSWORD : 0;
     mount(extra, up ? [
       field('Name (optional)', name),
-      signup === 'invite' ? field('Invite code', invite, 'Ask whoever runs this server.') : null
+      signup === 'invite' ? field('Invite code', invite, 'Ask whoever runs this server.') : null,
+      h('div', { class: 'agree-row' }, agree,
+        h('label', { for: 'signin-agree' }, 'I agree to the ', policyLink('privacy policy and terms'), ', including the ', youtubeTermsLink(), '.'))
     ] : null);
     mount(switcher, signup === 'closed' ? 'New accounts are closed on this server.'
       : [up ? 'Already have an account? ' : null,
@@ -91,11 +94,16 @@ export function renderSignIn(ctx, { signup = 'closed', onSignedIn }) {
       mount(error, h('div', { class: 'notice err' }, 'Enter your email and password.'));
       return;
     }
+    if (mode === 'up' && !agree.checked) {
+      mount(error, h('div', { class: 'notice err' }, 'Agree to the privacy policy and terms to create an account.'));
+      agree.focus();
+      return;
+    }
     submit.disabled = true;
     try {
       const body = { email: email.value, password: password.value };
       const res = mode === 'up'
-        ? await api.signUp({ ...body, name: name.value.trim() || undefined, invite: invite.value.trim() || undefined })
+        ? await api.signUp({ ...body, name: name.value.trim() || undefined, invite: invite.value.trim() || undefined, agree: true })
         : await api.signIn(body);
       password.value = '';
       if (res.claimed) toast(`Your account now holds the ${res.claimed} item${res.claimed === 1 ? '' : 's'} made before accounts were on.`, { ms: 6000 });
@@ -112,8 +120,39 @@ export function renderSignIn(ctx, { signup = 'closed', onSignedIn }) {
   show();
   mount(ctx.main, h('div', { class: 'main-inner signin' },
     form,
-    h('p', { class: 'muted small signin-note' }, 'Your projects, references and lessons are visible only to you.')));
+    h('p', { class: 'muted small signin-note' }, 'Your projects, references and lessons are visible only to you. ', policyLink('Privacy policy and terms'))));
   email.focus();
+}
+
+const policyLink = (text) => h('a', { href: '/privacy', target: '_blank', rel: 'noopener' }, text);
+const youtubeTermsLink = () => h('a', { href: 'https://www.youtube.com/t/terms', target: '_blank', rel: 'noopener noreferrer' }, 'YouTube Terms of Service');
+
+/**
+ * Shown to a signed-in account that hasn't agreed to the current privacy policy (made before it existed, or
+ * before it last changed). Nothing else in the app answers until they agree; they can sign out instead.
+ */
+export function renderAgreement(ctx, { version, onAgreed, onSignOut }) {
+  const error = h('div', { role: 'alert' });
+  const button = h('button', { class: 'btn primary big', type: 'button' }, 'Agree and continue');
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    try {
+      await onAgreed((await api.agreePolicy(version)).user);
+    } catch (err) {
+      mount(error, h('div', { class: 'notice err' }, err.message));
+      button.disabled = false;
+    }
+  });
+  mount(ctx.main, h('div', { class: 'main-inner signin' },
+    h('section', { class: 'card card-pad stack signin-card', 'aria-labelledby': 'agree-title' },
+      h('div', { class: 'signin-brand' }, sparkMark(), h('span', null, 'CreateNova')),
+      h('h1', { id: 'agree-title' }, 'Before you continue'),
+      h('p', null, 'CreateNova now has a privacy policy and terms. They explain what this server stores, what it reads from YouTube, who else receives anything, and how to delete it.'),
+      h('p', null, 'Please read the ', policyLink('privacy policy and terms'), '. Continuing means you agree to them, including the ', youtubeTermsLink(), '.'),
+      error,
+      button,
+      h('p', { class: 'small muted signin-switch' }, 'Not now? ', h('button', { class: 'linklike', type: 'button', onclick: onSignOut }, 'Sign out')))));
+  button.focus();
 }
 
 /** #/account: who you are, change password, the pilot opt-in, sign out, delete the account. */

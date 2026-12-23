@@ -13,8 +13,10 @@ const APP = { 'X-CreateNova': '1' };
 
 // A 401 means the session ended (signed out elsewhere, expired, password changed). Outside the account
 // routes themselves, app.js listens for this and shows the sign-in screen.
-function signedOut(url, status) {
+function signedOut(url, status, code) {
   if (status === 401 && !url.startsWith('/auth/')) window.dispatchEvent(new CustomEvent('createnova:signedout'));
+  // The privacy policy changed (or was never agreed to): app.js shows the agreement screen.
+  if (status === 403 && code === 'policy_required') window.dispatchEvent(new CustomEvent('createnova:policy'));
 }
 
 async function send(url, init, fallback) {
@@ -27,7 +29,7 @@ async function send(url, init, fallback) {
   if (res.status === 204) return null;
   const json = await res.json().catch(() => null);
   if (!res.ok) {
-    signedOut(url, res.status);
+    signedOut(url, res.status, json?.error?.code);
     throw new ApiError(res.status, json?.error || !fallback ? json : { error: { message: fallback(res.status) } });
   }
   return json;
@@ -48,6 +50,7 @@ export const api = {
   me: () => request('GET', '/auth/me'),
   signUp: (body) => request('POST', '/auth/signup', body),
   signIn: (body) => request('POST', '/auth/login', body),
+  agreePolicy: (version) => request('POST', '/auth/agree', { version }),
   signOut: () => request('POST', '/auth/logout'),
   changePassword: (current, next) => request('POST', '/auth/password', { current, next }),
   deleteAccount: (password) => request('DELETE', '/auth/account', { password }),

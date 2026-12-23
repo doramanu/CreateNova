@@ -80,7 +80,7 @@ test('the radar: watch channels, read the digest and viewer questions, and turn 
   const srv = await startTestServer({ env: { AUTH: 'on', SIGNUP: 'open' } });
   try {
     const c = srv.client();
-    await c.call('POST', '/api/auth/signup', { email: 'a@example.com', password: 'correct horse battery' });
+    await c.call('POST', '/api/auth/signup', { agree: true, email: 'a@example.com', password: 'correct horse battery' });
 
     assert.equal((await c.call('POST', '/api/radar/channels', { channel: 'not a channel' })).status, 400);
     assert.equal((await c.call('POST', '/api/radar/channels', { channel: '@demo.nobody' })).status, 404);

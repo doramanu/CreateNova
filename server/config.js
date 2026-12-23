@@ -37,6 +37,8 @@ export function loadConfig(env = process.env) {
     // Comma-separated slots (0-2) the fixture provider fails on, to rehearse partial failures.
     fixtureFailSlots: (env.FIXTURE_FAIL_SLOTS || '').split(',').filter(Boolean).map(Number),
     seedDemo: env.SEED_DEMO !== 'false',
+    // Named on the privacy policy (/privacy). A contact is required once the YouTube Analytics connection is configured.
+    privacy: { operator: (env.OPERATOR_NAME || '').trim(), contact: (env.PRIVACY_CONTACT || '').trim() },
     // Accounts. Off: a single-user local app (only answers to localhost). On: sign-in, per-account data.
     auth: env.AUTH === 'on',
     signup: ['open', 'invite', 'closed'].includes(env.SIGNUP) ? env.SIGNUP : 'invite',
