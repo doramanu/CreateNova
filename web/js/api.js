@@ -136,6 +136,9 @@ export const api = {
       (status) => (status === 413 ? 'That file is larger than 2 MB. Export only the Content table.' : `Import failed (${status})`));
   },
 
+  /** A background generated from a description (scenes only), saved to the project's images. */
+  generateBackground: (projectId, prompt) => request('POST', `/projects/${projectId}/backgrounds`, { prompt }),
+
   /** Uploads raw bytes; the server identifies the image from its content. */
   uploadAsset(projectId, file) {
     return send(`/projects/${projectId}/assets`, {

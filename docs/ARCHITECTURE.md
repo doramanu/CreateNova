@@ -62,7 +62,11 @@ Text and image providers share one small interface (`generate()` and `background
 - `fixture` text fills angle templates with facts read from the transcript (counts, prices, whether a mistake is discussed). It is deterministic and offline, and a "new take" switches template.
 - `openai` text uses chat completions with strict JSON-schema output. The output is validated again regardless, and segment ids the model cites that don't exist are dropped.
 - `fixture` images are seeded procedural backgrounds, drawn in the browser.
-- `pollinations` images are fetched server-side and stored under `data/assets`. Exports never depend on a third-party URL staying alive or sending CORS headers. If the image service fails, the option keeps its copy and gets a drawn background plus a note.
+- `pollinations` and `openai` images are fetched server-side and stored under `data/assets`. Exports never depend on a third-party URL staying alive or sending CORS headers. If the image service fails, the option keeps its copy and gets a drawn background plus a note.
+  - Pollinations' free tier allows one image every 45 seconds per network, so requests queue and wait their turn; a 402 waits one more turn before giving up with a clear message.
+  - `openai` uses the creator's `OPENAI_API_KEY` (model, size and quality configurable).
+  - Generating providers also offer `image()`, behind `POST /api/projects/:id/backgrounds`: a background generated from a description the creator can edit, saved as a project image.
+  - Every description is sent as a scene only (`shared/imagePrompt.js`): "no people, no faces, no text" is appended, and a typed description that asks for a person is refused before it reaches the service. A face in a thumbnail is always the creator's own photo.
 
 ## Research and YouTube data
 

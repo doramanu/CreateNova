@@ -112,8 +112,9 @@ test("Cohen's kappa is exact on known tables and undefined when both raters are 
   assert.throws(() => agreement(cases, {}), /No second label/);
 });
 
-test('disputed cases stay in the file but are never scored', () => {
+test('disputed cases stay in the file but are never scored', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cn-disputed-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.writeFileSync(path.join(dir, 'x.json'), JSON.stringify({
     id: 'x', split: 'heldout', transcript: ['[00:00] Hello there.'],
     cases: [{ id: 'x-1', field: 'title', text: 'Hello', expect: [], blocking: false },

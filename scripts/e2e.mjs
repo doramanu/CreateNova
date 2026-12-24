@@ -552,6 +552,40 @@ try {
   if (!(await editorLayers('template undone')).some((l) => l.id === arrow.id)) throw new Error('undo did not bring the layout back');
   ok(`templates: 5 of 7 fit this option (${off.map((t) => t.name).join(' and ')} say what they need); "Headline bar" applied with the option's words "${headline.text}", Undo restored the layout`);
 
+  // Background: generating is off in demo mode and says how to turn it on; a 4:3 photo is extended to 16:9
+  // (the whole photo kept, the sides filled), saved as a new image, and Undo puts the original back.
+  const backgroundNow = async (label) => {
+    await editorLayers(label);
+    const id = await ev(`document.querySelector('.editor-tools [data-version]').dataset.version`);
+    const bundle = await projectJson();
+    return { bg: bundle.variants.find((x) => x.id === id).layers.background, assets: bundle.assets };
+  };
+  const openBackground = async () => {
+    await click('.editor-tools button', 'Background');
+    await waitFor(`document.querySelectorAll('dialog[open] .choice-tile').length >= 2`, 'background choices');
+  };
+  const tileState = (label) => ev(`(() => { const b = [...document.querySelectorAll('dialog[open] .choice-tile')].find((x) => x.querySelector('strong').textContent.startsWith(${JSON.stringify(label)})); return b ? { disabled: b.disabled, note: b.querySelector('.small').textContent } : null; })()`);
+  await openBackground();
+  const gen = await tileState('Generate one');
+  if (!gen?.disabled || !/IMAGE_PROVIDER=pollinations/.test(gen.note)) throw new Error(`generate should be off in demo mode and say how to turn it on: ${JSON.stringify(gen)}`);
+  await shot('04f-background');
+  await click('dialog[open] .choice-tile', 'Choose a photo');
+  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length > 3`, 'background picker (extend)');
+  await ev(`[...document.querySelectorAll('dialog[open] .asset-thumb')].find((b) => new URL(b.querySelector('img').src).pathname === ${JSON.stringify(presenterSrc)}).click()`);
+  if ((await backgroundNow('presenter background saved')).bg.src !== presenterSrc) throw new Error('presenter photo not set as the background');
+  await openBackground();
+  if ((await tileState('Extend this photo'))?.disabled !== false) throw new Error('extend should be offered for a 4:3 photo');
+  await click('dialog[open] .choice-tile', 'Extend this photo');
+  await waitFor(`[...document.querySelectorAll('.toast')].some((t) => /extended to 16:9|could not/.test(t.textContent))`, 'photo extended', 20000);
+  const extended = await backgroundNow('extended background saved');
+  const wideAsset = extended.assets.find((a) => a.src === extended.bg.src);
+  if (!wideAsset || extended.bg.src === presenterSrc || Math.abs(wideAsset.width / wideAsset.height - 16 / 9) > 0.01 || !/16x9\.jpg$/.test(wideAsset.name)) {
+    throw new Error(`photo not extended to 16:9: ${JSON.stringify({ bg: extended.bg, wideAsset })}`);
+  }
+  await click('.editor-tools button', 'Undo');
+  if ((await backgroundNow('extend undone')).bg.src !== presenterSrc) throw new Error('undo did not bring the original photo back');
+  ok(`background: generating is off in demo mode and says how to turn it on; a 886×665 photo extended to ${wideAsset.width}×${wideAsset.height} and saved; Undo restored it`);
+
   // Export everything and verify the files.
   await ev(`location.hash = location.hash.replace('/package', '/export')`);
   await waitFor(`document.querySelectorAll('.export-option canvas').length === 3`, 'export view');

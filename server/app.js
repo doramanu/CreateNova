@@ -5,7 +5,7 @@ import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-import { HttpError, badRequest, notFound, conflict } from './lib/errors.js';
+import { HttpError, ProviderError, badRequest, notFound, conflict } from './lib/errors.js';
 import { requestLogger } from './lib/log.js';
 import { imageInfo, decodeDataUrl, EXTENSION } from './lib/imageInfo.js';
 import { createZip } from './lib/zip.js';
@@ -34,6 +34,7 @@ import { privacyPage } from './privacy.js';
 import { access } from './access.js';
 import { validateUploadKit } from '../shared/upload.js';
 import { lineageRef } from './retention.js';
+import { peopleIn, MAX_IMAGE_PROMPT } from '../shared/imagePrompt.js';
 
 const root = path.dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 export const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024; // YouTube's custom thumbnail limit
@@ -132,7 +133,7 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
   api.use(appReads);
 
   api.get('/health', (req, res) => {
-    res.json({ ok: true, textProvider: runner.textProvider.name, imageProvider: runner.imageProvider.name, youtube: youtube.name,
+    res.json({ ok: true, textProvider: runner.textProvider.name, imageProvider: runner.imageProvider.name, imageGeneration: typeof runner.imageProvider.image === 'function', youtube: youtube.name,
       demoMode: runner.textProvider.name === 'fixture', auth: config.auth, ...(config.auth ? { signup: config.signup } : {}) });
   });
 
@@ -165,6 +166,34 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
     const name = String(req.get('X-Filename') || '').replace(/[^\w .()-]/g, '').slice(0, 80);
     const asset = store.createAsset(project.id, { id, file, format: info.format, width: info.width, height: info.height, bytes: req.body.length, name });
     log.info('asset uploaded', { projectId: project.id, format: info.format, bytes: req.body.length });
+    res.status(201).json(asset);
+  });
+
+  // A background generated from a description, saved to the project's images like an upload. Scenes only: a
+  // description that asks for a person is refused, so a face in a thumbnail is always the creator's own photo.
+  api.post('/projects/:id/backgrounds', generateLimiter, async (req, res) => {
+    const project = own.project(req, req.params.id);
+    const provider = runner.imageProvider;
+    if (typeof provider.image !== 'function') throw conflict('Image generation is off on this copy of CreateNova. Set IMAGE_PROVIDER=pollinations (free) or IMAGE_PROVIDER=openai (your OpenAI key) to turn it on.');
+    const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.replace(/\s+/g, ' ').trim() : '';
+    if (prompt.length < 3 || prompt.length > MAX_IMAGE_PROMPT) throw badRequest(`Describe the background in 3 to ${MAX_IMAGE_PROMPT} characters.`);
+    const person = peopleIn(prompt);
+    if (person) throw badRequest(`Generated backgrounds never show people ("${person}"). Describe a place or objects, and add your own photo as a layer.`);
+    if (store.countAssets(project.id) >= MAX_ASSETS_PER_PROJECT) throw conflict(`A project can hold ${MAX_ASSETS_PER_PROJECT} images. Delete some first.`);
+    let image;
+    try {
+      image = await provider.image({ prompt, seed: Number.parseInt(randomUUID().slice(0, 8), 16) });
+    } catch (err) {
+      if (err instanceof ProviderError) throw new HttpError(502, 'image_failed', err.message);
+      throw err;
+    }
+    if (!store.getProject(project.id)) throw notFound('Project');
+    const id = randomUUID();
+    const file = `${id}.${EXTENSION[image.info.format]}`;
+    fs.mkdirSync(assetsDir, { recursive: true });
+    fs.writeFileSync(path.join(assetsDir, file), image.buf);
+    const asset = store.createAsset(project.id, { id, file, format: image.info.format, width: image.info.width, height: image.info.height, bytes: image.buf.length, name: 'Generated background' });
+    log.info('background generated', { projectId: project.id, provider: provider.name, bytes: image.buf.length });
     res.status(201).json(asset);
   });
 

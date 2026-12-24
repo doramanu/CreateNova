@@ -34,6 +34,7 @@ export function policyFacts(config) {
     analytics: Boolean(config.google?.clientId),
     openai: config.textProvider === 'openai',
     pollinations: config.imageProvider === 'pollinations',
+    openaiImages: config.imageProvider === 'openai',
     operator: config.privacy?.operator || '',
     contact: config.privacy?.contact || ''
   };
@@ -115,7 +116,9 @@ export function privacyPage(config) {
     f.openai ? `<strong>OpenAI</strong> generates the title and thumbnail options on this copy. To do that it receives the transcript excerpts, the brief, and the `
       + `titles and notes of linked reference videos and lessons. ${a(LINKS.openaiPrivacy, 'OpenAI\'s privacy policy')} applies.` : null,
     f.pollinations ? `<strong>Pollinations</strong> (${a(LINKS.pollinations, 'pollinations.ai')}) draws thumbnail backgrounds on this copy and receives the image description `
-      + 'written for each option.' : null,
+      + 'written for each option, or the one you type. Never a photo, a transcript or your email.' : null,
+    f.openaiImages ? `<strong>OpenAI</strong> draws thumbnail backgrounds on this copy and receives the image description written for each option, or the one you `
+      + `type. Never a photo, a transcript or your email. ${a(LINKS.openaiPrivacy, 'OpenAI\'s privacy policy')} applies.` : null,
     'Thumbnails of YouTube videos are loaded by your browser straight from YouTube\'s image servers, so Google sees those image requests '
       + '(without being told which CreateNova page asked).',
     `The <strong>keyword ideas</strong> tool (Quick tools) sends the phrase you type from your browser to Google's search suggestions service and, if that `
