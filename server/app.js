@@ -214,9 +214,11 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
 
   api.delete('/projects/:id', (req, res) => {
     own.project(req, req.params.id);
-    const files = store.listAssets(req.params.id).map((a) => a.file);
+    // Uploads and generated backgrounds both go, unless something else still uses the file.
+    const files = store.projectFiles(req.params.id);
     store.deleteProject(req.params.id);
-    for (const f of files) fs.rmSync(path.join(assetsDir, f), { force: true });
+    const used = store.filesInUse();
+    for (const f of files) if (!used.has(f)) fs.rmSync(path.join(assetsDir, f), { force: true });
     fs.rmSync(path.join(exportsDir, req.params.id), { recursive: true, force: true });
     res.status(204).end();
   });

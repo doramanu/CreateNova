@@ -5,6 +5,7 @@ import express from 'express';
 import { HttpError, badRequest, notFound, conflict } from '../lib/errors.js';
 import { parseVideoRef, parseChannelRef } from '../../shared/youtube.js';
 import { outliers, newUploads, groupQuestions } from '../../shared/radar.js';
+import { NEUTRAL, briefTitleFor } from '../retention.js';
 
 export const MAX_WATCHED = 20;
 export const MAX_IDEAS = 500;
@@ -150,12 +151,14 @@ export function radarRouter({ store, youtube, log, own }) {
     res.status(204).end();
   });
 
-  // Turns an idea into a brief: a new project titled with it, and the idea marked as used.
+  // Turns an idea into a brief: a new project titled with it, and the idea marked as used. A project lasts, so it
+  // never keeps YouTube's words: an idea still worded as the viewer's comment or the video's title gets a neutral
+  // title, and the goal doesn't quote the comment.
   r.post('/ideas/:id/brief', (req, res) => {
     const idea = own.idea(req, req.params.id);
     if (idea.projectId && store.getProject(idea.projectId)) throw conflict('This idea already has a brief.', { projectId: idea.projectId });
-    const title = idea.text.length > 120 ? `${idea.text.slice(0, 117).trimEnd()}…` : idea.text;
-    const goal = idea.source === 'question' ? `Answer what viewers keep asking: "${idea.sourceRef?.question || idea.text}"`.slice(0, 600) : '';
+    const title = briefTitleFor(idea);
+    const goal = idea.source === 'question' ? NEUTRAL.questionGoal : '';
     const project = store.createProject({ title, goal, ownerId: req.user.id });
     res.status(201).json({ idea: store.updateIdea(idea.id, { status: 'used', projectId: project.id }), project: store.projectBundle(project.id) });
   });

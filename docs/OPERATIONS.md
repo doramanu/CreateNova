@@ -129,6 +129,7 @@ Everything CreateNova knows lives in `DATA_DIR` (default `data/`):
 ```bash
 npm run backup                          # -> backups/createnova-<UTC time>/
 npm run backup -- --out /mnt/bk --keep 14
+npm run backup -- --max-age-days 0      # keep every backup (see below)
 npm run backup -- --verify backups/createnova-20270101-030000Z
 ```
 
@@ -148,8 +149,16 @@ You can run it while the server is up. It works in four steps:
 4. **Only then the final name.** Until the check passes, the backup sits in `….partial`. A
    crash mid-backup never leaves something that looks complete.
 
-`--keep N` removes all but the newest N backups after a successful one. Schedule it with cron or
-Task Scheduler, and keep at least one copy on another disk or machine.
+After a successful backup, older ones in the same folder are removed:
+
+- **Older than 30 days, by default.** A backup holds deleted accounts and YouTube data as they were.
+  YouTube's policies allow its data 30 days, and the privacy policy promises deleted data is gone from
+  backups within 30 days. `--max-age-days N` changes the limit. `0` keeps them all, and then keeping
+  that promise is up to you.
+- **Beyond the newest N,** with `--keep N`.
+
+The backup just taken is never removed. Schedule it with cron or Task Scheduler. Keep at least one
+copy on another disk or machine, under the same 30-day limit.
 
 ### Restore
 
