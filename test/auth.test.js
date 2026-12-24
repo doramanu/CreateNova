@@ -62,7 +62,7 @@ test('without accounts, the API still refuses cross-site writes and foreign Host
     // DNS rebinding: a page on evil.example resolving to 127.0.0.1 sends its own Host.
     // (fetch will not send a custom Host, so this one uses node:http.)
     const status = (host) => new Promise((resolve, reject) => {
-      http.get(`${srv.base}/api/projects`, { headers: { Host: host } }, (res) => { res.resume(); resolve(res.statusCode); }).on('error', reject);
+      http.get(`${srv.base}/api/projects`, { headers: { Host: host, 'X-CreateNova': '1' } }, (res) => { res.resume(); resolve(res.statusCode); }).on('error', reject);
     });
     assert.equal(await status('evil.example'), 421);
     assert.equal(await status('evil.example:4173'), 421);
@@ -183,7 +183,7 @@ test('upgrading a version 6 database keeps every row and link, owned by the loca
 
   const db = openDb(file);
   try {
-    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 17);
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 18);
     assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys, 1, 'foreign keys back on');
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
     const store = new Store(db);

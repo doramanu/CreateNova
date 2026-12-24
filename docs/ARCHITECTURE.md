@@ -68,11 +68,11 @@ Text and image providers share one small interface (`generate()` and `background
 
 `server/youtube.js` wraps a metadata provider (`server/providers/youtube.js`: the Data API v3, or fixtures) in a service that owns quota, caching and provenance:
 
-- **Quota.** Each call's cost is known up front (`videos.list` costs 1 unit; a channel's uploads cost 3: channel, playlist, videos; a video's top comments cost 1; a search phrase costs 102: `search.list` at 100, then its videos and channels). The service adds the cost to today's `api_usage` row before calling and refuses with 429 once `YOUTUBE_DAILY_UNITS` would be exceeded. "Today" is the Pacific-time day, because that is when YouTube resets quota. If YouTube itself reports `quotaExceeded`, the day is marked as spent. Fixture mode skips the budget.
-- **Cache.** Responses are cached in SQLite (6 h for a video or its comments, 1 h for a channel listing, 24 h for a search phrase, keyed without case or extra spaces). A refresh bypasses the cache and is charged.
+- **Quota.** Each call's cost is known up front (`videos.list` costs 1 unit; a channel's uploads cost 3: channel, playlist, videos; a video's top comments cost 1; a search phrase costs 102: `search.list` at 100, then its videos and channels). The service adds the cost to today's `api_usage` row before calling and refuses with 429 once `YOUTUBE_DAILY_UNITS` would be exceeded. With accounts on, each lookup a person asks for is also counted against their account in `api_usage_owner`, and refused with `quota_account` past `YOUTUBE_ACCOUNT_UNITS` (a quarter of the budget by default); background work (the 30-day refresh, hourly view reads) draws on the shared budget only. "Today" is the Pacific-time day, because that is when YouTube resets quota. If YouTube itself reports `quotaExceeded`, the day is marked as spent. Fixture mode skips the budget.
+- **Cache.** Responses are cached in SQLite (6 h for a video or its comments, 5 minutes for "not found", since a private video or premiere can go public any minute, 1 h for a channel listing, 24 h for a search phrase, keyed without case or extra spaces). A refresh bypasses the cache and is charged.
 - **Provenance.** Every reference stores `source` and `fetched_at`, and the UI shows both. View counts are always shown "as of" their fetch time. Hand-entered references are `manual` and can't be refreshed.
 - **30-day rule.** YouTube's developer policies let API data be kept 30 days without a refresh. `server/retention.js` runs daily: it refreshes `youtube-api` references fetched over 25 days ago through `YouTubeService.videos` (50 ids to a 1-unit `videos.list` call, never cached), then clears whatever is still past 30 days. Clearing keeps the video id, link, note and tags and sets `cleared` to `expired` or `removed` (gone from YouTube), which the card explains. Cache rows older than 30 days are deleted. Ideas' `source_ref` is cut to the video id and search phrase after 29 days (their details came from results cached up to a day). Lasting records go through `lineageRef`: a version's or export's snapshot of a `youtube-api` reference keeps id, url and source only, and the project bundle's `referenceTitles` names it from the board. Watched channels' names are refreshed by every radar digest and by the pass at 25 days (`refreshed_at`), and blanked at 30, keeping the handle. `tracked_videos.fetched_at` moves with every view-count read; rows read with the API key are deleted 30 days after it, unless they hold demo or Analytics samples. Demo and manual references are not YouTube data and are left alone.
-- **Errors** map to HTTP codes the UI can explain: quota (429), a bad key (502), YouTube down (503, retryable).
+- **Errors** map to HTTP codes the UI can explain: quota (429), a bad key (502), no such video (404, from YouTube's own 404s), YouTube down (503, retryable). A channel that never uploaded has no uploads playlist and reads as no videos; only `commentsDisabled` reads as no comments, so a refused key is reported, not hidden.
 
 ## Niche radar
 
@@ -255,7 +255,7 @@ Both come from area-averaging, so a 160×90 copy and the 1280×720 export give t
 - Logs carry metadata only, never transcripts, images, keys, passwords or session ids.
 
 **Both modes:**
-- **Cross-site requests.** Every write needs an `X-CreateNova: 1` header. A page on another site can't add a custom header without a CORS preflight, which the server never approves.
+- **Cross-site requests.** Every write needs an `X-CreateNova: 1` header. A page on another site can't add a custom header without a CORS preflight, which the server never approves. Reads need it too (or the browser's `Sec-Fetch-Site: same-origin`), because some GETs spend the YouTube budget and a link or image on another site can send a GET. The only exceptions are what the browser opens by itself: `/api/health`, export downloads and Google's redirect back.
 
 **Local mode (default):**
 - **The local user.** Every request acts as the built-in local user.
@@ -264,7 +264,7 @@ Both come from area-averaging, so a 160×90 copy and the 1280×720 export give t
 **Accounts mode (`AUTH=on`):**
 - **Startup.** The server won't start with invite sign-up and a short invite code.
 - **Passwords.** scrypt, N=2^15, with a salt per password. The invite code is compared as equal-length digests.
-- **Sign-in.** Wrong password and unknown email get the same message and a comparable delay. Attempts are rate-limited per IP.
+- **Sign-in.** Wrong password and unknown email get the same message and a comparable delay. Attempts are rate-limited per IP, and per /64 for IPv6, since one connection usually holds a whole /64.
 - **Sessions.** The cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` with HSTS in production. Sessions rotate on sign-in and end on the server at sign-out. A password change ends every other session.
 - **Ownership.** Every route loads ids through `server/access.js`, so another account's row is indistinguishable from a missing one. Children are checked through their project, and cross-links (my project + your reference) are refused.
 - **Files.** Uploaded and generated images are served only to their owner, with `Cache-Control: private`.

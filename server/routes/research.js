@@ -49,12 +49,12 @@ export function researchRouter({ store, youtube, log, own }) {
 
   const withUsage = (ref) => ({ ...ref, usage: store.referenceUsage(ref.id, ref.ownerId) });
 
-  r.get('/youtube/status', (req, res) => res.json(youtube.status()));
+  r.get('/youtube/status', (req, res) => res.json(youtube.status(req.user.id)));
 
   r.get('/youtube/channel', async (req, res) => {
     const ref = parseChannelRef(req.query.q);
     if (!ref) throw badRequest('Enter a channel handle like @name, or a youtube.com/@name or /channel/UC… link.');
-    const result = await youtube.channelUploads(ref);
+    const result = await youtube.channelUploads(ref, { owner: req.user.id });
     if (!result) throw new HttpError(404, 'not_found', youtube.demo ? 'Demo mode only knows the sample channels.' : 'No channel found for that handle.');
     res.json({ ...result, videos: result.videos.map((v) => ({ ...v, savedAs: store.getReferenceByVideo(req.user.id, v.videoId)?.id || null })) });
   });
@@ -79,7 +79,7 @@ export function researchRouter({ store, youtube, log, own }) {
       if (!videoId) throw badRequest('That is not a YouTube video link. Paste a watch, youtu.be or shorts URL, or enter the details by hand.');
       const existing = store.getReferenceByVideo(req.user.id, videoId);
       if (existing) throw conflict('That video is already on your board.', { id: existing.id });
-      const found = await youtube.video(videoId);
+      const found = await youtube.video(videoId, { owner: req.user.id });
       if (!found) {
         throw new HttpError(404, 'not_found', youtube.demo
           ? 'Demo mode only knows the sample videos. Add a YOUTUBE_API_KEY, or enter the details by hand.'
@@ -108,7 +108,7 @@ export function researchRouter({ store, youtube, log, own }) {
     const ref = own.reference(req, req.params.id);
     if (ref.source === 'manual' || !ref.videoId) throw conflict('This reference was entered by hand, so there is nothing to refresh.');
     if (ref.source !== youtube.name) throw conflict(`This reference came from ${ref.source === 'fixture' ? 'demo data' : 'the YouTube API'}, which is not the current source.`);
-    const found = await youtube.video(ref.videoId, { fresh: true });
+    const found = await youtube.video(ref.videoId, { fresh: true, owner: req.user.id });
     // Gone from YouTube (deleted or private): its details go too, and the creator's note stays.
     if (!found) return res.json(withUsage(store.clearReference(ref.id, 'removed')));
     const { videoId, ...meta } = found.video;
@@ -126,6 +126,7 @@ export function researchRouter({ store, youtube, log, own }) {
     const ref = own.reference(req, req.params.id);
     // A YouTube title expires after 30 days and a project doesn't, so a brief from one gets a neutral title.
     const title = ref.source === 'youtube-api' || !ref.title ? NEUTRAL.referenceBrief : `Idea from: ${ref.title}`.slice(0, 120);
+    own.roomForProject(req);
     const project = store.createProject({ title, ownerId: req.user.id });
     store.linkReference(project.id, ref.id, text(req.body?.note, 'note', 300) || ref.observation.slice(0, 300));
     res.status(201).json(store.projectBundle(project.id));

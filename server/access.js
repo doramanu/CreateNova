@@ -1,7 +1,10 @@
 // Ownership checks. Every route that takes an id loads it through one of these, so a row that belongs to
 // someone else is indistinguishable from one that doesn't exist: both are 404, and nothing about it leaks.
 
-import { notFound } from './lib/errors.js';
+import { notFound, conflict } from './lib/errors.js';
+
+// A ceiling no creator reaches by working, so one account on a shared server can't fill its disk. Demos count.
+export const MAX_PROJECTS_PER_ACCOUNT = 500;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -23,6 +26,10 @@ export function access(store) {
 
   return {
     project,
+    /** Before making a project, from any route: refuses when the account already holds the most it may. */
+    roomForProject(req) {
+      if (store.countProjects(req.user.id) >= MAX_PROJECTS_PER_ACCOUNT) throw conflict(`An account can hold ${MAX_PROJECTS_PER_ACCOUNT} projects. Delete some first.`);
+    },
     variant: child((id) => store.getVariant(id), 'Variant'),
     job: child((id) => store.getJob(id), 'Job'),
     asset: child((id) => store.getAsset(id), 'Image'),

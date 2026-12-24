@@ -7,6 +7,7 @@
 
 import { scrypt as scryptCb, randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
+import { isIPv6 } from 'node:net';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import fs from 'node:fs';
@@ -66,6 +67,24 @@ export function normalizeEmail(value) {
 
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 
+/**
+ * The rate-limit key for an address. One IPv6 connection usually has a whole /64 to itself, so a limit keyed on the
+ * full address could be dodged by changing the last 64 bits on every try: IPv6 is keyed on its /64.
+ */
+export function ipKey(ip) {
+  let addr = String(ip || '').replace(/%.*$/, '').toLowerCase();
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(addr);
+  if (mapped) return mapped[1];
+  if (!isIPv6(addr)) return addr;
+  // An IPv4 tail (64:ff9b::1.2.3.4) becomes two groups, then "::" opens up to the zero groups it stands for.
+  addr = addr.replace(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/, (_, a, b, c, d) => `${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`);
+  const [head, tail] = addr.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = addr.includes('::') ? [...left, ...Array(8 - left.length - right.length).fill('0'), ...right] : left;
+  return `${groups.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(':')}::/64`;
+}
+
 function cookies(req) {
   const out = {};
   for (const part of String(req.headers.cookie || '').split(';')) {
@@ -121,6 +140,22 @@ export function guard({ store, config }) {
   };
 }
 
+// The only API reads a browser makes by itself, as a link, an <img> or a redirect back from Google. None of them
+// spends quota or starts work, and a page on another site can't read what they return.
+const BROWSER_READS = [/^\/health$/, /^\/exports\/[^/]+\/(files\/[^/]+|bundle\.zip)$/, /^\/google\/callback$/];
+
+/**
+ * Reads must come from the app too. Some GETs spend the YouTube budget (a search costs 100 units), and another
+ * website can send a GET from a visitor's browser with a plain link or image, which can't carry the X-CreateNova
+ * header. Browsers also say where a request came from (Sec-Fetch-Site), so a same-origin request passes without it.
+ */
+export function appReads(req, res, next) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  const site = req.headers['sec-fetch-site'];
+  if (req.headers[CSRF_HEADER] === '1' || site === 'same-origin' || site === 'none' || BROWSER_READS.some((re) => re.test(req.path))) return next();
+  next(new HttpError(403, 'csrf', 'Missing X-CreateNova header. Requests must come from the app.'));
+}
+
 /**
  * With accounts on, YouTube's developer policies (III.A.2) require agreeing to the privacy policy before using
  * the app. An account that hasn't agreed to the current version can still sign out, read /auth/me and agree.
@@ -141,7 +176,7 @@ export function requireUser(req, res, next) {
 export function authRouter({ store, config, log, dataDir, connection }) {
   const r = express.Router();
   const limiter = rateLimit({
-    windowMs: 15 * 60 * 1000, limit: config.authAttemptsPer15Min, standardHeaders: 'draft-7', legacyHeaders: false,
+    windowMs: 15 * 60 * 1000, limit: config.authAttemptsPer15Min, standardHeaders: 'draft-7', legacyHeaders: false, keyGenerator: (req) => ipKey(req.ip),
     handler: (req, res) => res.status(429).json({ error: { code: 'rate_limited', message: 'Too many attempts. Wait a few minutes and try again.' } })
   });
 

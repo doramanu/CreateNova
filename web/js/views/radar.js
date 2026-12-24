@@ -266,10 +266,13 @@ export async function render(ctx) {
       mount(askEl, head(), h('p', { class: 'status err' }, err.message));
       return;
     }
+    const read = res.videos.filter((v) => !v.error);
+    const failed = res.videos.filter((v) => v.error);
     mount(askEl,
       head(),
       res.videos.length
-        ? [h('p', { class: 'faint small' }, `What your own viewers ask, grouped from ${res.read} top comments on ${plural(res.videos.length, 'published video', 'published videos')}. Questions asked more than once are the strongest follow-ups.`),
+        ? [h('p', { class: 'faint small' }, `What your own viewers ask, grouped from ${res.read} top comments on ${plural(read.length, 'published video', 'published videos')}. Questions asked more than once are the strongest follow-ups.`),
+          ...failed.map((v) => h('p', { class: 'status err small' }, `Couldn't read “${v.projectTitle}”: ${v.error}`)),
           res.questions.length ? questionList(res.questions, null) : h('p', { class: 'muted small' }, 'No questions in the top comments yet.')]
         : h('p', { class: 'muted small' }, 'Link a published video on a project\'s Results tab and the questions under it show up here.'));
   }

@@ -42,14 +42,14 @@ export function radarRouter({ store, youtube, log, own }) {
   const watchlist = (req) => store.listWatched(req.user.id).map((c) => ({ ...c, artUrl: youtube.channelArt(c.channelId) }));
 
   r.get('/radar', (req, res) => {
-    res.json({ watchlist: watchlist(req), seenAt: store.radarSeenAt(req.user.id), limit: MAX_WATCHED, youtube: youtube.status() });
+    res.json({ watchlist: watchlist(req), seenAt: store.radarSeenAt(req.user.id), limit: MAX_WATCHED, youtube: youtube.status(req.user.id) });
   });
 
   r.post('/radar/channels', async (req, res) => {
     const ref = parseChannelRef(req.body?.channel);
     if (!ref) throw badRequest('Enter a channel handle like @name, or a youtube.com/@name or /channel/UC… link.');
     const watched = store.listWatched(req.user.id);
-    const result = await youtube.channelUploads(ref, { max: 50 });
+    const result = await youtube.channelUploads(ref, { max: 50, owner: req.user.id });
     if (!result) throw new HttpError(404, 'not_found', youtube.demo ? 'Demo mode only knows the sample channels.' : 'No channel found for that handle.');
     if (!watched.some((c) => c.channelId === result.channel.channelId) && watched.length >= MAX_WATCHED) {
       throw conflict(`You can watch up to ${MAX_WATCHED} channels. Remove one first.`);
@@ -72,7 +72,7 @@ export function radarRouter({ store, youtube, log, own }) {
     const videos = [];
     for (const c of watched) {
       try {
-        const result = await youtube.channelUploads({ channelId: c.channelId }, { max: 50 });
+        const result = await youtube.channelUploads({ channelId: c.channelId }, { max: 50, owner: req.user.id });
         if (!result) {
           store.clearWatchedName(c.channelId);
           channels.push({ ...c, title: '', error: 'YouTube no longer finds this channel.' });
@@ -105,7 +105,7 @@ export function radarRouter({ store, youtube, log, own }) {
   r.get('/radar/questions', async (req, res) => {
     const videoId = parseVideoRef(req.query.video);
     if (!videoId) throw badRequest('Give a YouTube video link or id.');
-    const { comments, source, fetchedAt } = await youtube.comments(videoId);
+    const { comments, source, fetchedAt } = await youtube.comments(videoId, { owner: req.user.id });
     res.json({ videoId, source, fetchedAt, read: comments.length, questions: groupQuestions(comments) });
   });
 
@@ -115,9 +115,18 @@ export function radarRouter({ store, youtube, log, own }) {
     const all = [];
     const videos = [];
     for (const p of own) {
-      const { comments, fetchedAt } = await youtube.comments(p.publishedVideoId);
-      all.push(...comments);
-      videos.push({ videoId: p.publishedVideoId, projectTitle: p.title, comments: comments.length, fetchedAt });
+      try {
+        const { comments, fetchedAt } = await youtube.comments(p.publishedVideoId, { owner: req.user.id });
+        all.push(...comments);
+        videos.push({ videoId: p.publishedVideoId, projectTitle: p.title, comments: comments.length, fetchedAt });
+      } catch (err) {
+        // One deleted or private video says so on its own line; the rest are still read. Out of quota stops here.
+        videos.push({ videoId: p.publishedVideoId, projectTitle: p.title, comments: 0, error: err.message });
+        if (err.status === 429) {
+          for (const rest of own.slice(videos.length)) videos.push({ videoId: rest.publishedVideoId, projectTitle: rest.title, comments: 0, error: err.message });
+          break;
+        }
+      }
     }
     res.json({ source: youtube.name, videos, read: all.length, questions: groupQuestions(all) });
   });
@@ -159,6 +168,7 @@ export function radarRouter({ store, youtube, log, own }) {
     if (idea.projectId && store.getProject(idea.projectId)) throw conflict('This idea already has a brief.', { projectId: idea.projectId });
     const title = briefTitleFor(idea);
     const goal = idea.source === 'question' ? NEUTRAL.questionGoal : '';
+    own.roomForProject(req);
     const project = store.createProject({ title, goal, ownerId: req.user.id });
     res.status(201).json({ idea: store.updateIdea(idea.id, { status: 'used', projectId: project.id }), project: store.projectBundle(project.id) });
   });

@@ -353,7 +353,15 @@ const MIGRATIONS = [
    UPDATE tracked_videos SET fetched_at = created_at;`,
   // 17: which version of the privacy policy and terms (/privacy) an account agreed to, and when.
   `ALTER TABLE users ADD COLUMN policy_version TEXT;
-   ALTER TABLE users ADD COLUMN policy_accepted_at TEXT;`
+   ALTER TABLE users ADD COLUMN policy_accepted_at TEXT;`,
+  // 18: each account's share of the day's YouTube quota, so one account can't spend everyone's day.
+  `CREATE TABLE api_usage_owner (
+     day TEXT NOT NULL,
+     api TEXT NOT NULL,
+     owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     units INTEGER NOT NULL DEFAULT 0,
+     PRIMARY KEY (day, api, owner_id)
+   );`
 ];
 
 // `upTo` stops at an older schema version; only the migration tests use it.

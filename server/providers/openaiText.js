@@ -70,11 +70,23 @@ export function createOpenAITextProvider({ apiKey, model, baseUrl, fetchImpl = f
         throw new ProviderError(`Text provider unreachable: ${err.name === 'TimeoutError' ? 'timed out' : err.message}`, { retryable: true, code: 'provider_unreachable' });
       }
       if (!res.ok) {
-        const retryable = res.status === 429 || res.status >= 500;
-        throw new ProviderError(`Text provider returned HTTP ${res.status}`, { retryable, code: 'provider_http' });
+        // The provider says what went wrong (a bad key, no credit left, an unknown model): pass that on, minus any key.
+        const error = (await Promise.resolve().then(() => res.json()).catch(() => null))?.error;
+        const detail = String(error?.message || '').replace(/\bsk-[\w*-]+/g, '[key]').replace(/\s+/g, ' ').trim().slice(0, 200);
+        // Out of credit is a 429 too, but waiting won't fix it.
+        const retryable = (res.status === 429 && error?.code !== 'insufficient_quota') || res.status >= 500;
+        throw new ProviderError(`Text provider returned HTTP ${res.status}${detail ? `: ${detail}` : ''}`, { retryable, code: 'provider_http' });
       }
       const body = await res.json().catch(() => null);
-      const content = body?.choices?.[0]?.message?.content;
+      const choice = body?.choices?.[0];
+      const content = choice?.message?.content;
+      // A refusal or a cut-off answer isn't broken JSON, and saying so would send the creator looking in the wrong place.
+      if (choice?.message?.refusal || choice?.finish_reason === 'content_filter') {
+        throw new ProviderError(`The text model declined to write this one${choice.message?.refusal ? `: ${String(choice.message.refusal).slice(0, 200)}` : '.'}`, { retryable: false, code: 'refused' });
+      }
+      if (choice?.finish_reason === 'length') {
+        throw new ProviderError('The text model ran out of room before finishing its answer.', { retryable: true, code: 'truncated' });
+      }
       try {
         return JSON.parse(content);
       } catch {

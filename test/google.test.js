@@ -19,7 +19,7 @@ const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
  * A pretend Google: the token endpoint (checking the PKCE verifier against the challenge it was shown), revoke,
  * the Data API with a bearer token, and Analytics reports with one row per day.
  */
-function fakeGoogle({ scopes = SCOPES } = {}) {
+function fakeGoogle({ scopes = SCOPES, failReport = null } = {}) {
   const g = { challenge: null, revoked: [], removedAtGoogle: false, calls: [] };
   const now = Date.now();
   const uploads = [
@@ -58,6 +58,7 @@ function fakeGoogle({ scopes = SCOPES } = {}) {
       assert.equal(url.searchParams.get('ids'), 'channel==MINE');
       assert.equal(url.searchParams.get('dimensions'), 'day');
       const video = url.searchParams.get('filters').replace('video==', '');
+      if (video === failReport) return json(500, { error: { message: 'Backend Error' } });
       const start = Date.parse(url.searchParams.get('startDate')), end = Date.parse(url.searchParams.get('endDate'));
       const rows = [];
       for (let t = start, i = 0; t <= end && i < 60; t += DAY, i++) rows.push([isoDay(t), video === 'vidLinked01' ? 100 : 50 + i * 10, 300, 180 + i, 41.5]);
@@ -196,6 +197,27 @@ test('a state is single-use and belongs to the account that started it; missing 
     } finally {
       await srv2.close();
     }
+  } finally {
+    await srv.close();
+  }
+});
+
+test('one video\'s report failing skips that video only, and the sync says so', async () => {
+  const g = fakeGoogle({ failReport: 'vidOlder001' });
+  const srv = await startTestServer({ env, google: g.client });
+  try {
+    const a = await signUp(srv, 'creator@example.test');
+    const me = (await a.call('GET', '/api/auth/me')).body.user;
+    const p = (await a.call('POST', '/api/projects', { title: 'Linked' })).body.project;
+    await a.call('PUT', `/api/projects/${p.id}/published-video`, { video: 'vidLinked01' });
+    await connect(srv, g, a);
+    const sync = (await a.call('POST', '/api/google/sync')).body;
+    assert.equal(sync.projects, 1, 'the linked project is still read');
+    assert.equal(sync.uploads, 2, 'and the other uploads');
+    assert.equal(sync.failed, 1);
+    assert.equal(srv.store.viewSamples(me.id, 'vidOlder001').length, 0);
+    assert.equal(srv.store.viewSamples(me.id, 'vidOlder002').length, 7);
+    assert.match((await a.call('GET', '/api/google/status')).body.lastError, /^One video couldn't be read: /);
   } finally {
     await srv.close();
   }
