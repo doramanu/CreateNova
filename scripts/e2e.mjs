@@ -426,13 +426,18 @@ try {
   };
   const photoLayer = (await editorLayers('presenter saved')).find((l) => l.src === presenterSrc);
   if (!photoLayer) throw new Error('presenter layer not added');
+  await waitFor(`!document.querySelector('.toast')`, 'earlier toasts gone', 15000);
   await click('button', 'Remove background');
+  const statusNow = `[...document.querySelectorAll('.status.small')].map((s) => s.textContent).join(' | ')`;
+  const started = await ev(statusNow);
+  const doneOrToast = `[...document.querySelectorAll('.status')].some((s) => s.textContent.startsWith('Background removed')) || document.querySelector('.toast')`;
   try {
-    await waitFor(`[...document.querySelectorAll('.status')].some((s) => s.textContent.startsWith('Background removed'))`, 'cut-out done', 60000);
+    await waitFor(doneOrToast, 'cut-out done', 60000);
   } catch (err) {
-    const where = await ev(`[...document.querySelectorAll('.status.small, .toast')].map((s) => s.textContent).filter(Boolean).join(' | ')`);
-    throw new Error(`${err.message}; the page said: ${where || 'nothing'}`);
+    throw new Error(`${err.message}; right after the click the status said: ${started || 'nothing'}; now: ${(await ev(statusNow)) || 'nothing'}`);
   }
+  const toastText = await ev(`document.querySelector('.toast')?.textContent || ''`);
+  if (toastText) throw new Error(`cut-out failed: ${toastText}`);
   const cut = (await editorLayers('cut-out saved')).find((l) => l.id === photoLayer.id);
   const inside = cut.x >= photoLayer.x && cut.y >= photoLayer.y && cut.x + cut.w <= photoLayer.x + photoLayer.w + 1 && cut.y + cut.h <= photoLayer.y + photoLayer.h + 1;
   if (!cut.src.endsWith('.png') || cut.outline?.width !== 12 || !inside) throw new Error(`cut-out not placed: ${JSON.stringify({ photoLayer, cut })}`);
