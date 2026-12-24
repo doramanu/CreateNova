@@ -1,7 +1,7 @@
 {
   "id": "cover-letter",
   "topic": "Writing a short, tailored cover letter, from a former recruiter",
-  "split": "heldout",
+  "split": "dev",
   "brief": {
     "topic": "Cover letters"
   },
@@ -153,5 +153,6 @@
       "expect": [],
       "blocking": false
     }
-  ]
+  ],
+  "history": "Held out until v1.0, and read again for v1.0.1, so from v1.1 it is dev."
 }

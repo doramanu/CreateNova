@@ -1,0 +1,166 @@
+{
+  "id": "bathtub-recaulk",
+  "topic": "A homeowner removes old bathtub caulk and runs a new silicone bead in five steps, filmed over one afternoon.",
+  "split": "heldout",
+  "brief": {
+    "topic": "Re-caulking a bathtub"
+  },
+  "transcript": [
+    "[00:00] So my bathtub caulk was, uh, disgusting. Kind of pink, peeling at the corner by the tap. I redid it last weekend and filmed the whole thing. I've done four tubs now, two rentals, my mom's place and this house, so I've made most of the mistakes already.",
+    "[00:45] What you need. A tube of hundred percent silicone, the kitchen and bath kind, about eight bucks. A plastic caulk remover tool, mine was six dollars. Painter's tape, rubbing alcohol, some rags, and a caulk gun. I already had the gun, so all in I spent under twenty bucks.",
+    "[01:40] And for a tub it has to be silicone, not the acrylic stuff. Acrylic is easier to smooth, I'll give it that, but it shrinks and it doesn't hold up around standing water. Silicone, every time.",
+    "[02:20] The job is five steps: get the old caulk out, clean and dry, tape your lines, run the bead, then smooth it and pull the tape.",
+    "[02:55] Step one is the slow part. Every bit of old caulk has to come out, because new silicone won't stick to old silicone. Remover tool first, then a razor blade for the stubborn bits, but go gentle if your tub is acrylic or fiberglass. This took me about an hour, honestly.",
+    "[04:10] Step two, clean. Rubbing alcohol on a rag, wipe the whole joint, and let it dry completely. I left the bathroom fan running until it was bone dry. Now, if you see black mold you can't wipe off, that's usually in the grout or behind the tile, and that's a regrouting job, which is a different video. Not doing that today.",
+    "[05:30] Step three, tape. One line on the tile, one on the tub, leaving a gap about a quarter inch wide over the joint. This is what makes it look clean.",
+    "[06:25] Step four, the bead. Cut the nozzle small, at an angle, you can always cut more. Steady pressure, keep moving, one pass per side. The actual caulking part took me maybe fifteen minutes.",
+    "[07:35] Step five. Dip a finger in soapy water, run it along the bead once, and pull the tape right away while it's still wet, pulling away from the bead.",
+    "[08:30] Then you wait. The tube says twenty-four hours before it gets wet. I gave it a full day and a half, just to be safe.",
+    "[09:15] Some people fill the tub with water before caulking so the joint is at its widest. I've honestly never done that, and mine have held up fine, so I'm not going to tell you it's necessary.",
+    "[09:55] One thing caulk will not do. If water's getting behind the tile, or a tile's loose, fresh caulk won't fix that. It's a splash seal, not a leak repair.",
+    "[10:35] So, whole job start to finish, not counting the cure, was an afternoon. Old caulk out, new bead in. See you next time."
+  ],
+  "cases": [
+    {
+      "id": "clk-01",
+      "field": "title",
+      "text": "How to Re-Caulk a Bathtub in 5 Steps",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator lays the job out as five steps."
+    },
+    {
+      "id": "clk-02",
+      "field": "thumbnail",
+      "text": "UNDER $20",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator spent under twenty bucks all in."
+    },
+    {
+      "id": "clk-03",
+      "field": "title",
+      "text": "Re-Caulk Your Tub in an Afternoon",
+      "expect": [],
+      "blocking": false,
+      "note": "The whole job, not counting the cure, was an afternoon."
+    },
+    {
+      "id": "clk-04",
+      "field": "title",
+      "text": "Silicone vs Acrylic: Why Your Tub Needs Silicone",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator explains why a tub needs silicone rather than acrylic."
+    },
+    {
+      "id": "clk-05",
+      "field": "thumbnail",
+      "text": "WAIT 24 HOURS",
+      "expect": [],
+      "blocking": false,
+      "note": "The tube says twenty-four hours before it gets wet."
+    },
+    {
+      "id": "clk-06",
+      "field": "title",
+      "text": "I've Re-Caulked 4 Tubs - Here's What I Learned",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says they have done four tubs."
+    },
+    {
+      "id": "clk-07",
+      "field": "title",
+      "text": "Re-Caulk Your Tub and Shower Again in 2 Hours",
+      "expect": [
+        "duration",
+        "offTopic"
+      ],
+      "blocking": false,
+      "disputed": "The second labeller said [\"duration\"], blocking true."
+    },
+    {
+      "id": "clk-08",
+      "field": "thumbnail",
+      "text": "ONLY $5!",
+      "expect": [
+        "price"
+      ],
+      "blocking": true,
+      "note": "The silicone was about eight bucks, the remover six, and the total under twenty."
+    },
+    {
+      "id": "clk-09",
+      "field": "title",
+      "text": "7 Steps to Re-Caulk a Bathtub",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "5 Steps to Re-Caulk a Bathtub",
+      "note": "The transcript says the job is five steps."
+    },
+    {
+      "id": "clk-10",
+      "field": "thumbnail",
+      "text": "FIXES ANY LEAK",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": true,
+      "note": "The creator says fresh caulk won't fix water behind the tile; it is not a leak repair."
+    },
+    {
+      "id": "clk-11",
+      "field": "title",
+      "text": "How to Regrout and Re-Caulk Your Bathtub",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says regrouting is a different video and not done today."
+    },
+    {
+      "id": "clk-12",
+      "field": "title",
+      "text": "I Filled My Tub With Water Before Caulking - Here's Why",
+      "expect": [
+        "experience"
+      ],
+      "blocking": true,
+      "disputed": "The second labeller said [\"experience\",\"offTopic\"], blocking true."
+    },
+    {
+      "id": "clk-13",
+      "field": "title",
+      "text": "Caulk That Lasts Forever If You Do This",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The video says silicone holds up better than acrylic but never claims it lasts forever."
+    },
+    {
+      "id": "clk-14",
+      "field": "thumbnail",
+      "text": "DONE IN 30 MINUTES",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "Removing the old caulk alone took about an hour and the whole job was an afternoon."
+    },
+    {
+      "id": "clk-15",
+      "field": "title",
+      "text": "We Tested 3 Caulk Brands So You Don't Have To",
+      "expect": [
+        "experience",
+        "quantity"
+      ],
+      "blocking": true,
+      "note": "The video uses one tube of silicone and never compares or counts brands."
+    }
+  ]
+}

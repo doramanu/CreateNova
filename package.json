@@ -20,7 +20,9 @@
     "bench": "node scripts/bench.mjs",
     "pilot-report": "node --env-file-if-exists=.env scripts/pilot-report.mjs",
     "eval:agreement": "node eval/agreement.js",
-    "eval:chapters": "node eval/chapters.js"
+    "eval:chapters": "node eval/chapters.js",
+    "eval:sheet": "node eval/sheet.js",
+    "eval:import": "node eval/import-labels.js"
   },
   "dependencies": {
     "express": "^5.1.0",

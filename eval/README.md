@@ -61,27 +61,28 @@ Cohen's kappa per rule.
 
 ## Results
 
-Since v1.0: 326 scored cases over 22 transcripts. 237 are dev. 89 are held out, from six transcripts the checker's
-author never wrote. 4 more cases, across both labelled-twice rounds, are disputed and not scored.
+Since v1.1: 397 scored cases over 27 transcripts. 326 are dev. 71 are held out, from five transcripts the checker's
+author never wrote. 8 more cases, across the three labelled-twice rounds, are disputed and not scored.
 
 Every transcript was labelled before the checker was run on it, and the git history shows it:
 - The v0.7 sets were committed before any result.
 - The v0.9 and v1.0 sets were each committed with the previous checker's baseline on them, before the new checker
   ran on them.
+- The v1.1 sets were committed with their labels (`a9fe886`) before the checker ran on them at all.
 
-**The number to quote** is the v1.0 checker on the fresh held-out sets, measured once: **76.7% F1. 60.5% of the
-exports that should be blocked are blocked, at 85.2% precision.** See [v1.0](#v10-a-second-fresh-set-and-fixes-that-carried-over)
-below.
+**The number to quote** is the v1.0.1 checker on the fresh v1.1 held-out sets, measured once: **62.3% F1, at 75.0%
+precision and 53.3% recall. 40.5% of the exports that should be blocked are blocked, at 83.3% precision.** The
+previous round's sets gave 76.7%. See [v1.1](#v11-a-third-fresh-set-and-a-lower-number) below.
 
 **A caveat on all of these numbers.** Until v0.8, one person wrote the transcripts, the copy and the labels, and
 also wrote the checker. Held-out sets guard against fitting the checker to particular cases. They can't remove a
-shared blind spot: one person's idea of what an overpromise looks like. The v0.9 and v1.0 sets reduce that: an
+shared blind spot: one person's idea of what an overpromise looks like. The v0.9, v1.0 and v1.1 sets reduce that: an
 agent that never saw the checker wrote them, and a second labelled them blind. Both agents are instances of the same model,
 though, so their agreement is not independent human judgement. Labels from creators are still the next step, and
 the pilot (docs/PILOT.md) is where they would come from.
 
 The tables below were measured at v0.4, on the first 90 cases. The v0.7 section after them adds 60 held-out
-cases and leaves the checker unchanged. The v0.9 and v1.0 sections each replace the held-out split.
+cases and leaves the checker unchanged. The v0.9, v1.0 and v1.1 sections each replace the held-out split.
 
 ### Promise checker
 
@@ -333,12 +334,78 @@ The held-out changes come from one case each:
 - **The same case accounts for the blocking drop.** It was blocked only by that false alarm, and its real reason to
   block, the duration, is still missed.
 
+### v1.1: a third fresh set, and a lower number
+
+This round changes no checker code. It measures the v1.0.1 checker once on copy it has never seen:
+1. The six v1.0 held-out sets became dev, because their misses were read for v1.0 and again for v1.0.1.
+2. A new agent wrote five transcripts with 15 cases each: re-caulking a bathtub, freezing your credit, fresh egg
+   pasta, a laptop SSD upgrade and a beginner's Rubik's cube.
+3. A second agent labelled them blind, from this guide, the transcripts and the copy. Its labels are the scored
+   ones, and the writer's are the second labels.
+   - They agreed on 71 of 75 cases. Kappa was 1.00 on five families, 0.88 on off-topic and 0.92 on blocking.
+   - The 4 disputed cases are "Re-Caulk Your Tub and Shower Again in 2 Hours", "I Filled My Tub With Water Before
+     Caulking", "PERFECT EVERY TIME" and "LUBE YOUR CUBE!". Three differ on blocking and two on off-topic.
+4. The labels were committed (`a9fe886`) before the checker ran on them.
+
+A person can label the same copy as a check. `sheets/heldout-v1.1.html` is the labelling sheet, built by
+`npm run eval:sheet`. `npm run eval:import` reads a filled sheet back.
+
+| | v1.0 sets (89), v1.0 checker | **v1.1 sets (71), v1.0.1 checker** |
+|---|--:|--:|
+| All rules precision / recall / F1 | 76.7% / 76.7% / 76.7% | **75.0% / 53.3% / 62.3%** |
+| Blocks export precision / recall | 85.2% / 60.5% | **83.3% / 40.5%** |
+| Off-topic F1 | 54.5% | 16.7% |
+
+Dev now holds 326 cases, the retired v1.0 sets included, at 86.3% F1.
+
+**What it shows.** Precision held: three in four flags are still right. Recall fell 23 points, so the checker
+missed far more on this copy. Over three rounds the quoted number has been 69.0%, 76.7% and 62.3%. Part of that
+swing is the checker, and part is the sample: each round is five or six videos of 15 cases. On copy it has never
+seen, the checker is somewhere around two-thirds F1. Its precision (75–85%) is steadier than its recall.
+
+**The misses by cause, for the next round.** 30 of the 71 cases are wrong, and 2 more have the wrong rewrite.
+1. **Subjects never mentioned, inside a covered title** (v1.0's cause 3, still open). There are 7 cases, all of
+   which should block:
+   - "Regrout and Re-Caulk";
+   - "Credit Freeze vs Fraud Alert" and "My Kids' Credit";
+   - "Fresh Pasta + 5 Easy Sauces" and "How to Make Ravioli";
+   - "Upgrade Your MacBook's SSD" and "SSD + RAM Upgrade".
+
+   This is the largest cause, and it still needs the semantic judge.
+2. **First-hand claims without a first-person verb.** "My Identity Was Stolen" and "Rolled on My Pasta Machine"
+   claim experience through the passive voice or a possessive.
+   - "How I Froze My Kids' Credit" is excused by the v1.0 "How I…" rule, though the video never does it.
+   - "I Froze My Credit Over the Phone", "What I Learned Making Pasta in Italy" and "I Competed in Speedcubing"
+     should block, but are missed or only warned.
+   - "I've Re-Caulked 4 Tubs - Here's What I Learned" is a false alarm on "I Learned".
+3. **A word the video uses in another sense.** The checker excuses an absolute when the transcript has the same
+   word anywhere:
+   - "BEST BEGINNER METHOD" is excused by "my personal best";
+   - "The Fastest Way" is excused by "Is it the fastest method? No.", which contradicts it.
+
+   Superlatives off the list are missed too: "Lasts Forever", "STOPS ALL ID THEFT" and "Smartest".
+4. **Contradictions that only warn.** "FIXES ANY LEAK", "UPGRADE ANY LAPTOP", "UNDER 30 SECONDS" and "Learn the
+   Rubik's Cube in 1 Hour" are flagged, but the video contradicts each one, so they should block.
+5. **Numbers bound to the wrong thing:**
+   - "COOKS IN 3 MINUTES" is blocked against "two to three minutes";
+   - "Freeze Your Credit for Under $10" is blocked, though the video says freezing is free, which is under $10;
+   - "No Need for a $40 Cube" is blocked for a price the copy turns down;
+   - "DONE IN 30 MINUTES" is missed.
+6. **Counts.** "DINNER FOR 8", "6 Algorithms" and "Dozens of Laptops" are missed, and "2 Tools" is a false alarm.
+   "7 Steps" is rewritten to 6 where the editor wrote 5. "7 Easy Steps" gets no rewrite where the editor wrote 4.
+
+Generation shows the same price miss. The offline generator wrote "Better Freezing Your Credit for Under $30" for
+a video that says freezing is free. The checker blocks it for the reason it blocks "Under $10": it doesn't read
+"free" as $0. By the labels that is a false alarm. Still, a price ceiling is a poor title for something free, so
+the template has a fault too.
+
 ### Generation groundedness (fixture provider)
 
-The current run scores 132 generations, over 22 transcripts (3 angles × 2 rounds each): all are valid and none is
-blocked, and 92.4% have no warnings at all. The warnings that remain come from a real limit of the offline
-generator. It builds titles from the brief's topic ("Bike Repair", "Houseplant Care") even when the speaker never
-uses those words, and the checker rightly flags them. The table below is from v0.4, on six transcripts.
+The current run scores 162 generations, over 27 transcripts (3 angles × 2 rounds each). All are valid. One is
+blocked: the "Under $30" credit-freeze title described above, a checker false alarm. 92.6% have no warnings at
+all. The warnings that remain come from a real limit of the offline generator. It builds titles from the brief's
+topic ("Bike Repair", "Houseplant Care") even when the speaker never uses those words, and the checker rightly
+flags them. The table below is from v0.4, on six transcripts.
 
 36 generations (6 transcripts × 3 angles × 2 rounds), scored by the current checker:
 

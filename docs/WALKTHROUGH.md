@@ -38,9 +38,9 @@ Click **Apply: Use 3** and the count is rewritten. The price flag has its own fi
 cheapest mic in the video is $25. Click it and the title clears. Then mention:
 - The same checker code runs live in the browser and again on the server at export, so the browser
   can't skip it.
-- It was measured on 326 labelled cases. Quote the held-out number, from copy written by someone who
-  never saw the checker: about three in four problems caught, and three in five of the exports that should
-  be blocked. Don't quote the dev number, and name what it misses.
+- It was measured on 397 labelled cases. Quote the held-out number, from copy written by someone who
+  never saw the checker: three in four flags are right, it finds about half the problems, and it blocks two
+  in five of the exports that should be blocked. Don't quote the dev number, and name what it misses.
 
 ## 1:30 · Export, then learn from the result (40 s)
 

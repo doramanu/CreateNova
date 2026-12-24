@@ -161,6 +161,19 @@ passed or failed by chance and went red on Node 22 only.
 a ciphertext byte (`6eb51df`). Both were test bugs. They count anyway: a check that passes by luck checks
 nothing.
 
+## 13. A third fresh set, and a lower number
+
+**What happened.** The v1.0 held-out sets had been read twice, for v1.0 and v1.0.1, so they became dev. An agent
+wrote five new transcripts and a second labelled them blind. The labels were committed (`a9fe886`) before the
+checker ran. The checker was unchanged, and held-out F1 was 62%, against 77% on the previous round. Precision held
+at 75%, and recall fell from 77% to 53%. The largest cause is still a subject the video never mentions, named
+inside an otherwise covered title. A smaller one is new: "BEST BEGINNER METHOD" is excused because the video says
+"my personal best".
+
+**Decision.** 62% replaces 77% as the published number, in the README too. Three rounds have given 69%, 77% and
+62%, so one round is not a precise estimate. The honest summary is about two-thirds F1, with steadier precision
+than recall. Item 10 said the fixes carried over, which was true for one round of 89 cases.
+
 ## Patterns
 
 - **Make every check able to fail.** Break the thing on purpose once and watch the test go red.
