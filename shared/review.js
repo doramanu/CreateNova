@@ -30,7 +30,7 @@ function packagingFlags(variant) {
   }
 
   for (const layer of doc?.layers || []) {
-    if (layer.type !== 'text' || !layer.text.trim()) continue;
+    if (layer.type !== 'text' || layer.hidden || !layer.text.trim()) continue;
     const phonePx = layer.fontSize * (PHONE_THUMB_WIDTH / (doc.width || 1280));
     if (phonePx < 11) flags.push({ severity: 'warning', code: 'text-too-small', field: 'thumbnail', match: layer.text, message: `"${layer.text}" renders about ${phonePx.toFixed(0)}px tall on a phone and is hard to read.`, evidence: [], layerId: layer.id });
     // Text on a box is read against the box, not the background.

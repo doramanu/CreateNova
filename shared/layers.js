@@ -3,7 +3,7 @@
 
 export const THUMB_W = 1280;
 export const THUMB_H = 720;
-export const MAX_LAYERS = 12;
+export const MAX_LAYERS = 20;
 export const MAX_LAYER_TEXT = 80;
 // An outline and a glow around a cut-out photo: the look of most creator thumbnails.
 export const MAX_OUTLINE = 40;
@@ -61,6 +61,62 @@ export function remapHighlight(before, after, indexes) {
   return [...keep].sort((a, b) => a - b);
 }
 
+// Shapes and stickers point at things: an arrow at the result, a circle round the detail, an emoji for the reaction.
+export const SHAPES = { arrow: 'Arrow', circle: 'Circle', box: 'Box' };
+export const MAX_SHAPE_LINE = 40;
+// Stickers are a fixed set: every one draws with the system's colour emoji font.
+export const STICKERS = ['🔥', '😱', '🤯', '😍', '👀', '✅', '❌', '⚠️', '❓', '💰', '💯', '⭐', '👉', '👈', '👇', '🚫', '⏱️', '📈', '📉', '🎯'];
+// Photo adjustments, in percent; 100 leaves the photo as it was.
+export const ADJUSTMENTS = { brightness: 'Brightness', contrast: 'Contrast', saturation: 'Saturation' };
+export const ADJUST_RANGE = [0, 200];
+const ID_PREFIX = { text: 't', image: 'i', shape: 's', sticker: 'k' };
+
+/** The angle a layer is drawn at: text has a tilt, everything else a rotation. */
+export const angleOf = (layer) => (layer.type === 'text' ? layer.tilt : layer.rotation) || 0;
+
+/** A CSS filter for the photo's brightness, contrast and saturation, or 'none' when they are untouched. */
+export function adjustFilter(adjust) {
+  if (!adjust) return 'none';
+  const parts = [['brightness', adjust.brightness], ['contrast', adjust.contrast], ['saturate', adjust.saturation]]
+    .filter(([, v]) => v !== undefined && v !== 100).map(([k, v]) => `${k}(${v}%)`);
+  return parts.length ? parts.join(' ') : 'none';
+}
+
+/** `p` in a box's own frame: undoes the box's turn about its centre. */
+export function toBoxFrame(box, p) {
+  if (!box.angle) return p;
+  const a = (-box.angle * Math.PI) / 180;
+  const cx = box.x + box.w / 2;
+  const cy = box.y + box.h / 2;
+  const dx = p.x - cx;
+  const dy = p.y - cy;
+  return { x: cx + dx * Math.cos(a) - dy * Math.sin(a), y: cy + dx * Math.sin(a) + dy * Math.cos(a) };
+}
+
+export function shapeLayer(id, shape, overrides = {}) {
+  const size = shape === 'arrow' ? { w: 300, h: 150 } : shape === 'circle' ? { w: 260, h: 260 } : { w: 320, h: 220 };
+  return {
+    id, type: 'shape', shape, x: Math.round((THUMB_W - size.w) / 2), y: Math.round((THUMB_H - size.h) / 2), ...size,
+    color: '#ff2d2d', line: 16, fill: shape === 'arrow', outline: { color: '#ffffff', width: 6 },
+    ...overrides
+  };
+}
+
+export function stickerLayer(id, emoji, overrides = {}) {
+  return { id, type: 'sticker', emoji, x: Math.round(THUMB_W / 2 - 80), y: Math.round(THUMB_H / 2 - 80), w: 160, h: 160, ...overrides };
+}
+
+/** A copy of `layer` with a new id, a little down and to the right so both can be seen. */
+export function duplicateLayer(doc, layer) {
+  const copy = JSON.parse(JSON.stringify(layer));
+  copy.id = nextLayerId(doc, ID_PREFIX[layer.type] || 'l');
+  copy.x += 24;
+  copy.y += 24;
+  delete copy.role; // a second face photo is just a photo
+  delete copy.locked;
+  return copy;
+}
+
 export function proceduralBackground(seed, palette) {
   return { type: 'procedural', seed: seed >>> 0, palette: palette.slice(0, 3), baseColor: palette[0] };
 }
@@ -86,8 +142,9 @@ export function defaultLayerDoc({ thumbnailText, background }) {
   return { width: THUMB_W, height: THUMB_H, background, layers: [textLayer('t1', thumbnailText)] };
 }
 
+/** The words a viewer sees: hidden text layers are not in the picture, so they don't count. */
 export function thumbnailTextOf(doc) {
-  return (doc?.layers || []).filter((l) => l.type === 'text').map((l) => l.text.trim()).filter(Boolean).join(' ');
+  return (doc?.layers || []).filter((l) => l.type === 'text' && !l.hidden).map((l) => l.text.trim()).filter(Boolean).join(' ');
 }
 
 export function nextLayerId(doc, prefix) {
@@ -178,6 +235,12 @@ export function validateLayerDoc(doc) {
     if (typeof l?.id !== 'string' || !/^[a-z0-9_-]{1,24}$/i.test(l.id) || ids.has(l.id)) errors.push(`${at}: id must be unique`);
     ids.add(l?.id);
     for (const k of ['x', 'y']) if (!Number.isFinite(l?.[k]) || l[k] < -THUMB_W || l[k] > THUMB_W * 2) errors.push(`${at}: ${k} out of range`);
+    for (const k of ['hidden', 'locked']) if (l?.[k] !== undefined && typeof l[k] !== 'boolean') errors.push(`${at}: ${k} must be true or false`);
+    if (['image', 'shape', 'sticker'].includes(l?.type)) {
+      if (l.rotation !== undefined && !(Number.isFinite(l.rotation) && Math.abs(l.rotation) <= 180)) errors.push(`${at}: rotation must be -180 to 180 degrees`);
+      if (l.flip !== undefined && typeof l.flip !== 'boolean') errors.push(`${at}: flip must be true or false`);
+      for (const k of ['w', 'h']) if (!Number.isFinite(l[k]) || l[k] < 20 || l[k] > THUMB_W * 2) errors.push(`${at}: ${k} out of range`);
+    }
     if (l?.type === 'text') {
       if (typeof l.text !== 'string' || l.text.length > MAX_LAYER_TEXT) errors.push(`${at}: text must be at most ${MAX_LAYER_TEXT} characters`);
       if (!Number.isFinite(l.w) || l.w < 40 || l.w > THUMB_W * 2) errors.push(`${at}: width out of range`);
@@ -195,12 +258,21 @@ export function validateLayerDoc(doc) {
       if (l.tilt !== undefined && !(Number.isFinite(l.tilt) && Math.abs(l.tilt) <= MAX_TILT)) errors.push(`${at}: tilt must be -${MAX_TILT} to ${MAX_TILT} degrees`);
     } else if (l?.type === 'image') {
       if (typeof l.src !== 'string' || !ASSET_SRC.test(l.src)) errors.push(`${at}: image must point at an uploaded asset`);
-      for (const k of ['w', 'h']) if (!Number.isFinite(l[k]) || l[k] < 20 || l[k] > THUMB_W * 2) errors.push(`${at}: ${k} out of range`);
+      if (l.adjust !== undefined && !(l.adjust && typeof l.adjust === 'object' && Object.entries(l.adjust).every(([k, v]) => k in ADJUSTMENTS
+        && Number.isInteger(v) && v >= ADJUST_RANGE[0] && v <= ADJUST_RANGE[1]))) errors.push(`${at}: adjust takes ${Object.keys(ADJUSTMENTS).join(', ')} as whole percents, ${ADJUST_RANGE.join('-')}`);
       if (l.opacity !== undefined && !(l.opacity >= 0 && l.opacity <= 1)) errors.push(`${at}: opacity must be 0-1`);
       if (l.outline !== undefined && !(HEX.test(l.outline?.color) && l.outline.width >= 0 && l.outline.width <= MAX_OUTLINE)) errors.push(`${at}: outline needs a hex colour and a width of 0-${MAX_OUTLINE}`);
       if (l.glow !== undefined && !(HEX.test(l.glow?.color) && l.glow.size >= 0 && l.glow.size <= MAX_GLOW)) errors.push(`${at}: glow needs a hex colour and a size of 0-${MAX_GLOW}`);
+    } else if (l?.type === 'shape') {
+      if (!(l.shape in SHAPES)) errors.push(`${at}: shape must be one of ${Object.keys(SHAPES).join(', ')}`);
+      if (!HEX.test(l.color)) errors.push(`${at}: color must be a hex colour`);
+      if (!(Number.isFinite(l.line) && l.line >= 1 && l.line <= MAX_SHAPE_LINE)) errors.push(`${at}: line must be 1-${MAX_SHAPE_LINE}`);
+      if (typeof l.fill !== 'boolean') errors.push(`${at}: fill must be true or false`);
+      if (l.outline !== undefined && !(HEX.test(l.outline?.color) && l.outline.width >= 0 && l.outline.width <= MAX_OUTLINE)) errors.push(`${at}: outline needs a hex colour and a width of 0-${MAX_OUTLINE}`);
+    } else if (l?.type === 'sticker') {
+      if (!STICKERS.includes(l.emoji)) errors.push(`${at}: sticker must be one of the built-in stickers`);
     } else {
-      errors.push(`${at}: type must be text or image`);
+      errors.push(`${at}: type must be text, image, shape or sticker`);
     }
   });
   return errors;
