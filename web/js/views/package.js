@@ -10,6 +10,7 @@ import { formatTimestamp } from '/shared/transcript.js';
 import { ANGLES } from '/shared/angles.js';
 import { FONT_STYLES, OUTLINE_WIDTHS, GLOW_SIZES, MAX_TILT, MAX_SHAPE_LINE, SHAPES, STICKERS, ADJUSTMENTS, ADJUST_RANGE, shapeLayer, textWords, remapHighlight } from '/shared/layers.js';
 import { placeCutout } from '/shared/cutout.js';
+import { TEMPLATES, applyTemplate } from '/shared/templates.js';
 import { cutOut } from '../cutout.js';
 import { pickAsset } from '../assets.js';
 import { flagKey, REASONS, QUIETABLE, QUIET_AFTER } from '/shared/feedback.js';
@@ -439,10 +440,12 @@ export async function render(ctx) {
     const shapeOutline = h('select', { class: 'input', 'aria-label': 'Shape outline' },
       Object.keys(OUTLINE_WIDTHS).map((k) => h('option', { value: k }, sizeLabel(k))));
     const shapeOutlineColor = h('input', { type: 'color', value: '#ffffff', 'aria-label': 'Shape outline colour' });
+    const shapeOpacity = h('input', { type: 'range', min: 10, max: 100, step: 1, 'aria-label': 'Shape opacity' });
     const shapeProps = h('div', { class: 'row wrap shape-props hidden' },
       h('label', null, caption('Colour'), shapeColor),
       shapeLineWrap, shapeFillWrap,
-      h('div', null, caption('Outline'), h('div', { class: 'row' }, shapeOutline, shapeOutlineColor)));
+      h('div', null, caption('Outline'), h('div', { class: 'row' }, shapeOutline, shapeOutlineColor)),
+      h('label', null, caption('Opacity'), shapeOpacity));
 
     // Turning and mirroring, for everything but text (text has its tilt).
     const rotateInput = h('input', { type: 'range', min: -180, max: 180, step: 1, 'aria-label': 'Rotation in degrees' });
@@ -504,6 +507,7 @@ export async function render(ctx) {
           shapeFillWrap.classList.toggle('hidden', layer.shape === 'arrow');
           shapeFill.setAttribute('aria-pressed', String(layer.fill));
           shapeOutline.value = nearestKey(OUTLINE_WIDTHS, layer.outline?.width || 0);
+          shapeOpacity.value = Math.round((layer.opacity ?? 1) * 100);
           if (layer.outline) shapeOutlineColor.value = layer.outline.color;
         }
         if (layer?.type === 'image') {
@@ -622,10 +626,44 @@ export async function render(ctx) {
     flipBtn.addEventListener('click', () => { const l = editor.selected; if (l && l.type !== 'text') editor.update(l.id, { flip: l.flip ? undefined : true }); });
     shapeColor.addEventListener('change', () => { const l = editor.selected; if (l?.type === 'shape') editor.update(l.id, { color: shapeColor.value }); });
     slider(shapeLine, (l, value, checkpoint) => { if (l.type !== 'shape') return false; editor.update(l.id, { line: value }, { checkpoint }); });
+    slider(shapeOpacity, (l, value, checkpoint) => { if (l.type !== 'shape') return false; editor.update(l.id, { opacity: value === 100 ? undefined : value / 100 }, { checkpoint }); });
     shapeFill.addEventListener('click', () => { const l = editor.selected; if (l?.type === 'shape' && l.shape !== 'arrow') editor.update(l.id, { fill: !l.fill }); });
     const setShapeOutline = () => { const l = editor.selected; if (l?.type === 'shape') editor.update(l.id, { outline: { color: shapeOutlineColor.value, width: OUTLINE_WIDTHS[shapeOutline.value] } }); };
     shapeOutline.addEventListener('change', setShapeOutline);
     shapeOutlineColor.addEventListener('change', setShapeOutline);
+
+    // Templates: every layout drawn with this option's own words, brand and face, so the creator picks by eye.
+    const chooseTemplate = async () => {
+      const current = view(ctx.bundle.variants.find((x) => x.id === v.id));
+      const opts = { title: current?.title || v.title, brand: ctx.bundle.project.brand };
+      let focusSet = false;
+      const tiles = TEMPLATES.map((t) => {
+        const { doc, reason } = applyTemplate(t.id, editor.doc, opts);
+        const preview = h('canvas', { width: 320, height: 180, 'aria-hidden': 'true' });
+        if (doc) {
+          const draw = () => renderDoc(preview, doc, { onImageLoad: draw });
+          draw();
+        }
+        return h('button', {
+          type: 'button', class: 'template-tile', disabled: !doc, 'aria-describedby': `tpl-${t.id}`,
+          autofocus: doc && !focusSet ? (focusSet = true) : null, // the dialog opens on the first layout you can use
+          onclick: (e) => e.currentTarget.closest('dialog').close(`template:${t.id}`)
+        }, preview, h('strong', null, t.name), h('span', { class: 'small muted', id: `tpl-${t.id}` }, reason || t.hint));
+      });
+      const picked = await choose({
+        title: 'Templates',
+        body: h('div', { class: 'stack-sm' },
+          h('p', { class: 'muted small' }, 'Each layout is filled with this option\'s words, your brand and your face. It replaces the layers but keeps the background; Undo brings your layout back.'),
+          h('div', { class: 'template-grid' }, tiles)),
+        actions: [{ key: 'cancel', label: 'Cancel' }]
+      });
+      if (!picked?.startsWith('template:')) return;
+      const { doc } = applyTemplate(picked.slice('template:'.length), editor.doc, opts);
+      if (doc) {
+        editor.replaceLayers(doc);
+        toast(`${TEMPLATES.find((t) => `template:${t.id}` === picked).name} applied. Undo brings your layout back.`);
+      }
+    };
 
     // One picker for both: tiles that add the shape or sticker and close the dialog.
     const addShapeOrSticker = async () => {
@@ -707,11 +745,13 @@ export async function render(ctx) {
         h('span', { class: 'spacer' }),
         h('p', { class: 'status', 'data-save': v.id, 'aria-live': 'polite' }, local.has(v.id) ? 'Unsaved changes' : 'Saved'),
         undoBtn, redoBtn,
+        h('button', { class: 'btn small', type: 'button', onclick: () => showHistory(v.id) }, 'History')),
+      h('div', { class: 'editor-tools editor-add', role: 'toolbar', 'aria-label': 'Add to the thumbnail' },
+        h('button', { class: 'btn small primary', type: 'button', onclick: chooseTemplate }, 'Templates'),
         h('button', { class: 'btn small', type: 'button', onclick: () => { if (!editor.addText({ font: ctx.bundle.project.brand?.font || 'display', color: ctx.bundle.project.brand?.textColor || '#ffffff' })) toast('That is the maximum number of layers.'); } }, 'Add text'),
         h('button', { class: 'btn small', type: 'button', onclick: addImage }, 'Add image'),
         h('button', { class: 'btn small', type: 'button', onclick: addShapeOrSticker }, 'Shapes & stickers'),
-        h('button', { class: 'btn small', type: 'button', onclick: background }, 'Background'),
-        h('button', { class: 'btn small', type: 'button', onclick: () => showHistory(v.id) }, 'History')),
+        h('button', { class: 'btn small', type: 'button', onclick: background }, 'Background')),
       h('div', { class: 'editor-body' },
         h('div', null,
           h('div', { class: 'editor-stage' }, canvas),

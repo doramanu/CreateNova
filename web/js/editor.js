@@ -104,6 +104,15 @@ export class ThumbnailEditor {
     return true;
   }
 
+  /** Replaces every layer with `doc`'s (a template, say) as one undoable step, and selects its first text. */
+  replaceLayers(doc) {
+    this.#checkpoint();
+    this.doc = { ...clone(doc), background: this.doc.background };
+    this.selectedId = (this.doc.layers.find((l) => l.type === 'text') || this.doc.layers[0])?.id || null;
+    this.#changed();
+    this.onSelect(this.selected);
+  }
+
   /** Adds an arrow, circle or box in front of everything. */
   addShape(shape, style = {}) { return this.#add(shapeLayer(nextLayerId(this.doc, 's'), shape, style)); }
 

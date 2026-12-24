@@ -531,6 +531,27 @@ try {
   await shot('04d-shapes');
   ok('shapes and stickers: arrow snapped to the left edge, turned -30° and flipped; sticker duplicated and the copy hidden; arrow locked; photo brightened; all saved');
 
+  // Templates: every layout drawn with this option's words; the ones that don't fit say why; one is applied,
+  // saved with the option's own words, and Undo brings the layout back.
+  await click('.editor-tools button', 'Templates');
+  await waitFor(`document.querySelectorAll('dialog[open] .template-tile').length === 7`, 'template gallery');
+  const tiles = await ev(`[...document.querySelectorAll('dialog[open] .template-tile')].map((b) => ({ name: b.querySelector('strong').textContent, disabled: b.disabled, note: b.querySelector('.small').textContent }))`);
+  const off = tiles.filter((t) => t.disabled);
+  if (off.map((t) => t.name).join() !== 'Big number,Versus' || !off.every((t) => /^Needs/.test(t.note))) throw new Error(`unexpected templates greyed out: ${JSON.stringify(tiles)}`);
+  await sleep(500); // previews draw the photos as they load
+  await shot('04e-templates');
+  const textBefore = (await editorLayers('before template')).filter((l) => l.type === 'text').map((l) => l.text).join(' ');
+  await ev(`[...document.querySelectorAll('dialog[open] .template-tile')].find((b) => b.querySelector('strong').textContent === 'Headline bar').click()`);
+  const templated = await editorLayers('template saved');
+  const headline = templated.find((l) => l.type === 'text');
+  const own = new Set(textBefore.toUpperCase().split(/\s+/));
+  if (templated.some((l) => l.type === 'shape' || l.type === 'sticker') || headline?.box?.style !== 'block' || !headline.text.split(' ').every((w) => own.has(w))) {
+    throw new Error(`template not applied with the option's words: ${JSON.stringify(templated)}`);
+  }
+  await click('.editor-tools button', 'Undo');
+  if (!(await editorLayers('template undone')).some((l) => l.id === arrow.id)) throw new Error('undo did not bring the layout back');
+  ok(`templates: 5 of 7 fit this option (${off.map((t) => t.name).join(' and ')} say what they need); "Headline bar" applied with the option's words "${headline.text}", Undo restored the layout`);
+
   // Export everything and verify the files.
   await ev(`location.hash = location.hash.replace('/package', '/export')`);
   await waitFor(`document.querySelectorAll('.export-option canvas').length === 3`, 'export view');

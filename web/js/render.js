@@ -160,6 +160,7 @@ function shapePath(ctx, layer) {
 export function drawShape(ctx, layer) {
   ctx.save();
   orient(ctx, layer, layer);
+  ctx.globalAlpha = layer.opacity ?? 1;
   ctx.lineJoin = 'round';
   const solid = layer.shape === 'arrow' || layer.fill;
   const edge = layer.outline?.width ? layer.outline : null;
