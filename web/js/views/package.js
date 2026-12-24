@@ -8,12 +8,17 @@ import { SOURCE_LABEL } from './research.js';
 import { applySuggestion } from '/shared/rewrite.js';
 import { formatTimestamp } from '/shared/transcript.js';
 import { ANGLES } from '/shared/angles.js';
-import { FONT_STYLES } from '/shared/layers.js';
+import { FONT_STYLES, OUTLINE_WIDTHS, GLOW_SIZES } from '/shared/layers.js';
+import { placeCutout } from '/shared/cutout.js';
+import { cutOut, cutoutReady } from '../cutout.js';
 import { pickAsset } from '../assets.js';
 import { flagKey, REASONS, QUIETABLE, QUIET_AFTER } from '/shared/feedback.js';
 
 const ACTIVE = ['queued', 'running'];
 const SAVE_DELAY = 700;
+
+/** The named size closest to `value`, for showing a stored number in a select. */
+const nearestKey = (sizes, value) => Object.entries(sizes).reduce((a, b) => (Math.abs(b[1] - value) < Math.abs(a[1] - value) ? b : a))[0];
 
 export async function render(ctx) {
   const projectId = ctx.bundle.project.id;
@@ -327,7 +332,11 @@ export async function render(ctx) {
   function refreshCardPreview(id) {
     const v = view(ctx.bundle.variants.find((x) => x.id === id));
     const canvas = optionsGrid.querySelector(`[data-card="${id}"] canvas`);
-    if (canvas && v) { renderDoc(canvas, v.layers); sign(id, canvas); }
+    if (!canvas || !v) return;
+    // A picture added a moment ago (a cut-out, say) may still be loading: draw again once it has.
+    const draw = () => { const now = view(ctx.bundle.variants.find((x) => x.id === id)); if (now) { renderDoc(canvas, now.layers); sign(id, canvas); } };
+    renderDoc(canvas, v.layers, { onImageLoad: draw });
+    sign(id, canvas);
   }
 
   // ---------- selection + editor ----------
@@ -365,9 +374,23 @@ export async function render(ctx) {
       h('div', null, caption('Align'), h('div', { class: 'seg' }, alignBtns)));
 
     const opacityInput = h('input', { type: 'range', min: 10, max: 100, 'aria-label': 'Image opacity' });
-    const imageInfoText = h('span', { class: 'muted small' });
-    const imageProps = h('div', { class: 'row wrap hidden', style: { marginTop: '12px', gap: '16px' } },
-      h('label', { style: { minWidth: '200px' } }, caption('Opacity'), opacityInput),
+    const imageInfoText = h('p', { class: 'muted small' });
+    const cutoutBtn = h('button', { class: 'btn small', type: 'button' }, 'Remove background');
+    const cutoutStatus = h('p', { class: 'status small', 'aria-live': 'polite' });
+    const sizeLabel = (key) => key[0].toUpperCase() + key.slice(1);
+    const edgeOutline = h('select', { class: 'input', 'aria-label': 'Image outline' },
+      Object.keys(OUTLINE_WIDTHS).map((k) => h('option', { value: k }, sizeLabel(k))));
+    const edgeOutlineColor = h('input', { type: 'color', value: '#ffffff', 'aria-label': 'Image outline colour' });
+    const edgeGlow = h('select', { class: 'input', 'aria-label': 'Image glow' },
+      Object.keys(GLOW_SIZES).map((k) => h('option', { value: k }, sizeLabel(k))));
+    const edgeGlowColor = h('input', { type: 'color', value: '#ffd60a', 'aria-label': 'Image glow colour' });
+    const imageProps = h('div', { class: 'stack-sm hidden', style: { marginTop: '12px' } },
+      h('div', { class: 'row wrap', style: { gap: '16px', alignItems: 'flex-start' } },
+        h('div', null, caption('Cut-out'), h('div', { class: 'row' }, cutoutBtn)),
+        h('div', null, caption('Outline'), h('div', { class: 'row' }, edgeOutline, edgeOutlineColor)),
+        h('div', null, caption('Glow'), h('div', { class: 'row' }, edgeGlow, edgeGlowColor)),
+        h('label', { style: { minWidth: '200px' } }, caption('Opacity'), opacityInput)),
+      cutoutStatus,
       imageInfoText);
 
     const forwardBtn = h('button', { class: 'btn small', type: 'button', title: 'Bring forward', onclick: () => editor.moveSelected(1) }, '↑ Forward');
@@ -399,6 +422,10 @@ export async function render(ctx) {
         imageProps.classList.toggle('hidden', layer?.type !== 'image');
         if (layer?.type === 'image') {
           opacityInput.value = Math.round((layer.opacity ?? 1) * 100);
+          edgeOutline.value = nearestKey(OUTLINE_WIDTHS, layer.outline?.width || 0);
+          edgeGlow.value = nearestKey(GLOW_SIZES, layer.glow?.size || 0);
+          if (layer.outline) edgeOutlineColor.value = layer.outline.color;
+          if (layer.glow) edgeGlowColor.value = layer.glow.color;
           imageInfoText.textContent = `${layer.w}×${layer.h} px · drag the blue corner to resize in proportion`;
         } else if (layer) {
           fontSelect.value = layer.font || 'display';
@@ -431,6 +458,40 @@ export async function render(ctx) {
     opacityInput.addEventListener('pointerdown', () => { opacityCheckpoint = true; });
     opacityInput.addEventListener('input', () => { if (editor.selected) { editor.update(editor.selected.id, { opacity: Number(opacityInput.value) / 100 }, { checkpoint: opacityCheckpoint }); opacityCheckpoint = false; } });
     opacityInput.addEventListener('change', () => { opacityCheckpoint = true; });
+
+    const setOutline = () => editor.selected?.type === 'image' && editor.update(editor.selected.id, { outline: { color: edgeOutlineColor.value, width: OUTLINE_WIDTHS[edgeOutline.value] } });
+    const setGlow = () => editor.selected?.type === 'image' && editor.update(editor.selected.id, { glow: { color: edgeGlowColor.value, size: GLOW_SIZES[edgeGlow.value] } });
+    edgeOutline.addEventListener('change', setOutline);
+    edgeOutlineColor.addEventListener('change', setOutline);
+    edgeGlow.addEventListener('change', setGlow);
+    edgeGlowColor.addEventListener('change', setGlow);
+
+    // Cuts the person out of the selected photo, saves the cut-out as a new image, and puts it exactly where
+    // the person was. The original photo stays in the library, and Undo brings it back.
+    cutoutBtn.addEventListener('click', async () => {
+      const layer = editor.selected;
+      if (layer?.type !== 'image') return;
+      cutoutBtn.disabled = true;
+      cutoutStatus.textContent = cutoutReady() ? 'Finding the person…' : 'Loading the cut-out model (about 30 MB, only the first time)…';
+      try {
+        const { blob, crop } = await cutOut(layer.src);
+        cutoutStatus.textContent = 'Saving the cut-out…';
+        const original = ctx.bundle.assets.find((a) => a.id === layer.assetId);
+        const name = `${(original?.name || 'Photo').replace(/\.[a-z0-9]+$/i, '').slice(0, 60)} cut out.png`;
+        const asset = await api.uploadAsset(projectId, new File([blob], name, { type: 'image/png' }));
+        ctx.bundle.assets.unshift(asset);
+        // The layer may have been moved, replaced or deleted while the model ran.
+        const now = editor.doc.layers.find((l) => l.id === layer.id && l.src === layer.src);
+        if (!now) { cutoutStatus.textContent = 'The cut-out is in your images; the photo changed while it was being made.'; return; }
+        editor.replaceImage(now.id, asset, placeCutout(now, crop), { outline: now.outline?.width ? now.outline : { color: edgeOutlineColor.value, width: OUTLINE_WIDTHS.medium } });
+        cutoutStatus.textContent = 'Background removed. Undo brings the photo back.';
+      } catch (err) {
+        cutoutStatus.textContent = '';
+        toast(err.message, { error: true });
+      } finally {
+        cutoutBtn.disabled = false;
+      }
+    });
 
     const addImage = async () => {
       const asset = await pickAsset({ projectId, assets: ctx.bundle.assets, title: 'Add an image layer' });

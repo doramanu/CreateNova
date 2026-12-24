@@ -408,6 +408,40 @@ try {
   await shot('04-studio');
   ok('editor: image layer added and reordered, photo background set, all saved');
 
+  // Photo cut-out: the model runs in the browser, the person is saved as a transparent PNG with an outline
+  // where they stood, and Undo brings the photo back.
+  const presenter = path.join(tmp, 'presenter.jpg');
+  fs.copyFileSync(path.join(root, 'test/fixtures/ai-presenter.jpg'), presenter);
+  await click('.editor-tools button', 'Add image');
+  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 3`, 'image picker (cut-out)');
+  await setFiles('#asset-upload', [presenter]);
+  await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 4`, 'presenter uploaded');
+  const presenterSrc = await ev(`new URL(document.querySelector('dialog[open] .asset-thumb img').src).pathname`);
+  await ev(`document.querySelector('dialog[open] .asset-thumb').click()`);
+  const editorLayers = async (label) => {
+    await sleep(900);
+    await waitFor(`document.querySelector('[data-save]').textContent.startsWith('Saved ·')`, label);
+    const id = await ev(`document.querySelector('.editor-tools [data-version]').dataset.version`);
+    return (await projectJson()).variants.find((v) => v.id === id).layers.layers;
+  };
+  const photoLayer = (await editorLayers('presenter saved')).find((l) => l.src === presenterSrc);
+  if (!photoLayer) throw new Error('presenter layer not added');
+  await click('button', 'Remove background');
+  await waitFor(`[...document.querySelectorAll('.status')].some((s) => s.textContent.startsWith('Background removed'))`, 'cut-out done', 60000);
+  const cut = (await editorLayers('cut-out saved')).find((l) => l.id === photoLayer.id);
+  const inside = cut.x >= photoLayer.x && cut.y >= photoLayer.y && cut.x + cut.w <= photoLayer.x + photoLayer.w + 1 && cut.y + cut.h <= photoLayer.y + photoLayer.h + 1;
+  if (!cut.src.endsWith('.png') || cut.outline?.width !== 12 || !inside) throw new Error(`cut-out not placed: ${JSON.stringify({ photoLayer, cut })}`);
+  const alpha = await ev(`(async () => { const img = new Image(); img.src = ${JSON.stringify(cut.src)}; await img.decode(); const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let clear = 0; for (let i = 3; i < d.length; i += 4) if (d[i] === 0) clear++; return clear / (d.length / 4); })()`);
+  if (alpha < 0.15 || alpha > 0.85) throw new Error(`cut-out should be partly transparent, ${Math.round(alpha * 100)}% is`);
+  await click('.editor-tools button', 'Undo');
+  if ((await editorLayers('undo saved')).find((l) => l.id === photoLayer.id).src !== presenterSrc) throw new Error('undo did not bring the photo back');
+  await click('.editor-tools button', 'Redo');
+  await ev(`(() => { const s = document.querySelector('select[aria-label="Image glow"]'); s.value = 'soft'; s.dispatchEvent(new Event('change')); })()`);
+  const savedCut = (await editorLayers('glow saved')).find((l) => l.id === photoLayer.id);
+  if (savedCut.src !== cut.src || savedCut.glow?.size !== 24) throw new Error(`cut-out not saved with its glow: ${JSON.stringify(savedCut)}`);
+  await shot('04b-cutout');
+  ok(`photo cut-out: person kept (${Math.round((1 - alpha) * 100)}% of the crop), placed where they stood with an outline, Undo and Redo work, glow saved`);
+
   // Export everything and verify the files.
   await ev(`location.hash = location.hash.replace('/package', '/export')`);
   await waitFor(`document.querySelectorAll('.export-option canvas').length === 3`, 'export view');

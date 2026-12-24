@@ -41,6 +41,7 @@ export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 export const MAX_ASSETS_PER_PROJECT = 40;
 // A ceiling no creator reaches by working (there is no deleting an export), so one account can't fill the disk.
 export const MAX_EXPORTS_PER_PROJECT = 100;
+const MEDIAPIPE_FILES = new Set(['/vision_bundle.mjs', '/wasm/vision_wasm_internal.js', '/wasm/vision_wasm_internal.wasm']);
 
 const FIELD_LIMITS = { title: 120, topic: 120, audience: 400, goal: 600, transcript: MAX_TRANSCRIPT_CHARS };
 
@@ -97,7 +98,8 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
       'Referrer-Policy': 'no-referrer',
       'Content-Security-Policy': [
         "default-src 'self'",
-        "script-src 'self' https://suggestqueries.google.com", // keyword tool (JSONP)
+        // 'wasm-unsafe-eval' lets the photo cut-out run its WebAssembly model; it does not allow eval() of scripts.
+        "script-src 'self' 'wasm-unsafe-eval' https://suggestqueries.google.com", // keyword tool (JSONP)
         "connect-src 'self' https://en.wikipedia.org",        // keyword tool fallback
         "img-src 'self' data: blob: https://i.ytimg.com", // reference thumbnails from the YouTube Data API
         "style-src 'self'",
@@ -473,6 +475,10 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
   // instead of running yesterday's code against today's API.
   const revalidate = { setHeaders: (res) => res.set('Cache-Control', 'no-cache') };
   app.use('/shared', express.static(path.join(root, 'shared'), revalidate));
+  // The photo cut-out's runtime, served from the installed package so its version follows package-lock.json.
+  // Only the three files it loads are reachable.
+  const mediapipe = express.static(path.join(root, 'node_modules', '@mediapipe', 'tasks-vision'), revalidate);
+  app.use('/vendor/mediapipe', (req, res, next) => (MEDIAPIPE_FILES.has(req.path) ? mediapipe(req, res, next) : next()));
   // Uploads and generated backgrounds. Names are UUIDs; with accounts on, a file is also served only to its owner.
   const assetFiles = express.static(assetsDir, { fallthrough: false, immutable: true, maxAge: '1y' });
   const ownedAssetFiles = express.static(assetsDir, { fallthrough: false, cacheControl: false });

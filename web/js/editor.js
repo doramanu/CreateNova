@@ -106,6 +106,16 @@ export class ThumbnailEditor {
     return true;
   }
 
+  /** Puts `asset` in place of an image layer's picture, at `box`, as one undoable step (a cut-out, for example). */
+  replaceImage(layerId, asset, box, extra = {}) {
+    const layer = this.doc.layers.find((l) => l.id === layerId);
+    if (!layer || layer.type !== 'image') return;
+    this.#checkpoint();
+    Object.assign(layer, { assetId: asset.id, src: asset.src, ...box, ...extra });
+    this.#changed();
+    this.onSelect(this.selected);
+  }
+
   /** Moves the selected layer one step towards the front (+1) or back (-1). */
   moveSelected(direction) {
     const i = this.doc.layers.findIndex((l) => l.id === this.selectedId);
