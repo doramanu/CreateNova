@@ -19,6 +19,7 @@ one local user. For a pilot or a small team, turn accounts on and put it behind 
 | `TRUST_PROXY` | `1` behind one reverse proxy | Rate limits see the real client address, not the proxy's |
 | `HOST` | `0.0.0.0` in a container, otherwise leave it | Listen beyond loopback only when something is in front |
 | `DATA_DIR` | a persistent volume | Database, uploads and exports (see Backups) |
+| `YOUTUBE_ACCOUNT_UNITS` | a quarter of `YOUTUBE_DAILY_UNITS` (default with `AUTH=on`) | The most of the day's YouTube budget one account may spend, so one person's searches can't use up everyone's day. `0` turns it off |
 | `OPERATOR_NAME`, `PRIVACY_CONTACT` | your name or organisation; an email address or web page | Shown on the privacy policy at `/privacy` so people know who runs this copy and how to reach you |
 
 **Privacy policy and terms.** Every copy serves one at `/privacy`, generated from its settings, so it only
@@ -31,6 +32,9 @@ accounts on, people tick an agreement to it when they sign up; an account that h
 version (`POLICY_VERSION` in `server/privacy.js`) sees only an agreement screen, and the API answers
 `403 policy_required`, until it agrees. Read the page on your own deployment before inviting anyone, and change
 `POLICY_VERSION` whenever the text changes in a way people should agree to again.
+
+**Limits per account.** Besides its share of the YouTube budget, an account holds at most 500 projects (demos
+count) and a project at most 100 exports. `GET /api/metrics` shows each account its own jobs and exports only.
 
 **With Docker.** CI builds the image, starts it and checks `/api/health` on every push.
 

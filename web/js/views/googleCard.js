@@ -66,7 +66,7 @@ export function googleCard() {
       const syncBtn = h('button', { class: 'btn small', type: 'button', onclick: (e) => sync(e.currentTarget) }, 'Sync now');
       mount(el, head(h('span', { class: 'data-pill google-on' }, icon('check'), s.channelTitle)), note,
         h('p', { class: 'small' }, `Connected ${timeAgo(s.connectedAt)}`, s.lastSyncAt ? ` · last synced ${timeAgo(s.lastSyncAt)}` : ' · not synced yet', '.'),
-        s.lastError ? h('div', { class: 'notice warn' }, `The last sync failed: ${s.lastError}`) : null,
+        s.lastError ? h('div', { class: 'notice warn' }, `The last sync hit a problem: ${s.lastError}`) : null,
         what,
         h('div', { class: 'row wrap' }, syncBtn, h('button', { class: 'btn small ghost', type: 'button', onclick: disconnect }, 'Disconnect')),
         policy);

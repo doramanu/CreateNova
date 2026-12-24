@@ -20,7 +20,12 @@ export function loadConfig(env = process.env) {
       apiKey: env.YOUTUBE_API_KEY || '',
       baseUrl: env.YOUTUBE_BASE_URL || 'https://www.googleapis.com/youtube/v3',
       // Local budget, below YouTube's default 10,000 units a day, so research can't starve other uses of the key.
-      dailyUnits: Number(env.YOUTUBE_DAILY_UNITS) || 2000
+      dailyUnits: Number(env.YOUTUBE_DAILY_UNITS) || 2000,
+      // With accounts on, each account may spend at most this much of the daily budget, so one can't use up
+      // everyone's day. A quarter of it by default (four new search phrases). Without accounts there is one user.
+      accountUnits: env.YOUTUBE_ACCOUNT_UNITS != null && env.YOUTUBE_ACCOUNT_UNITS !== ''
+        ? Math.max(0, Number(env.YOUTUBE_ACCOUNT_UNITS) || 0)
+        : env.AUTH === 'on' ? Math.floor((Number(env.YOUTUBE_DAILY_UNITS) || 2000) / 4) : 0
     },
     // YouTube Analytics through Google sign-in (read-only). Off unless a client is configured; the refresh token is
     // sealed with GOOGLE_TOKEN_KEY (32 random bytes, base64 or hex). The redirect URI must match the one registered.

@@ -132,14 +132,25 @@ export class AnalyticsConnection {
       const channel = await this.client.myChannel(token);
       const uploads = channel?.uploads ? await this.client.recentUploads(token, channel.uploads, 12) : [];
       const projects = this.store.publishedProjects(ownerId);
-      const ids = [...new Set([...uploads.map((v) => v.videoId), ...projects.map((p) => p.publishedVideoId)])].slice(0, 50);
+      // Every linked video is checked, however many: one videos.list call per 50 ids.
+      const ids = [...new Set([...uploads.map((v) => v.videoId), ...projects.map((p) => p.publishedVideoId)])];
       const existing = await this.client.existing(token, ids);
       live();
       // Data API reads made with the creator's token count against the same daily key quota: channels, playlist, videos.
-      this.store.addApiUsage(quotaDay(now), 'youtube-data', 3);
+      this.store.addApiUsage(quotaDay(now), 'youtube-data', 2 + Math.ceil(ids.length / 50));
       const gone = ids.filter((id) => !existing.has(id));
       if (gone.length) this.store.deleteAnalyticsData(ownerId, gone);
       const yesterday = quotaDay(new Date(now - DAY_MS));
+      // One video's report failing (YouTube has no numbers for it yet, a passing error) skips that video only.
+      // Losing access stops the whole sync, since every later read would fail the same way.
+      const failures = [];
+      const numbers = async (videoId, start, end) => {
+        try { return await this.client.dailyNumbers(token, videoId, start, end); } catch (err) {
+          if (err.code === 'google_revoked') throw err;
+          failures.push(err.message);
+          return null;
+        } finally { live(); }
+      };
 
       let readUploads = 0;
       for (const v of uploads) {
@@ -147,9 +158,8 @@ export class AnalyticsConnection {
         if (!existing.has(v.videoId) || now - Date.parse(v.publishedAt) <= TRACK_HOURS * 3_600_000) continue;
         const start = quotaDay(new Date(v.publishedAt));
         const weekEnd = quotaDay(new Date(Date.parse(v.publishedAt) + (BASELINE_DAYS - 1) * DAY_MS));
-        const rows = await this.client.dailyNumbers(token, v.videoId, start, weekEnd < yesterday ? weekEnd : yesterday);
-        live();
-        if (!rows.length) continue;
+        const rows = await numbers(v.videoId, start, weekEnd < yesterday ? weekEnd : yesterday);
+        if (!rows?.length) continue;
         this.store.trackVideo(ownerId, { videoId: v.videoId, channelId: channel.channelId, title: v.title, publishedAt: v.publishedAt });
         let total = 0;
         for (const r of rows) {
@@ -164,9 +174,8 @@ export class AnalyticsConnection {
       for (const p of projects) {
         if (!existing.has(p.publishedVideoId)) continue;
         const published = uploads.find((v) => v.videoId === p.publishedVideoId)?.publishedAt || this.store.trackedVideo(ownerId, p.publishedVideoId)?.publishedAt;
-        const rows = await this.client.dailyNumbers(token, p.publishedVideoId, published ? quotaDay(new Date(published)) : '2006-01-01', quotaDay(now));
-        live();
-        if (!rows.length) continue;
+        const rows = await numbers(p.publishedVideoId, published ? quotaDay(new Date(published)) : '2006-01-01', quotaDay(now));
+        if (!rows?.length) continue;
         const views = rows.reduce((n, r) => n + r.views, 0);
         const minutes = rows.reduce((n, r) => n + r.minutes, 0);
         const weighted = rows.reduce((n, r) => n + (r.avgViewSeconds ?? 0) * r.views, 0);
@@ -175,8 +184,9 @@ export class AnalyticsConnection {
         readProjects++;
       }
 
-      this.store.updateConnection(ownerId, { lastSyncAt: now.toISOString(), lastError: null });
-      return { uploads: readUploads, projects: readProjects, removed: gone.length };
+      const lastError = failures.length ? `${failures.length === 1 ? 'One video' : `${failures.length} videos`} couldn't be read: ${failures[0]}` : null;
+      this.store.updateConnection(ownerId, { lastSyncAt: now.toISOString(), lastError });
+      return { uploads: readUploads, projects: readProjects, removed: gone.length, failed: failures.length };
     } catch (err) {
       if (err === DISCONNECTED) {
         this.log?.info('analytics sync stopped: disconnected while reading');

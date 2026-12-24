@@ -82,11 +82,15 @@ export function createGoogleClient({ clientId, clientSecret, redirectUri, urls =
         .filter((v) => v.videoId && v.publishedAt);
     },
 
-    /** Which of these videos still exist (videos.list, 1 unit): stored data for deleted videos must go. */
+    /** Which of these videos still exist (videos.list, 1 unit per 50 ids): stored data for deleted videos must go. */
     async existing(accessToken, ids) {
-      if (!ids.length) return new Set();
-      const body = await send(withParams(`${u.data}/videos`, { part: 'id', id: ids.join(','), maxResults: String(ids.length) }), bearer(accessToken));
-      return new Set((body.items || []).map((i) => i.id));
+      const found = new Set();
+      for (let i = 0; i < ids.length; i += 50) {
+        const batch = ids.slice(i, i + 50);
+        const body = await send(withParams(`${u.data}/videos`, { part: 'id', id: batch.join(','), maxResults: String(batch.length) }), bearer(accessToken));
+        for (const item of body.items || []) found.add(item.id);
+      }
+      return found;
     },
 
     /** One video's numbers per day (Pacific-time days, as YouTube reports them). */

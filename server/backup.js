@@ -103,9 +103,15 @@ export function backup({ dataDir, outRoot, keep = 0, maxAgeDays = BACKUP_MAX_AGE
     for (const sub of FILE_DIRS) {
       for (const file of walk(path.join(dataDir, sub))) {
         const rel = path.relative(dataDir, file);
-        fs.mkdirSync(path.dirname(path.join(partial, rel)), { recursive: true });
-        fs.copyFileSync(file, path.join(partial, rel));
-        list.push({ path: rel.split(path.sep).join('/'), bytes: fs.statSync(file).size });
+        const copy = path.join(partial, rel);
+        fs.mkdirSync(path.dirname(copy), { recursive: true });
+        // The app keeps running during a backup, so a file listed a moment ago may be gone now (a project deleted,
+        // the daily sweep). Leave it out rather than fail the whole backup.
+        try { fs.copyFileSync(file, copy); } catch (err) {
+          if (err.code === 'ENOENT') continue;
+          throw err;
+        }
+        list.push({ path: rel.split(path.sep).join('/'), bytes: fs.statSync(copy).size });
       }
     }
 

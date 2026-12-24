@@ -801,7 +801,7 @@ try {
   await ev(`window.fetch = window.__realFetch; delete window.__hooks`);
   ok('an export the server refuses shows the server\'s reason once and goes through when acknowledged (2 requests, no loop)');
 
-  const metrics = await (await fetch(`${appUrl}api/metrics`)).json();
+  const metrics = await (await fetch(`${appUrl}api/metrics`, { headers: { 'X-CreateNova': '1' } })).json();
   ok(`metrics: ${metrics.options.total} options generated, failure rate ${metrics.options.failureRate}, p95 ${metrics.options.p95Ms} ms`);
 
   // ---------- accounts: a second server with AUTH=on ----------

@@ -61,7 +61,7 @@ export function createServer(config, overrides = {}) {
 
   const providers = { ...createProviders(config), ...overrides.providers };
   const runner = new JobRunner({ store, textProvider: providers.text, imageProvider: providers.image, log, ...overrides.runner });
-  const youtube = new YouTubeService({ provider: providers.youtube, store, dailyUnits: config.youtube.dailyUnits, log });
+  const youtube = new YouTubeService({ provider: providers.youtube, store, dailyUnits: config.youtube.dailyUnits, accountUnits: config.youtube.accountUnits, log });
   const early = new EarlyTracker({ store, youtube, log });
   const retention = new Retention({ store, youtube, log, dataDir: config.dataDir });
   const g = config.google || {};

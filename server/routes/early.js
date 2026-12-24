@@ -11,7 +11,7 @@ export function earlyRouter({ early, youtube, own }) {
     const project = own.project(req, req.params.id);
     let out;
     try { out = await early.read(req.user.id, project); } catch (err) { throw toHttpError(err); }
-    res.json({ linked: Boolean(project.publishedVideoId), ...out, youtube: youtube.status() });
+    res.json({ linked: Boolean(project.publishedVideoId), ...out, youtube: youtube.status(req.user.id) });
   });
 
   return r;

@@ -21,7 +21,7 @@ export class EarlyTracker {
   async #follow(ownerId, videoId) {
     const known = this.store.trackedVideo(ownerId, videoId);
     if (known) return known;
-    const res = await this.youtube.video(videoId);
+    const res = await this.youtube.video(videoId, { owner: ownerId });
     if (!res?.video?.publishedAt) return null;
     const v = res.video;
     return this.store.trackVideo(ownerId, { videoId, channelId: v.channelId, title: v.title, publishedAt: v.publishedAt });
@@ -38,13 +38,16 @@ export class EarlyTracker {
     }
   }
 
-  /** Reads the public view count now, if the video is in its first three days and wasn't read in the last hour. */
-  async sample(ownerId, tracked) {
+  /**
+   * Reads the public view count now, if the video is in its first three days and wasn't read in the last hour.
+   * `owner` charges the read to that account's share: given when the creator asked, left out by the hourly sweep.
+   */
+  async sample(ownerId, tracked, { owner = null } = {}) {
     const now = this.now();
     if (now - Date.parse(tracked.publishedAt) > TRACK_HOURS * HOUR_MS) return false;
     const last = this.store.viewSamples(ownerId, tracked.videoId).at(-1);
     if (last && now - Date.parse(last.at) < SAMPLE_GAP_MS) return false;
-    const res = await this.youtube.video(tracked.videoId, { fresh: true });
+    const res = await this.youtube.video(tracked.videoId, { fresh: true, owner });
     if (res?.video?.viewCount == null) return false;
     // The read also refreshes the stored title and publish time, so they are never older than the last sample.
     const v = res.video;
@@ -61,7 +64,7 @@ export class EarlyTracker {
     this.prune();
     await this.#demoHistory(ownerId, tracked);
     let sampleError = null;
-    try { await this.sample(ownerId, tracked); } catch (err) { sampleError = err.message; }
+    try { await this.sample(ownerId, tracked, { owner: ownerId }); } catch (err) { sampleError = err.message; }
     const samples = this.store.viewSamples(ownerId, tracked.videoId);
     const others = tracked.channelId ? this.store.channelHistory(ownerId, tracked.channelId, tracked.videoId) : [];
     const now = this.now();

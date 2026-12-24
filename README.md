@@ -60,7 +60,7 @@ All settings are optional and go in `.env`; see [.env.example](.env.example).
 | --- | --- |
 | `OPENAI_API_KEY` | Live text generation instead of the offline generator |
 | `IMAGE_PROVIDER=pollinations` | Generated background images |
-| `YOUTUBE_API_KEY` | Real public YouTube data on the research board, radar and search competition (otherwise fictional demo channels). A search phrase costs 102 units of the daily budget (`YOUTUBE_DAILY_UNITS`, 2,000 by default) and is cached for a day |
+| `YOUTUBE_API_KEY` | Real public YouTube data on the research board, radar and search competition (otherwise fictional demo channels). A search phrase costs 102 units of the daily budget (`YOUTUBE_DAILY_UNITS`, 2,000 by default) and is cached for a day. With accounts on, each account may spend a quarter of it (`YOUTUBE_ACCOUNT_UNITS`) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY` | The YouTube Analytics connection on Insights (read-only). Off without them; setup in [OPERATIONS.md](docs/OPERATIONS.md#connecting-youtube-analytics) |
 | `AUTH=on` | Accounts, for sharing one server; put HTTPS in front ([OPERATIONS.md](docs/OPERATIONS.md)) |
 | `OPERATOR_NAME`, `PRIVACY_CONTACT` | Who runs this copy and how to reach them, on the privacy policy every copy serves at `/privacy`. The contact is required with the Google settings |

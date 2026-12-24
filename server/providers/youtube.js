@@ -61,7 +61,13 @@ export function createYouTubeDataProvider({ apiKey, baseUrl = 'https://www.googl
       if (reason === 'keyInvalid' || (res.status === 400 && /api key/i.test(body?.error?.message || ''))) {
         throw new ProviderError('YouTube rejected the API key. Check YOUTUBE_API_KEY.', { code: 'key_invalid' });
       }
-      if (res.status === 403) throw new ProviderError('YouTube refused the request (check the key has the YouTube Data API enabled).', { code: 'forbidden' });
+      // `reason` is YouTube's own word for it (commentsDisabled, videoNotFound, playlistNotFound…), kept for callers.
+      if (res.status === 403) {
+        throw Object.assign(new ProviderError('YouTube refused the request (check the key has the YouTube Data API enabled).', { code: 'forbidden' }), { reason });
+      }
+      if (res.status === 404) {
+        throw Object.assign(new ProviderError('YouTube has no public video or channel with that id (deleted, private or mistyped).', { code: 'not_found' }), { reason });
+      }
       throw new ProviderError(`YouTube returned ${res.status}.`, { code: 'youtube_unavailable', retryable: res.status >= 500 });
     }
     return body || {};
@@ -79,7 +85,12 @@ export function createYouTubeDataProvider({ apiKey, baseUrl = 'https://www.googl
       const ch = (await call('channels', { part: 'snippet,contentDetails', ...lookup })).items?.[0];
       if (!ch) return null;
       const uploads = ch.contentDetails?.relatedPlaylists?.uploads;
-      const items = uploads ? (await call('playlistItems', { part: 'contentDetails', playlistId: uploads, maxResults: String(max) })).items || [] : [];
+      let items = [];
+      try {
+        if (uploads) items = (await call('playlistItems', { part: 'contentDetails', playlistId: uploads, maxResults: String(max) })).items || [];
+      } catch (err) {
+        if (err.reason !== 'playlistNotFound') throw err; // a channel that has never uploaded has no uploads playlist
+      }
       const ids = items.map((i) => i.contentDetails?.videoId).filter(Boolean);
       return { channel: { channelId: ch.id, title: ch.snippet?.title || '', handle: ch.snippet?.customUrl || ref.handle || null }, videos: await this.videos(ids) };
     },
@@ -90,7 +101,9 @@ export function createYouTubeDataProvider({ apiKey, baseUrl = 'https://www.googl
         return (body.items || []).map((t) => t.snippet?.topLevelComment?.snippet).filter(Boolean)
           .map((c) => ({ text: String(c.textDisplay || ''), likeCount: Number(c.likeCount) || 0 }));
       } catch (err) {
-        if (err.code === 'forbidden') return []; // comments turned off on that video
+        // Comments turned off on that video means none. Any other refusal (a key without the API enabled, a blocked
+        // referrer) is a real problem, and saying "no questions" would hide it.
+        if (err.reason === 'commentsDisabled') return [];
         throw err;
       }
     },

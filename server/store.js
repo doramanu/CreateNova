@@ -14,7 +14,7 @@ const now = () => new Date().toISOString();
 const parse = (s) => (s == null ? null : JSON.parse(s));
 // Every table with an owner. A new one belongs here, or local-mode data in it is lost when accounts are switched on.
 const LOCAL_DATA_TABLES = ['projects', 'reference_videos', 'lessons', 'ideas', 'watched_channels', 'tracked_videos', 'view_samples',
-  'quiet_rules', 'google_connections', 'oauth_states'];
+  'quiet_rules', 'google_connections', 'oauth_states', 'api_usage_owner'];
 // An image an option or brand kit points at, as stored: "src":"/assets/<file>".
 const ASSET_SRC = /\/assets\/([A-Za-z0-9][A-Za-z0-9._-]*)/g;
 
@@ -977,6 +977,16 @@ export class Store {
       ON CONFLICT (day, api) DO UPDATE SET units = excluded.units`).run(day, api, units);
   }
 
+  /** Units one account has spent today, toward its share of the day's budget. */
+  ownerApiUsage(day, api, ownerId) {
+    return this.db.prepare('SELECT units FROM api_usage_owner WHERE day = ? AND api = ? AND owner_id = ?').get(day, api, owner(ownerId))?.units || 0;
+  }
+
+  addOwnerApiUsage(day, api, ownerId, units) {
+    this.db.prepare(`INSERT INTO api_usage_owner (day, api, owner_id, units) VALUES (?, ?, ?, ?)
+      ON CONFLICT (day, api, owner_id) DO UPDATE SET units = units + excluded.units`).run(day, api, owner(ownerId), units);
+  }
+
   cacheGet(key) {
     const r = this.db.prepare('SELECT body, fetched_at FROM api_cache WHERE key = ?').get(key);
     return r ? { body: parse(r.body), fetchedAt: r.fetched_at } : null;
@@ -1063,15 +1073,24 @@ export class Store {
   }
 
   // ---- metrics ----
-  /** Finished jobs and per-option attempts, for p50/p95 latency and failure rates. */
-  jobStats(limit = 500) {
-    return this.db.prepare(`SELECT status, provider, results, created_at, updated_at FROM jobs
-      WHERE status NOT IN ('queued', 'running') ORDER BY created_at DESC LIMIT ?`).all(limit)
+  /** One account's finished jobs and per-option attempts, for p50/p95 latency and failure rates. */
+  jobStats(ownerId, limit = 500) {
+    return this.db.prepare(`SELECT j.status, j.provider, j.results, j.created_at, j.updated_at FROM jobs j
+      JOIN projects p ON p.id = j.project_id WHERE p.owner_id = ? AND j.status NOT IN ('queued', 'running')
+      ORDER BY j.created_at DESC LIMIT ?`).all(ownerId, limit)
       .map((r) => ({ status: r.status, provider: r.provider, results: parse(r.results), ms: Date.parse(r.updated_at) - Date.parse(r.created_at) }));
   }
 
-  exportStats() {
-    return this.db.prepare('SELECT COUNT(*) AS n FROM exports').get().n;
+  exportStats(ownerId) {
+    return this.db.prepare('SELECT COUNT(*) AS n FROM exports e JOIN projects p ON p.id = e.project_id WHERE p.owner_id = ?').get(ownerId).n;
+  }
+
+  countProjects(ownerId) {
+    return this.db.prepare('SELECT COUNT(*) AS n FROM projects WHERE owner_id = ?').get(ownerId).n;
+  }
+
+  countExports(projectId) {
+    return this.db.prepare('SELECT COUNT(*) AS n FROM exports WHERE project_id = ?').get(projectId).n;
   }
 
   /** Everything the workspace needs to render a project, in one read. */

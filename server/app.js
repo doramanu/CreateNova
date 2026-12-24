@@ -29,7 +29,7 @@ import { earlyRouter } from './routes/early.js';
 import { EarlyTracker } from './early.js';
 import { googleRouter } from './routes/google.js';
 import { AnalyticsConnection } from './analyticsConnection.js';
-import { guard, requireUser, requirePolicy, authRouter } from './auth.js';
+import { guard, appReads, ipKey, requireUser, requirePolicy, authRouter } from './auth.js';
 import { privacyPage } from './privacy.js';
 import { access } from './access.js';
 import { validateUploadKit } from '../shared/upload.js';
@@ -39,6 +39,8 @@ const root = path.dirname(fileURLToPath(new URL('../package.json', import.meta.u
 export const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024; // YouTube's custom thumbnail limit
 export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 export const MAX_ASSETS_PER_PROJECT = 40;
+// A ceiling no creator reaches by working (there is no deleting an export), so one account can't fill the disk.
+export const MAX_EXPORTS_PER_PROJECT = 100;
 
 const FIELD_LIMITS = { title: 120, topic: 120, audience: 400, goal: 600, transcript: MAX_TRANSCRIPT_CHARS };
 
@@ -113,7 +115,7 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
 
   const api = express.Router();
   const generateLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000, limit: config.generateLimitPerHour, standardHeaders: 'draft-7', legacyHeaders: false,
+    windowMs: 60 * 60 * 1000, limit: config.generateLimitPerHour, standardHeaders: 'draft-7', legacyHeaders: false, keyGenerator: (req) => ipKey(req.ip),
     handler: (req, res) => res.status(429).json({ error: { code: 'rate_limited', message: 'Too many generations this hour. Edit the options you have, or try again later.' } })
   });
 
@@ -121,6 +123,7 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
   const own = access(store);
 
   api.use(guard({ store, config }));
+  api.use(appReads);
 
   api.get('/health', (req, res) => {
     res.json({ ok: true, textProvider: runner.textProvider.name, imageProvider: runner.imageProvider.name, youtube: youtube.name,
@@ -134,7 +137,8 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
   api.get('/angles', (req, res) => res.json(ANGLES));
 
   api.get('/metrics', (req, res) => {
-    res.json({ ...summarizeJobs(store.jobStats()), exports: store.exportStats(), textProvider: runner.textProvider.name });
+    // One account's own numbers: with accounts on, nobody sees how much anyone else uses the server.
+    res.json({ ...summarizeJobs(store.jobStats(req.user.id)), exports: store.exportStats(req.user.id), textProvider: runner.textProvider.name });
   });
 
   // ---- assets ----
@@ -178,11 +182,13 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
   api.get('/projects', (req, res) => res.json(store.listProjects(req.user.id)));
 
   api.post('/projects', (req, res) => {
+    own.roomForProject(req);
     const project = store.createProject({ ...projectFields(req.body, { partial: false }), ownerId: req.user.id });
     res.status(201).json(store.projectBundle(project.id));
   });
 
   api.post('/demo', (req, res) => {
+    own.roomForProject(req);
     const project = createDemoProject(store, req.user.id, { assetsDir });
     res.status(201).json(store.projectBundle(project.id));
   });
@@ -339,6 +345,7 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
       throw badRequest('Each option needs an id, a version number and an image');
     }
     if (new Set(items.map((i) => i.id)).size !== items.length) throw badRequest('Each option can only be exported once');
+    if (store.countExports(project.id) >= MAX_EXPORTS_PER_PROJECT) throw conflict(`A project can hold ${MAX_EXPORTS_PER_PROJECT} exports. Start a new project for this video's next round.`);
 
     const segments = parseTranscript(project.transcript);
     const prepared = items.map((item) => {

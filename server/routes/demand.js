@@ -12,10 +12,10 @@ export function demandRouter({ youtube, log }) {
   r.get('/search-demand', async (req, res) => {
     const phrase = normalizePhrase(req.query.q);
     if (!phrase) throw badRequest('Enter a search phrase of at least two characters.');
-    const out = await youtube.search(phrase);
+    const out = await youtube.search(phrase, { owner: req.user.id });
     const read = competitionRead(out.results, Date.now());
     if (!out.cached) log.info('search read', { source: out.source, results: out.results.length, verdict: read.verdict });
-    res.json({ query: out.query, source: out.source, fetchedAt: out.fetchedAt, cached: out.cached, read, youtube: youtube.status() });
+    res.json({ query: out.query, source: out.source, fetchedAt: out.fetchedAt, cached: out.cached, read, youtube: youtube.status(req.user.id) });
   });
 
   return r;
