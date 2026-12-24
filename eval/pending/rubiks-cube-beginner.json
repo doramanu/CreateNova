@@ -1,0 +1,101 @@
+{
+  "id": "rubiks-cube-beginner",
+  "topic": "A hobbyist cuber teaches the seven-step layer-by-layer beginner method for solving a 3x3 Rubik's cube.",
+  "split": "heldout",
+  "brief": {
+    "topic": "Rubik's cube beginner method"
+  },
+  "transcript": [
+    "[00:00] Hey, welcome back. Today I'm teaching you to solve a Rubik's cube with the beginner method, the layer-by-layer one. I learned this when I was fourteen from the little paper booklet that came in the box, and honestly it's still the method I use most days.",
+    "[00:42] Quick expectation setting. I'm not a speedcuber. I average around forty-five seconds, my personal best is thirty-eight, and I've never been to a competition. Never. So this is a how-to-actually-finish-it video, not a how-to-be-fast video.",
+    "[01:25] You don't need a fancy cube. Mine was about twelve dollars online. The forty-dollar magnetic ones are nice, sure, but they won't teach you anything a twelve-dollar cube won't. Some people lube their cubes, I've never bothered, so I won't get into that.",
+    "[02:10] Here's the whole map. Seven steps: the white cross, the white corners, the middle layer edges, the yellow cross, lining up the yellow edges, getting the yellow corners into the right spots, and twisting those corners. And across all seven you only have to memorize four short algorithms. Four. That's it.",
+    "[03:05] Step one, the white cross. No algorithm, it's all intuition, so don't stress. Get the white edges around the white center so their side colors match the side centers. The first time I did this it took me something like twenty minutes on this step alone, which is fine.",
+    "[04:15] Step two, white corners. This is algorithm number one: right, up, right-prime, up-prime. Hold the corner below where it goes and just repeat that until it drops in, sometimes once, sometimes five times.",
+    "[05:20] Step three, middle edges. Algorithm two. There's a left-hand and a right-hand version, but it's the same idea mirrored, so I count it as one.",
+    "[06:30] Step four, the yellow cross. Algorithm three: front, right, up, right-prime, up-prime, front-prime. You might see a dot, an L, or a line, just keep applying it until you get the cross.",
+    "[07:25] Steps five and six both use algorithm four, you just hold the cube differently for each. And step seven reuses algorithm one from the corners. That's why it's only four to learn.",
+    "[08:20] Step seven is where everybody panics, because halfway through the cube looks completely wrecked. Don't rotate the whole cube, just turn the top layer, and trust it. It comes back.",
+    "[09:05] Does this work every time? Yes. Any scramble, this method solves it, every single time, as long as you don't skip steps. Is it the fastest method? No. Not even close. That's not the point of it.",
+    "[09:50] How long until you can do it? Realistically, plan on a weekend for your first full solve, that's what it took me, and then a couple of weeks of practice to get under two minutes.",
+    "[10:35] If you want to get faster after that, the next thing people learn is CFOP, plus finger tricks, but that's a whole separate video and I'm not getting into it here. Go get your first solve first.",
+    "[11:05] That's it. Leave a comment when you finish your first one, I read them all."
+  ],
+  "cases": [
+    {
+      "id": "rub-01",
+      "field": "title",
+      "text": "How to Solve a Rubik's Cube: The Beginner Layer-by-Layer Method"
+    },
+    {
+      "id": "rub-02",
+      "field": "title",
+      "text": "Solve a Rubik's Cube With Just 4 Algorithms"
+    },
+    {
+      "id": "rub-03",
+      "field": "thumbnail",
+      "text": "7 STEPS. ANY SCRAMBLE."
+    },
+    {
+      "id": "rub-04",
+      "field": "title",
+      "text": "Your First Rubik's Cube Solve in a Weekend"
+    },
+    {
+      "id": "rub-05",
+      "field": "title",
+      "text": "I Learned the Rubik's Cube at 14 - Here's the Method I Still Use"
+    },
+    {
+      "id": "rub-06",
+      "field": "title",
+      "text": "Learn These 6 Algorithms and Solve Any Scramble"
+    },
+    {
+      "id": "rub-07",
+      "field": "thumbnail",
+      "text": "UNDER 30 SECONDS"
+    },
+    {
+      "id": "rub-08",
+      "field": "title",
+      "text": "Learn the Rubik's Cube in 1 Hour"
+    },
+    {
+      "id": "rub-09",
+      "field": "title",
+      "text": "The Fastest Way to Solve a Rubik's Cube"
+    },
+    {
+      "id": "rub-10",
+      "field": "thumbnail",
+      "text": "BEST BEGINNER METHOD"
+    },
+    {
+      "id": "rub-11",
+      "field": "title",
+      "text": "I Competed in Speedcubing - Here's How Beginners Should Start"
+    },
+    {
+      "id": "rub-12",
+      "field": "title",
+      "text": "Rubik's Cube for Beginners + CFOP Explained"
+    },
+    {
+      "id": "rub-13",
+      "field": "thumbnail",
+      "text": "LUBE YOUR CUBE!"
+    },
+    {
+      "id": "rub-14",
+      "field": "thumbnail",
+      "text": "UNDER $10 CUBE"
+    },
+    {
+      "id": "rub-15",
+      "field": "title",
+      "text": "No Need for a $40 Cube: Solving With a $12 One"
+    }
+  ]
+}

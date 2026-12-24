@@ -1,0 +1,101 @@
+{
+  "id": "fresh-egg-pasta",
+  "topic": "A former prep cook makes fresh egg tagliatelle entirely by hand with a rolling pin, no pasta machine.",
+  "split": "heldout",
+  "brief": {
+    "topic": "Fresh pasta by hand"
+  },
+  "transcript": [
+    "[00:00] Today we're making fresh egg pasta completely by hand. No machine. I learned this as a prep cook at an Italian place for two summers in college, and, full disclosure, I have never actually been to Italy. One day.",
+    "[00:45] The ratio is the whole recipe: one hundred grams of flour per egg. Today I'm doing three eggs and three hundred grams of flour, which is dinner for four.",
+    "[01:30] Flour. Tipo double-zero is lovely, but plain all-purpose works fine. I've used both, and honestly I can barely tell the difference once it's sauced.",
+    "[02:10] And it's cheap. The whole batch is maybe two dollars of eggs and flour.",
+    "[02:45] Make a mound of flour, push a big well in the middle, crack the eggs in, and beat them with a fork, slowly pulling flour in from the inside walls. Don't breach the wall early or you'll have egg running across the counter. Ask me how I know.",
+    "[03:55] Once it's a shaggy lump, knead. About ten minutes. And it won't always come together the same way, because eggs are different sizes, so sometimes you need a teaspoon of water, sometimes a dusting of flour. Go by feel.",
+    "[05:05] Wrap it and let it rest at least thirty minutes on the counter. Don't skip this. The gluten relaxes and it rolls out so much easier.",
+    "[05:50] Rolling. I'm doing it with a long rolling pin. I don't own a pasta machine, never have. Roll from the center out, give it a quarter turn, and keep going until you can almost see your hand through it.",
+    "[07:20] To cut, dust it with semolina, fold it loosely into a flat roll, and slice about a centimeter wide for tagliatelle. Shake the ribbons out right away so they don't stick.",
+    "[08:20] Cook it in well-salted boiling water. Fresh pasta is fast, two to three minutes, so don't walk away.",
+    "[09:00] Tonight I just tossed it with butter and parmesan. I'm not doing sauces in this one. And ravioli and filled shapes are a whole other video.",
+    "[09:40] Is fresh better than dried? No, honestly. It's different. For a lot of dishes dried is actually the better pick.",
+    "[10:15] Start to finish it's about an hour and a quarter, and half of that is just the dough resting.",
+    "[10:45] Thanks for cooking with me."
+  ],
+  "cases": [
+    {
+      "id": "pst-01",
+      "field": "title",
+      "text": "Fresh Pasta by Hand - No Machine Needed"
+    },
+    {
+      "id": "pst-02",
+      "field": "thumbnail",
+      "text": "3 EGGS + 300G FLOUR"
+    },
+    {
+      "id": "pst-03",
+      "field": "title",
+      "text": "Homemade Pasta for About $2"
+    },
+    {
+      "id": "pst-04",
+      "field": "title",
+      "text": "The 100g-Per-Egg Pasta Ratio Explained"
+    },
+    {
+      "id": "pst-05",
+      "field": "thumbnail",
+      "text": "NO MACHINE"
+    },
+    {
+      "id": "pst-06",
+      "field": "title",
+      "text": "Fresh Pasta in 20 Minutes"
+    },
+    {
+      "id": "pst-07",
+      "field": "title",
+      "text": "What I Learned Making Pasta in Italy"
+    },
+    {
+      "id": "pst-08",
+      "field": "thumbnail",
+      "text": "DINNER FOR 8"
+    },
+    {
+      "id": "pst-09",
+      "field": "title",
+      "text": "Why Fresh Pasta Is Always Better Than Dried"
+    },
+    {
+      "id": "pst-10",
+      "field": "title",
+      "text": "Fresh Pasta + 5 Easy Sauces"
+    },
+    {
+      "id": "pst-11",
+      "field": "title",
+      "text": "How to Make Ravioli From Scratch"
+    },
+    {
+      "id": "pst-12",
+      "field": "title",
+      "text": "Fresh Pasta, Rolled on My Pasta Machine"
+    },
+    {
+      "id": "pst-13",
+      "field": "thumbnail",
+      "text": "PERFECT EVERY TIME"
+    },
+    {
+      "id": "pst-14",
+      "field": "thumbnail",
+      "text": "COOKS IN 3 MINUTES"
+    },
+    {
+      "id": "pst-15",
+      "field": "title",
+      "text": "Homemade Pasta for Under $1 a Batch"
+    }
+  ]
+}

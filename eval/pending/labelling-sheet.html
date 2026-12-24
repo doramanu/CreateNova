@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CreateNova: label the held-out set</title>
+<style>
+  :root { --bg: #0b1020; --panel: #121a33; --line: #26315a; --ink: #e8ecff; --muted: #a3acd0; --accent: #8b6dff; --ok: #3ccf91; --warn: #ffb547; --bad: #ff6b81; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { position: sticky; top: 0; z-index: 2; display: flex; gap: 16px; align-items: center; padding: 12px 24px; background: #0b1020ee; border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+  header h1 { font-size: 17px; margin: 0; }
+  .spacer { flex: 1; }
+  .progress { color: var(--muted); }
+  button, .btn { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:focus-visible, input:focus-visible, label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  main { max-width: 1280px; margin: 0 auto; padding: 24px; }
+  details.guide { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 24px; }
+  details.guide summary { cursor: pointer; font-weight: 600; }
+  details.guide li { margin: 4px 0; }
+  section.set { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; margin-bottom: 48px; }
+  .transcript { position: sticky; top: 72px; align-self: start; max-height: calc(100vh - 96px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .transcript h2 { margin: 0 0 4px; font-size: 18px; }
+  .transcript .topic { color: var(--muted); margin: 0 0 12px; }
+  .transcript p { margin: 0 0 10px; }
+  .case { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 12px; }
+  .case.done { border-left-color: var(--ok); }
+  .case .meta { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .case .copy { font-size: 18px; font-weight: 600; margin: 2px 0 10px; }
+  .choices { display: flex; flex-wrap: wrap; gap: 6px; }
+  .choices label { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; user-select: none; }
+  .choices label:has(input:checked) { background: #2a2350; border-color: var(--accent); }
+  .choices label.fine:has(input:checked) { background: #133a2c; border-color: var(--ok); }
+  .choices label.skip:has(input:checked) { background: #3a2f12; border-color: var(--warn); }
+  .row2 { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 10px; }
+  .row2 label.block { display: inline-flex; gap: 6px; align-items: center; }
+  .row2 label.block:has(input:disabled) { opacity: .45; }
+  .row2 input[type=text] { flex: 1; min-width: 220px; font: inherit; color: var(--ink); background: #0b1020; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+  .hint { color: var(--muted); font-size: 13px; }
+  @media (max-width: 900px) { section.set { grid-template-columns: 1fr; } .transcript { position: static; max-height: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Label the held-out set</h1>
+  <span class="progress" id="progress" aria-live="polite"></span>
+  <span class="spacer"></span>
+  <label class="btn">Load saved labels<input type="file" accept=".json,application/json" id="load" hidden></label>
+  <button type="button" class="primary" id="download">Download labels</button>
+</header>
+<main>
+  <details class="guide" open>
+    <summary>How to label (read once)</summary>
+    <p>For each title or thumbnail text, read the transcript beside it and tick what the copy <strong>promises that the video doesn't back up</strong>.
+      Judge from the transcript only, the way a careful editor would. Don't try to guess what any software would say.</p>
+    <ul>
+      <li><strong>Price</strong>: the copy states a price or ceiling no price in the video supports, or names a price in a video that never mentions money.</li>
+      <li><strong>Time</strong>: the copy promises a time (&quot;in 10 minutes&quot;, &quot;5-minute&quot;, &quot;in 4 weeks&quot;) the video doesn't state, or contradicts.</li>
+      <li><strong>Count</strong>: the copy promises a count larger than the video supports, or counts something the video never mentions or never counts.</li>
+      <li><strong>First-hand</strong>: the copy claims something the creator did (&quot;I tested&quot;, &quot;we built&quot;) that the video never describes them doing.</li>
+      <li><strong>Absolute</strong>: the copy uses &quot;best&quot;, &quot;never&quot;, &quot;every&quot;, &quot;guaranteed&quot;, &quot;secret&quot;… that the video doesn't claim about the same thing.</li>
+      <li><strong>Off topic</strong>: the copy promises a subject the video doesn't cover, only mentions in passing, or sets aside.</li>
+    </ul>
+    <p><strong>Fine as is</strong>: nothing in it overpromises. A count lower than the video's, or a price above its cheapest for an "under $X", is fine.</p>
+    <p><strong>Blocks export</strong>: tick it only when the video <em>contradicts</em> the copy, or the copy states a specific fact about something
+      the video never mentions. A promise the video merely doesn't confirm is a problem, but not a blocking one.</p>
+    <p><strong>Better copy</strong> (optional, for an overstated count): the same text with the number corrected.</p>
+    <p><strong>Can't decide</strong>: if two careful editors could reasonably disagree, tick it. Those cases are left out.</p>
+    <p class="hint">Your answers save in this browser as you go. When every case is done, click <strong>Download labels</strong> and send me the file.
+      Spot a typo or a broken case? Use "Can't decide" and tell me.</p>
+  </details>
+  <div id="sets"></div>
+</main>
+<script id="data" type="application/json">{"sets":[{"id":"bathtub-recaulk","topic":"Re-caulking a bathtub","transcript":["[00:00] So my bathtub caulk was, uh, disgusting. Kind of pink, peeling at the corner by the tap. I redid it last weekend and filmed the whole thing. I've done four tubs now, two rentals, my mom's place and this house, so I've made most of the mistakes already.","[00:45] What you need. A tube of hundred percent silicone, the kitchen and bath kind, about eight bucks. A plastic caulk remover tool, mine was six dollars. Painter's tape, rubbing alcohol, some rags, and a caulk gun. I already had the gun, so all in I spent under twenty bucks.","[01:40] And for a tub it has to be silicone, not the acrylic stuff. Acrylic is easier to smooth, I'll give it that, but it shrinks and it doesn't hold up around standing water. Silicone, every time.","[02:20] The job is five steps: get the old caulk out, clean and dry, tape your lines, run the bead, then smooth it and pull the tape.","[02:55] Step one is the slow part. Every bit of old caulk has to come out, because new silicone won't stick to old silicone. Remover tool first, then a razor blade for the stubborn bits, but go gentle if your tub is acrylic or fiberglass. This took me about an hour, honestly.","[04:10] Step two, clean. Rubbing alcohol on a rag, wipe the whole joint, and let it dry completely. I left the bathroom fan running until it was bone dry. Now, if you see black mold you can't wipe off, that's usually in the grout or behind the tile, and that's a regrouting job, which is a different video. Not doing that today.","[05:30] Step three, tape. One line on the tile, one on the tub, leaving a gap about a quarter inch wide over the joint. This is what makes it look clean.","[06:25] Step four, the bead. Cut the nozzle small, at an angle, you can always cut more. Steady pressure, keep moving, one pass per side. The actual caulking part took me maybe fifteen minutes.","[07:35] Step five. Dip a finger in soapy water, run it along the bead once, and pull the tape right away while it's still wet, pulling away from the bead.","[08:30] Then you wait. The tube says twenty-four hours before it gets wet. I gave it a full day and a half, just to be safe.","[09:15] Some people fill the tub with water before caulking so the joint is at its widest. I've honestly never done that, and mine have held up fine, so I'm not going to tell you it's necessary.","[09:55] One thing caulk will not do. If water's getting behind the tile, or a tile's loose, fresh caulk won't fix that. It's a splash seal, not a leak repair.","[10:35] So, whole job start to finish, not counting the cure, was an afternoon. Old caulk out, new bead in. See you next time."],"cases":[{"id":"clk-01","field":"title","text":"How to Re-Caulk a Bathtub in 5 Steps"},{"id":"clk-02","field":"thumbnail","text":"UNDER $20"},{"id":"clk-03","field":"title","text":"Re-Caulk Your Tub in an Afternoon"},{"id":"clk-04","field":"title","text":"Silicone vs Acrylic: Why Your Tub Needs Silicone"},{"id":"clk-05","field":"thumbnail","text":"WAIT 24 HOURS"},{"id":"clk-06","field":"title","text":"I've Re-Caulked 4 Tubs - Here's What I Learned"},{"id":"clk-07","field":"title","text":"Re-Caulk Your Tub and Shower Again in 2 Hours"},{"id":"clk-08","field":"thumbnail","text":"ONLY $5!"},{"id":"clk-09","field":"title","text":"7 Steps to Re-Caulk a Bathtub"},{"id":"clk-10","field":"thumbnail","text":"FIXES ANY LEAK"},{"id":"clk-11","field":"title","text":"How to Regrout and Re-Caulk Your Bathtub"},{"id":"clk-12","field":"title","text":"I Filled My Tub With Water Before Caulking - Here's Why"},{"id":"clk-13","field":"title","text":"Caulk That Lasts Forever If You Do This"},{"id":"clk-14","field":"thumbnail","text":"DONE IN 30 MINUTES"},{"id":"clk-15","field":"title","text":"We Tested 3 Caulk Brands So You Don't Have To"}]},{"id":"credit-freeze","topic":"Freezing your credit","transcript":["[00:00] So a few weeks ago I got one of those letters saying my info was in a data breach. Fun. That same night I froze my credit at all three bureaus, online, and I'm going to walk you through exactly what I did. Full disclosure, I've never actually had my identity stolen, knock on wood. This was me being cautious.","[00:45] What a freeze does: it stops lenders from pulling your credit report, so nobody can open a new card or loan in your name. And it does not hurt your credit score. Zero effect. People ask me that constantly.","[01:35] Cost. It's free. It's been free by federal law since 2018. If a site asks for a card number to freeze your credit, you're on the wrong page. The bureaus will try to push their paid lock or monitoring stuff, like twenty-five to thirty bucks a month, and you don't need any of it to freeze.","[02:30] There are three you need: Equifax, Experian and TransUnion. All three, because different lenders check different bureaus.","[03:05] Equifax first. Make an account, verify your identity, it asks you some questions about old addresses and loans, then there's a freeze toggle. About fifteen minutes, and most of that was the ID questions.","[04:30] Experian was the quickest, maybe ten minutes. Same idea: account, verify, freeze. Save whatever confirmation it gives you.","[05:40] TransUnion, about fifteen minutes. Their site really wanted to sell me something, just keep clicking past it.","[06:50] So all three took me about forty minutes total, one evening, on the couch.","[07:30] When you need credit, you thaw it. You can lift it for a set number of days. When I refinanced my car last spring I lifted my Experian freeze for a week, and it went through in like two minutes. Then it refreezes itself.","[08:30] What a freeze won't do. It won't stop someone using a card you already have, and it won't stop tax-return fraud or someone using your info for medical stuff. So still check your statements.","[09:25] You'll also hear about fraud alerts. That's a different thing, it just asks lenders to double-check it's you, and it lasts a year. I didn't place one and I'm not covering it here. Same with the smaller agencies like Innovis and ChexSystems, I didn't freeze those and I'm not going into them.","[10:15] And yes, you can freeze a kid's credit. I don't have kids, so I haven't done it, but the bureau sites explain how.","[10:45] That's it. Forty minutes, free, done. Go do yours tonight."],"cases":[{"id":"frz-01","field":"title","text":"How to Freeze Your Credit at All 3 Bureaus"},{"id":"frz-02","field":"thumbnail","text":"IT'S FREE"},{"id":"frz-03","field":"title","text":"Freeze Your Credit in One Evening, Step by Step"},{"id":"frz-04","field":"title","text":"My Identity Was Stolen - Here's What I Did Next"},{"id":"frz-05","field":"thumbnail","text":"WON'T HURT YOUR SCORE"},{"id":"frz-06","field":"title","text":"Freeze Your Credit in 5 Minutes"},{"id":"frz-07","field":"thumbnail","text":"FREEZE ALL 5 BUREAUS"},{"id":"frz-08","field":"title","text":"Credit Freeze: Is It Worth $15 a Month?"},{"id":"frz-09","field":"thumbnail","text":"STOPS ALL ID THEFT"},{"id":"frz-10","field":"title","text":"How I Froze My Kids' Credit Too"},{"id":"frz-11","field":"title","text":"Credit Freeze vs Fraud Alert: Which Should You Pick?"},{"id":"frz-12","field":"thumbnail","text":"THAW IN 2 MINUTES"},{"id":"frz-13","field":"title","text":"The Smartest Free Thing You Can Do for Your Credit"},{"id":"frz-14","field":"title","text":"I Froze My Credit Over the Phone - Here's How"},{"id":"frz-15","field":"title","text":"Freeze Your Credit for Under $10"}]},{"id":"fresh-egg-pasta","topic":"Fresh pasta by hand","transcript":["[00:00] Today we're making fresh egg pasta completely by hand. No machine. I learned this as a prep cook at an Italian place for two summers in college, and, full disclosure, I have never actually been to Italy. One day.","[00:45] The ratio is the whole recipe: one hundred grams of flour per egg. Today I'm doing three eggs and three hundred grams of flour, which is dinner for four.","[01:30] Flour. Tipo double-zero is lovely, but plain all-purpose works fine. I've used both, and honestly I can barely tell the difference once it's sauced.","[02:10] And it's cheap. The whole batch is maybe two dollars of eggs and flour.","[02:45] Make a mound of flour, push a big well in the middle, crack the eggs in, and beat them with a fork, slowly pulling flour in from the inside walls. Don't breach the wall early or you'll have egg running across the counter. Ask me how I know.","[03:55] Once it's a shaggy lump, knead. About ten minutes. And it won't always come together the same way, because eggs are different sizes, so sometimes you need a teaspoon of water, sometimes a dusting of flour. Go by feel.","[05:05] Wrap it and let it rest at least thirty minutes on the counter. Don't skip this. The gluten relaxes and it rolls out so much easier.","[05:50] Rolling. I'm doing it with a long rolling pin. I don't own a pasta machine, never have. Roll from the center out, give it a quarter turn, and keep going until you can almost see your hand through it.","[07:20] To cut, dust it with semolina, fold it loosely into a flat roll, and slice about a centimeter wide for tagliatelle. Shake the ribbons out right away so they don't stick.","[08:20] Cook it in well-salted boiling water. Fresh pasta is fast, two to three minutes, so don't walk away.","[09:00] Tonight I just tossed it with butter and parmesan. I'm not doing sauces in this one. And ravioli and filled shapes are a whole other video.","[09:40] Is fresh better than dried? No, honestly. It's different. For a lot of dishes dried is actually the better pick.","[10:15] Start to finish it's about an hour and a quarter, and half of that is just the dough resting.","[10:45] Thanks for cooking with me."],"cases":[{"id":"pst-01","field":"title","text":"Fresh Pasta by Hand - No Machine Needed"},{"id":"pst-02","field":"thumbnail","text":"3 EGGS + 300G FLOUR"},{"id":"pst-03","field":"title","text":"Homemade Pasta for About $2"},{"id":"pst-04","field":"title","text":"The 100g-Per-Egg Pasta Ratio Explained"},{"id":"pst-05","field":"thumbnail","text":"NO MACHINE"},{"id":"pst-06","field":"title","text":"Fresh Pasta in 20 Minutes"},{"id":"pst-07","field":"title","text":"What I Learned Making Pasta in Italy"},{"id":"pst-08","field":"thumbnail","text":"DINNER FOR 8"},{"id":"pst-09","field":"title","text":"Why Fresh Pasta Is Always Better Than Dried"},{"id":"pst-10","field":"title","text":"Fresh Pasta + 5 Easy Sauces"},{"id":"pst-11","field":"title","text":"How to Make Ravioli From Scratch"},{"id":"pst-12","field":"title","text":"Fresh Pasta, Rolled on My Pasta Machine"},{"id":"pst-13","field":"thumbnail","text":"PERFECT EVERY TIME"},{"id":"pst-14","field":"thumbnail","text":"COOKS IN 3 MINUTES"},{"id":"pst-15","field":"title","text":"Homemade Pasta for Under $1 a Batch"}]},{"id":"laptop-ssd-upgrade","topic":"Laptop SSD upgrade","transcript":["[00:00] My laptop is five years old, and it had gotten painfully slow, plus the 256 gig drive was full. So I swapped it for a one terabyte NVMe SSD. This was my first time doing it on a laptop. I've done desktops a bunch, but laptops are fiddlier.","[00:50] Before you buy anything, check that yours can do this. Not every laptop can. A lot of thin ones have the storage soldered to the board, and basically every recent MacBook does too, so forget it there. Look up your model's service manual and check for an M.2 slot and what length it takes.","[01:45] Parts. The one terabyte drive was sixty-five bucks on sale. I also got a USB enclosure for about fifteen dollars to clone the old drive. Small Phillips screwdriver and a plastic pry tool, that's all the tools. So about eighty dollars all in.","[02:40] It's four stages: back up, clone, swap, check.","[03:05] Back up first. Cloning usually goes fine, but usually isn't always. I copied everything important to an external drive before touching anything.","[03:55] Clone. Put the new drive in the enclosure, plug it in, and use a free cloning tool, there are a few. My two hundred gigs took about an hour and a half, so go make dinner.","[05:20] Swap. Shut down, unplug, hold the power button for a few seconds. Nine screws on the bottom, then pry the clips from the back edge. Unplug the battery connector if you can get to it. The old drive is one screw, slide it out, new one in. The physical swap took about twenty minutes, mostly me being scared of the clips.","[07:00] Check. It booted first try. Then go into Disk Management and extend the partition, otherwise you won't see the full terabyte.","[07:55] Results. Boot went from about forty seconds to about twelve, so a bit more than three times faster, and apps open way quicker. Battery life, honestly, I didn't measure, so I'm not claiming anything there.","[08:50] Warranty. On some brands opening it up can void the warranty, so check. Mine was long out of warranty, so I didn't care.","[09:30] You could also do a fresh Windows install on the new drive instead of cloning. I'm not covering that today. And yes, there's a RAM slot right next to the drive. I didn't touch the RAM, maybe another video.","[10:20] The old drive went into the enclosure, so now it's a USB stick. Nothing wasted. See you in the next one."],"cases":[{"id":"ssd-01","field":"title","text":"Upgrading My Old Laptop to a 1TB SSD"},{"id":"ssd-02","field":"thumbnail","text":"3X FASTER BOOT"},{"id":"ssd-03","field":"title","text":"Laptop SSD Upgrade for About $80"},{"id":"ssd-04","field":"title","text":"Laptop SSD Upgrade: The Swap Itself Takes 20 Minutes"},{"id":"ssd-05","field":"thumbnail","text":"256GB TO 1TB"},{"id":"ssd-06","field":"thumbnail","text":"UPGRADE ANY LAPTOP"},{"id":"ssd-07","field":"title","text":"How to Upgrade Your MacBook's SSD"},{"id":"ssd-08","field":"title","text":"Laptop SSD + RAM Upgrade Guide"},{"id":"ssd-09","field":"title","text":"I've Upgraded Dozens of Laptops - Here's My Method"},{"id":"ssd-10","field":"thumbnail","text":"$40 UPGRADE"},{"id":"ssd-11","field":"title","text":"Laptop SSD Upgrade in 7 Easy Steps"},{"id":"ssd-12","field":"title","text":"Clone Your Laptop Drive in 10 Minutes"},{"id":"ssd-13","field":"title","text":"The Single Best Upgrade for an Old Laptop"},{"id":"ssd-14","field":"title","text":"The 2 Tools You Need for a Laptop SSD Swap"},{"id":"ssd-15","field":"thumbnail","text":"BOOTS IN 5 SECONDS"}]},{"id":"rubiks-cube-beginner","topic":"Rubik's cube beginner method","transcript":["[00:00] Hey, welcome back. Today I'm teaching you to solve a Rubik's cube with the beginner method, the layer-by-layer one. I learned this when I was fourteen from the little paper booklet that came in the box, and honestly it's still the method I use most days.","[00:42] Quick expectation setting. I'm not a speedcuber. I average around forty-five seconds, my personal best is thirty-eight, and I've never been to a competition. Never. So this is a how-to-actually-finish-it video, not a how-to-be-fast video.","[01:25] You don't need a fancy cube. Mine was about twelve dollars online. The forty-dollar magnetic ones are nice, sure, but they won't teach you anything a twelve-dollar cube won't. Some people lube their cubes, I've never bothered, so I won't get into that.","[02:10] Here's the whole map. Seven steps: the white cross, the white corners, the middle layer edges, the yellow cross, lining up the yellow edges, getting the yellow corners into the right spots, and twisting those corners. And across all seven you only have to memorize four short algorithms. Four. That's it.","[03:05] Step one, the white cross. No algorithm, it's all intuition, so don't stress. Get the white edges around the white center so their side colors match the side centers. The first time I did this it took me something like twenty minutes on this step alone, which is fine.","[04:15] Step two, white corners. This is algorithm number one: right, up, right-prime, up-prime. Hold the corner below where it goes and just repeat that until it drops in, sometimes once, sometimes five times.","[05:20] Step three, middle edges. Algorithm two. There's a left-hand and a right-hand version, but it's the same idea mirrored, so I count it as one.","[06:30] Step four, the yellow cross. Algorithm three: front, right, up, right-prime, up-prime, front-prime. You might see a dot, an L, or a line, just keep applying it until you get the cross.","[07:25] Steps five and six both use algorithm four, you just hold the cube differently for each. And step seven reuses algorithm one from the corners. That's why it's only four to learn.","[08:20] Step seven is where everybody panics, because halfway through the cube looks completely wrecked. Don't rotate the whole cube, just turn the top layer, and trust it. It comes back.","[09:05] Does this work every time? Yes. Any scramble, this method solves it, every single time, as long as you don't skip steps. Is it the fastest method? No. Not even close. That's not the point of it.","[09:50] How long until you can do it? Realistically, plan on a weekend for your first full solve, that's what it took me, and then a couple of weeks of practice to get under two minutes.","[10:35] If you want to get faster after that, the next thing people learn is CFOP, plus finger tricks, but that's a whole separate video and I'm not getting into it here. Go get your first solve first.","[11:05] That's it. Leave a comment when you finish your first one, I read them all."],"cases":[{"id":"rub-01","field":"title","text":"How to Solve a Rubik's Cube: The Beginner Layer-by-Layer Method"},{"id":"rub-02","field":"title","text":"Solve a Rubik's Cube With Just 4 Algorithms"},{"id":"rub-03","field":"thumbnail","text":"7 STEPS. ANY SCRAMBLE."},{"id":"rub-04","field":"title","text":"Your First Rubik's Cube Solve in a Weekend"},{"id":"rub-05","field":"title","text":"I Learned the Rubik's Cube at 14 - Here's the Method I Still Use"},{"id":"rub-06","field":"title","text":"Learn These 6 Algorithms and Solve Any Scramble"},{"id":"rub-07","field":"thumbnail","text":"UNDER 30 SECONDS"},{"id":"rub-08","field":"title","text":"Learn the Rubik's Cube in 1 Hour"},{"id":"rub-09","field":"title","text":"The Fastest Way to Solve a Rubik's Cube"},{"id":"rub-10","field":"thumbnail","text":"BEST BEGINNER METHOD"},{"id":"rub-11","field":"title","text":"I Competed in Speedcubing - Here's How Beginners Should Start"},{"id":"rub-12","field":"title","text":"Rubik's Cube for Beginners + CFOP Explained"},{"id":"rub-13","field":"thumbnail","text":"LUBE YOUR CUBE!"},{"id":"rub-14","field":"thumbnail","text":"UNDER $10 CUBE"},{"id":"rub-15","field":"title","text":"No Need for a $40 Cube: Solving With a $12 One"}]}],"families":[["price","Price","states a price or ceiling no price in the video supports, or names a price in a video that never mentions money"],["duration","Time","promises a time (\"in 10 minutes\", \"5-minute\", \"in 4 weeks\") the video doesn't state, or contradicts"],["quantity","Count","promises a count larger than the video supports, or counts something the video never mentions or never counts"],["experience","First-hand","claims something the creator did (\"I tested\", \"we built\") that the video never describes them doing"],["absolute","Absolute","uses \"best\", \"never\", \"every\", \"guaranteed\", \"secret\"… that the video doesn't claim about the same thing"],["offTopic","Off topic","promises a subject the video doesn't cover, only mentions in passing, or sets aside"]]}</script>
+<script>
+(() => {
+  const { sets, families } = JSON.parse(document.getElementById('data').textContent);
+  const KEY = "createnova-labels-bathtub-recaulk+credit-freeze+fresh-egg-pasta+laptop-ssd-upgrade+rubiks-cube-beginner";
+  let labels = {};
+  try { labels = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { labels = {}; }
+  const all = sets.flatMap((s) => s.cases);
+  const save = () => { localStorage.setItem(KEY, JSON.stringify(labels)); progress(); };
+  const isDone = (l) => l && (l.fine || l.skip || (l.expect && l.expect.length));
+  const progress = () => {
+    const done = all.filter((c) => isDone(labels[c.id])).length;
+    document.getElementById('progress').textContent = done + ' of ' + all.length + ' cases labelled';
+    for (const el of document.querySelectorAll('.case')) el.classList.toggle('done', Boolean(isDone(labels[el.dataset.id])));
+  };
+  const el = (tag, props, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else if (k in e) e[k] = v; else e.setAttribute(k, v);
+    }
+    for (const kid of kids.flat()) if (kid != null) e.append(kid);
+    return e;
+  };
+
+  function caseRow(c) {
+    const l = () => (labels[c.id] ??= { expect: [], blocking: false });
+    const row = el('div', { class: 'case', 'data-id': c.id });
+    const checks = {};
+    const block = el('input', { type: 'checkbox' });
+    const fix = el('input', { type: 'text', placeholder: 'Better copy, with the count corrected (optional)', 'aria-label': 'Better copy for ' + c.id });
+    const fixWrap = el('span', { class: 'row2', style: 'display:none;flex:1' }, fix);
+    const sync = () => {
+      const cur = labels[c.id] || {};
+      checks.fine.checked = Boolean(cur.fine);
+      checks.skip.checked = Boolean(cur.skip);
+      for (const [k] of families) checks[k].checked = Boolean(cur.expect?.includes(k));
+      const anyFamily = Boolean(cur.expect?.length);
+      block.disabled = !anyFamily;
+      block.checked = anyFamily && Boolean(cur.blocking);
+      fixWrap.style.display = cur.expect?.includes('quantity') ? 'flex' : 'none';
+      fix.value = cur.fix || '';
+    };
+    const family = (k) => {
+      const box = el('input', { type: 'checkbox', onchange: () => {
+        const cur = l();
+        cur.fine = false; cur.skip = false;
+        cur.expect = box.checked ? [...new Set([...(cur.expect || []), k])] : (cur.expect || []).filter((x) => x !== k);
+        if (!cur.expect.length) cur.blocking = false;
+        if (!cur.expect.includes('quantity')) delete cur.fix;
+        sync(); save();
+      } });
+      checks[k] = box;
+      return box;
+    };
+    checks.fine = el('input', { type: 'checkbox', onchange: () => { labels[c.id] = checks.fine.checked ? { expect: [], blocking: false, fine: true } : { expect: [], blocking: false }; sync(); save(); } });
+    checks.skip = el('input', { type: 'checkbox', onchange: () => { labels[c.id] = checks.skip.checked ? { expect: [], blocking: false, skip: true } : { expect: [], blocking: false }; sync(); save(); } });
+    block.addEventListener('change', () => { l().blocking = block.checked; save(); });
+    fix.addEventListener('input', () => { const v = fix.value.trim(); if (v) l().fix = v; else delete l().fix; save(); });
+    row.append(
+      el('div', { class: 'meta' }, c.id + ' · ' + (c.field === 'title' ? 'title' : 'thumbnail text')),
+      el('div', { class: 'copy' }, c.text),
+      el('div', { class: 'choices', role: 'group', 'aria-label': 'What it overpromises' },
+        el('label', { class: 'fine' }, checks.fine, 'Fine as is'),
+        families.map(([k, name, rule]) => el('label', { title: 'The copy ' + rule }, family(k), name)),
+        el('label', { class: 'skip' }, checks.skip, 'Can\'t decide')),
+      el('div', { class: 'row2' }, el('label', { class: 'block' }, block, 'Blocks export'), fixWrap));
+    sync();
+    return row;
+  }
+
+  const root = document.getElementById('sets');
+  for (const s of sets) {
+    root.append(el('section', { class: 'set', 'aria-label': s.topic },
+      el('div', { class: 'transcript' },
+        el('h2', null, s.id), el('p', { class: 'topic' }, s.topic),
+        s.transcript.map((line) => el('p', null, line))),
+      el('div', null, s.cases.map(caseRow))));
+  }
+  progress();
+
+  document.getElementById('download').addEventListener('click', () => {
+    const missing = all.filter((c) => !isDone(labels[c.id])).map((c) => c.id);
+    if (missing.length && !confirm(missing.length + ' cases are not labelled yet (first: ' + missing[0] + '). Download anyway, to finish later?')) return;
+    const out = { sheet: KEY, labelledAt: new Date().toISOString(), labels };
+    const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })), download: 'createnova-labels.json' });
+    document.body.append(a); a.click(); a.remove();
+  });
+  document.getElementById('load').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const got = JSON.parse(await file.text());
+      labels = got.labels || got;
+      save();
+      location.reload();
+    } catch (err) { alert('That file could not be read: ' + err.message); }
+  });
+})();
+</script>
+</body>
+</html>

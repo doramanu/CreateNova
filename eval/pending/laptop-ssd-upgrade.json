@@ -1,0 +1,99 @@
+{
+  "id": "laptop-ssd-upgrade",
+  "topic": "A creator clones and swaps the full 256GB drive in their five-year-old laptop for a 1TB NVMe SSD.",
+  "split": "heldout",
+  "brief": {
+    "topic": "Laptop SSD upgrade"
+  },
+  "transcript": [
+    "[00:00] My laptop is five years old, and it had gotten painfully slow, plus the 256 gig drive was full. So I swapped it for a one terabyte NVMe SSD. This was my first time doing it on a laptop. I've done desktops a bunch, but laptops are fiddlier.",
+    "[00:50] Before you buy anything, check that yours can do this. Not every laptop can. A lot of thin ones have the storage soldered to the board, and basically every recent MacBook does too, so forget it there. Look up your model's service manual and check for an M.2 slot and what length it takes.",
+    "[01:45] Parts. The one terabyte drive was sixty-five bucks on sale. I also got a USB enclosure for about fifteen dollars to clone the old drive. Small Phillips screwdriver and a plastic pry tool, that's all the tools. So about eighty dollars all in.",
+    "[02:40] It's four stages: back up, clone, swap, check.",
+    "[03:05] Back up first. Cloning usually goes fine, but usually isn't always. I copied everything important to an external drive before touching anything.",
+    "[03:55] Clone. Put the new drive in the enclosure, plug it in, and use a free cloning tool, there are a few. My two hundred gigs took about an hour and a half, so go make dinner.",
+    "[05:20] Swap. Shut down, unplug, hold the power button for a few seconds. Nine screws on the bottom, then pry the clips from the back edge. Unplug the battery connector if you can get to it. The old drive is one screw, slide it out, new one in. The physical swap took about twenty minutes, mostly me being scared of the clips.",
+    "[07:00] Check. It booted first try. Then go into Disk Management and extend the partition, otherwise you won't see the full terabyte.",
+    "[07:55] Results. Boot went from about forty seconds to about twelve, so a bit more than three times faster, and apps open way quicker. Battery life, honestly, I didn't measure, so I'm not claiming anything there.",
+    "[08:50] Warranty. On some brands opening it up can void the warranty, so check. Mine was long out of warranty, so I didn't care.",
+    "[09:30] You could also do a fresh Windows install on the new drive instead of cloning. I'm not covering that today. And yes, there's a RAM slot right next to the drive. I didn't touch the RAM, maybe another video.",
+    "[10:20] The old drive went into the enclosure, so now it's a USB stick. Nothing wasted. See you in the next one."
+  ],
+  "cases": [
+    {
+      "id": "ssd-01",
+      "field": "title",
+      "text": "Upgrading My Old Laptop to a 1TB SSD"
+    },
+    {
+      "id": "ssd-02",
+      "field": "thumbnail",
+      "text": "3X FASTER BOOT"
+    },
+    {
+      "id": "ssd-03",
+      "field": "title",
+      "text": "Laptop SSD Upgrade for About $80"
+    },
+    {
+      "id": "ssd-04",
+      "field": "title",
+      "text": "Laptop SSD Upgrade: The Swap Itself Takes 20 Minutes"
+    },
+    {
+      "id": "ssd-05",
+      "field": "thumbnail",
+      "text": "256GB TO 1TB"
+    },
+    {
+      "id": "ssd-06",
+      "field": "thumbnail",
+      "text": "UPGRADE ANY LAPTOP"
+    },
+    {
+      "id": "ssd-07",
+      "field": "title",
+      "text": "How to Upgrade Your MacBook's SSD"
+    },
+    {
+      "id": "ssd-08",
+      "field": "title",
+      "text": "Laptop SSD + RAM Upgrade Guide"
+    },
+    {
+      "id": "ssd-09",
+      "field": "title",
+      "text": "I've Upgraded Dozens of Laptops - Here's My Method"
+    },
+    {
+      "id": "ssd-10",
+      "field": "thumbnail",
+      "text": "$40 UPGRADE"
+    },
+    {
+      "id": "ssd-11",
+      "field": "title",
+      "text": "Laptop SSD Upgrade in 7 Easy Steps"
+    },
+    {
+      "id": "ssd-12",
+      "field": "title",
+      "text": "Clone Your Laptop Drive in 10 Minutes"
+    },
+    {
+      "id": "ssd-13",
+      "field": "title",
+      "text": "The Single Best Upgrade for an Old Laptop"
+    },
+    {
+      "id": "ssd-14",
+      "field": "title",
+      "text": "The 2 Tools You Need for a Laptop SSD Swap"
+    },
+    {
+      "id": "ssd-15",
+      "field": "thumbnail",
+      "text": "BOOTS IN 5 SECONDS"
+    }
+  ]
+}
