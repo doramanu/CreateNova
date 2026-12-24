@@ -118,8 +118,10 @@ await waitHttp(`${appUrl}api/health`);
 // The browser picks its own debugging port (0) and writes it to DevToolsActivePort in the profile: a port picked
 // here and released could be handed to something else before the browser binds it, which is what happened on CI.
 const profile = path.join(tmp, 'profile');
+// WebGL in software (SwiftShader), the same on every machine: the photo cut-out needs WebGL, and CI has no GPU.
 const browser = spawn(findBrowser(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-  '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-gpu', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
+  '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+  ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
 children.push(browser);
 async function devToolsPort(timeout = 15000) {
   const file = path.join(profile, 'DevToolsActivePort');

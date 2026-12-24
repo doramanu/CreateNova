@@ -52,6 +52,24 @@ function loadSegmenter() {
   return segmenter;
 }
 
+/**
+ * The runtime hands every image to the model through WebGL, even when the model itself runs on the CPU, so
+ * without WebGL 2 it can't run at all. Asked once; the test context is released straight away.
+ */
+let webgl2 = null;
+function hasWebGL2() {
+  if (webgl2 === null) {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      webgl2 = Boolean(gl);
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {
+      webgl2 = false;
+    }
+  }
+  return webgl2;
+}
+
 /** True once the model has started loading in this tab. */
 const cutoutReady = () => segmenter !== null;
 
@@ -62,6 +80,9 @@ const cutoutReady = () => segmenter !== null;
  * @returns {Promise<{blob: Blob, crop: {x:number,y:number,w:number,h:number}}>}
  */
 export async function cutOut(src, { onStage = () => {} } = {}) {
+  if (!hasWebGL2()) {
+    throw new CutoutError('The cut-out needs WebGL, which is turned off or unavailable in this browser. Turn on hardware acceleration in your browser settings, or upload a photo you have already cut out (a PNG with a transparent background): the outline and glow work on it too.');
+  }
   const img = await loadImage(src);
   if (!img) throw new CutoutError('The photo could not be loaded. Check your connection and try again.');
   const scale = Math.min(1, CUTOUT_MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
