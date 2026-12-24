@@ -8,7 +8,7 @@ import { SOURCE_LABEL } from './research.js';
 import { applySuggestion } from '/shared/rewrite.js';
 import { formatTimestamp } from '/shared/transcript.js';
 import { ANGLES } from '/shared/angles.js';
-import { FONT_STYLES, OUTLINE_WIDTHS, GLOW_SIZES } from '/shared/layers.js';
+import { FONT_STYLES, OUTLINE_WIDTHS, GLOW_SIZES, MAX_TILT, textWords, remapHighlight } from '/shared/layers.js';
 import { placeCutout } from '/shared/cutout.js';
 import { cutOut } from '../cutout.js';
 import { pickAsset } from '../assets.js';
@@ -373,6 +373,35 @@ export async function render(ctx) {
       h('div', null, caption('Style'), h('div', { class: 'row' }, fontSelect, h('div', { class: 'seg' }, outlineBtn))),
       h('div', null, caption('Align'), h('div', { class: 'seg' }, alignBtns)));
 
+    // Text that pops: highlighted words, a box behind the text, an effect and a tilt.
+    const wordBtns = h('div', { class: 'word-picks', role: 'group', 'aria-label': 'Highlight words' });
+    const highlightColor = h('input', { type: 'color', value: '#ffd60a', 'aria-label': 'Highlight colour' });
+    const boxSelect = h('select', { class: 'input', 'aria-label': 'Box behind the text' },
+      [['none', 'None'], ['block', 'Behind the text'], ['lines', 'Behind each line']].map(([v, l]) => h('option', { value: v }, l)));
+    const boxColor = h('input', { type: 'color', value: '#e11d48', 'aria-label': 'Box colour' });
+    const effectSelect = h('select', { class: 'input', 'aria-label': 'Text effect' },
+      [['soft', 'Soft shadow'], ['hard', 'Hard shadow'], ['glow', 'Glow'], ['none', 'None']].map(([v, l]) => h('option', { value: v }, l)));
+    const effectColor = h('input', { type: 'color', value: '#000000', 'aria-label': 'Effect colour' });
+    const tiltInput = h('input', { type: 'range', min: -MAX_TILT, max: MAX_TILT, step: 1, 'aria-label': 'Tilt in degrees' });
+    const tiltValue = h('span', { class: 'small muted tilt-value', 'aria-hidden': 'true' });
+    const textFx = h('div', { class: 'text-fx' },
+      h('div', { class: 'text-fx-words' }, caption('Highlight words'), h('div', { class: 'row' }, wordBtns, highlightColor)),
+      h('div', null, caption('Box'), h('div', { class: 'row' }, boxSelect, boxColor)),
+      h('div', null, caption('Effect'), h('div', { class: 'row' }, effectSelect, effectColor)),
+      h('label', null, caption('Tilt'), h('div', { class: 'row' }, tiltInput, tiltValue)));
+    const renderWordBtns = (layer) => {
+      const lit = new Set(layer.highlight?.words || []);
+      mount(wordBtns, textWords(layer.text).map((word, i) => h('button', {
+        type: 'button', class: 'word-pick', 'aria-pressed': String(lit.has(i)), onclick: () => {
+          const l = editor.selected;
+          if (l?.type !== 'text') return;
+          const words = new Set(l.highlight?.words || []);
+          if (words.has(i)) words.delete(i); else words.add(i);
+          editor.update(l.id, { highlight: words.size ? { color: l.highlight?.color || highlightColor.value, words: [...words].sort((a, b) => a - b) } : undefined });
+        }
+      }, word)));
+    };
+
     const opacityInput = h('input', { type: 'range', min: 10, max: 100, 'aria-label': 'Image opacity' });
     const imageInfoText = h('p', { class: 'muted small' });
     const cutoutBtn = h('button', { class: 'btn small', type: 'button' }, 'Remove background');
@@ -416,6 +445,7 @@ export async function render(ctx) {
         editLocal(v.id, { layers: doc });
         refreshCardPreview(v.id);
         syncButtons();
+        if (editor.selected?.type === 'text') renderWordBtns(editor.selected);
       },
       onSelect: (layer) => {
         props.classList.toggle('hidden', layer?.type !== 'text');
@@ -434,7 +464,17 @@ export async function render(ctx) {
           colorInput.value = layer.color;
           outlineBtn.setAttribute('aria-pressed', String(Boolean(layer.stroke?.width)));
           alignBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.align === layer.align)));
+          renderWordBtns(layer);
+          if (layer.highlight) highlightColor.value = layer.highlight.color;
+          boxSelect.value = layer.box?.style || 'none';
+          if (layer.box) boxColor.value = layer.box.color;
+          effectSelect.value = layer.effect || 'soft';
+          effectColor.value = layer.effectColor || (layer.effect === 'glow' ? '#ffd60a' : '#000000');
+          effectColor.disabled = !['hard', 'glow'].includes(layer.effect);
+          tiltInput.value = layer.tilt || 0;
+          tiltValue.textContent = `${layer.tilt || 0}°`;
         }
+        textFx.classList.toggle('hidden', layer?.type !== 'text');
         syncButtons();
       }
     });
@@ -442,7 +482,36 @@ export async function render(ctx) {
     // Text typing coalesces into one undo step per focus session.
     let typingCheckpoint = true;
     textInput.addEventListener('focus', () => { typingCheckpoint = true; });
-    textInput.addEventListener('input', () => { if (editor.selected) { editor.update(editor.selected.id, { text: textInput.value }, { checkpoint: typingCheckpoint }); typingCheckpoint = false; } });
+    textInput.addEventListener('input', () => {
+      const l = editor.selected;
+      if (!l) return;
+      // Highlighted words stay highlighted as the text around them changes.
+      const highlight = l.highlight && { ...l.highlight, words: remapHighlight(l.text, textInput.value, l.highlight.words) };
+      editor.update(l.id, { text: textInput.value, ...(l.highlight ? { highlight: highlight.words.length ? highlight : undefined } : {}) }, { checkpoint: typingCheckpoint });
+      typingCheckpoint = false;
+    });
+    highlightColor.addEventListener('change', () => { const l = editor.selected; if (l?.highlight) editor.update(l.id, { highlight: { ...l.highlight, color: highlightColor.value } }); });
+    const setBox = () => { const l = editor.selected; if (l?.type === 'text') editor.update(l.id, { box: boxSelect.value === 'none' ? undefined : { style: boxSelect.value, color: boxColor.value } }); };
+    boxSelect.addEventListener('change', setBox);
+    boxColor.addEventListener('change', () => { if (boxSelect.value !== 'none') setBox(); });
+    effectSelect.addEventListener('change', () => {
+      const l = editor.selected;
+      if (l?.type !== 'text') return;
+      const effect = effectSelect.value;
+      editor.update(l.id, { effect: effect === 'soft' ? undefined : effect, effectColor: ['hard', 'glow'].includes(effect) ? (effect === 'glow' ? '#ffd60a' : '#000000') : undefined });
+    });
+    effectColor.addEventListener('change', () => { const l = editor.selected; if (l && ['hard', 'glow'].includes(l.effect)) editor.update(l.id, { effectColor: effectColor.value }); });
+    let tiltCheckpoint = true;
+    tiltInput.addEventListener('pointerdown', () => { tiltCheckpoint = true; });
+    tiltInput.addEventListener('input', () => {
+      const l = editor.selected;
+      if (l?.type !== 'text') return;
+      const tilt = Number(tiltInput.value);
+      tiltValue.textContent = `${tilt}°`;
+      editor.update(l.id, { tilt: tilt || undefined }, { checkpoint: tiltCheckpoint });
+      tiltCheckpoint = false;
+    });
+    tiltInput.addEventListener('change', () => { tiltCheckpoint = true; });
     let sizeCheckpoint = true;
     sizeInput.addEventListener('pointerdown', () => { sizeCheckpoint = true; });
     sizeInput.addEventListener('input', () => { if (editor.selected) { editor.update(editor.selected.id, { fontSize: Number(sizeInput.value) }, { checkpoint: sizeCheckpoint }); sizeCheckpoint = false; } });
@@ -531,7 +600,7 @@ export async function render(ctx) {
           h('h3', null, 'Layers'), layerList,
           h('div', { class: 'row wrap' }, forwardBtn, backBtn,
             h('button', { class: 'btn small ghost danger', type: 'button', onclick: () => editor.removeSelected() }, 'Remove')))),
-      props, imageProps);
+      props, textFx, imageProps);
     editor.load(v.layers);
   }
 

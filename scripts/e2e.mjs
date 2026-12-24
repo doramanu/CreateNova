@@ -370,8 +370,11 @@ try {
   const faceBefore = (await projectJson()).project.brand.face?.assetId;
   await click('.main button', 'Replace photo');
   await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 3`, 'picker');
-  await ev(`[...document.querySelectorAll('dialog[open] .asset-thumb')].find(b => b.querySelector('img').naturalWidth < b.querySelector('img').naturalHeight * 1.3).click()`);
+  // The upload by name: the demo presenter already in the library is the same picture at the same size.
+  await ev(`[...document.querySelectorAll('dialog[open] .asset-thumb')].find(b => b.title === 'face.png').click()`);
   await waitFor(`document.querySelector('.face-thumb')`, 'face chosen');
+  // "Saved" may still be showing from the font change, so wait for the face itself to be stored.
+  await waitFor(`(async () => (await (await fetch('/api/projects/' + location.hash.split('/')[2])).json()).project.brand.face?.assetId !== ${JSON.stringify(faceBefore)})()`, 'face saved');
   await waitFor(`document.querySelector('.main .status').textContent === 'Saved'`, 'brand saved');
   const savedBrand = (await projectJson()).project.brand;
   if (savedBrand.font !== 'condensed' || !savedBrand.palette || !savedBrand.face || savedBrand.face.assetId === faceBefore) throw new Error(`brand not saved: ${JSON.stringify(savedBrand)}`);
@@ -453,6 +456,28 @@ try {
   if (savedCut.src !== cut.src || savedCut.glow?.size !== 24) throw new Error(`cut-out not saved with its glow: ${JSON.stringify(savedCut)}`);
   await shot('04b-cutout');
   ok(`photo cut-out: person kept (${Math.round((1 - alpha) * 100)}% of the crop), placed where they stood with an outline, Undo and Redo work, glow saved`);
+
+  // Text that pops: a bundled font, a highlighted word that stays highlighted through an edit, a box, an effect
+  // and a tilt, all saved; the font is loaded before anything is drawn with it.
+  await ev(`[...document.querySelectorAll('.layer-list button')].find((b) => b.querySelector('.kind')?.textContent === 'Text').click()`);
+  await waitFor(`document.querySelectorAll('.word-pick').length > 0`, 'word buttons');
+  const setSelect = (label, value) => ev(`(() => { const s = document.querySelector('select[aria-label="${label}"]'); s.value = '${value}'; s.dispatchEvent(new Event('change')); })()`);
+  await setSelect('Font style', 'anton');
+  const lastWord = await ev(`document.querySelectorAll('.word-pick').length - 1`);
+  await ev(`document.querySelectorAll('.word-pick')[${lastWord}].click()`);
+  await ev(`(() => { const i = document.querySelector('input[aria-label="Selected text"]'); i.focus(); i.value = 'SO ' + i.value; i.dispatchEvent(new Event('input')); })()`);
+  await setSelect('Box behind the text', 'lines');
+  await setSelect('Text effect', 'hard');
+  await ev(`(() => { const r = document.querySelector('input[aria-label="Tilt in degrees"]'); r.value = '-5'; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); })()`);
+  const styled = (await editorLayers('text styles saved')).find((l) => l.type === 'text' && l.font === 'anton');
+  const words = styled && styled.text.split(/\s+/).filter(Boolean);
+  if (!styled || styled.highlight?.words.join() !== String(lastWord + 1) || words[0] !== 'SO' || styled.box?.style !== 'lines' || styled.effect !== 'hard' || styled.tilt !== -5) {
+    throw new Error(`text styles not saved: ${JSON.stringify(styled)}`);
+  }
+  if (!(await ev(`document.querySelector('.word-pick[aria-pressed="true"]')?.textContent === ${JSON.stringify(words[lastWord + 1])}`))) throw new Error('the highlighted word button did not follow its word');
+  if (!(await ev(`document.fonts.check('400 40px Anton', 'A')`))) throw new Error('Anton was not loaded');
+  await shot('04c-text-styles');
+  ok(`text styles: Anton, "${words[lastWord + 1]}" highlighted and still highlighted after a word was added before it, bars behind each line, hard shadow, -5° tilt, all saved`);
 
   // Export everything and verify the files.
   await ev(`location.hash = location.hash.replace('/package', '/export')`);
