@@ -290,6 +290,49 @@ Both labellers accepted them, because the video describes the same action in oth
 5. **Absolutes contradicted in other words.** "Why the Flapper Is Always the Culprit" against "usually", and
    "NEVER SMELLS" against a video that says how to fix a smell.
 
+### v1.0.1: reading numbers the way people write them (no new set)
+
+A code review found copy the checker read wrongly. These cases came from the review, not from the labelled sets.
+Each one has a test in `test/checker-numbers.test.js`:
+- **Numbers:**
+  - "two hundred dollars" was read as 100.
+  - "100,000" and "9.5" were each read as two numbers.
+  - "50%" in a transcript was dropped.
+  - "$5k" in a transcript was read as $5.
+- **Names with versions:** "Python 3 Debugging" was read as 3 of something called "debugging".
+- **Durations:** "10 Minute Oil Change", "10min", "Under 10 Minutes", "in an hour" and "10-15 Minutes" weren't read
+  as durations.
+- **Prices:**
+  - "Over $100" and "$100+" were read as exact prices.
+  - "Thunder $5" was read as "under $5".
+  - "Without a $2,000 Camera" was read as a promise.
+- **First-hand claims:**
+  - "We Tested" and "I've Tested" weren't checked.
+  - "couldn't", "wouldn't" and "shouldn't" didn't negate.
+  - Curly apostrophes broke several cues.
+
+Two first versions of these fixes made held-out cases worse, and both were narrowed after the held-out run showed it:
+- the version rule read "I Read 10,000 Cover Letters" as a version;
+- "a day" counted as "one day".
+
+A dev case, bike-09, also led to "patched" and "repaired" counting as "fixed".
+
+| | v1.0 | v1.0.1 |
+|---|--:|--:|
+| Dev (237): all rules F1 | 90.2% | 90.2% |
+| Held out (89): all rules precision / recall / F1 | 76.7% / 76.7% / 76.7% | 78.0% / 76.7% / 77.3% |
+| Held out: blocks export precision / recall | 85.2% / 60.5% | 84.6% / 57.9% |
+
+**Don't quote the v1.0.1 held-out row.** These sets have now been looked at, so the row isn't a clean measurement.
+The number to quote stays v1.0's until a fresh set is labelled.
+
+The held-out changes come from one case each:
+- **One false alarm fewer:** "80 WPM" in "Type 80 WPM in 2 Weeks" is no longer read as a count.
+  - That is by coincidence: "Type 80" now reads like a name and a version.
+  - Unknown units (cause 1 above) are still unfixed.
+- **The same case accounts for the blocking drop.** It was blocked only by that false alarm, and its real reason to
+  block, the duration, is still missed.
+
 ### Generation groundedness (fixture provider)
 
 Since v0.7 there are 60 generations, over 10 transcripts. On the new sets the offline generator scores worse:

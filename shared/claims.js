@@ -4,22 +4,34 @@
 // Severity: "error" = the transcript contradicts or never supports the promise (export needs acknowledgement),
 //           "warning" = a strong claim the checker cannot verify, "info" = useful context, never blocking.
 
-import { tokenize, stem, parseNumber, formatNumberLike, isContentToken, looksPlural, ORDINALS, STOPWORDS } from './text.js';
+import { tokenize, words, stem, parseNumber, joinSpokenNumbers, formatNumberLike, isContentToken, looksPlural, ORDINALS, STOPWORDS } from './text.js';
 import { applySuggestion } from './rewrite.js';
 import { transcriptDuration, formatTimestamp } from './transcript.js';
 
-const NUM = '(\\d+(?:\\.\\d+)?|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:-(?:one|two|three|four|five|six|seven|eight|nine))?|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|hundred|dozen)';
+const NUM_BODY = '\\d+(?:\\.\\d+)?|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:-(?:one|two|three|four|five|six|seven|eight|nine))?|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|hundred|dozen';
+const NUM = `(${NUM_BODY})`;
+// "10-15 Minutes", "5 to 10 minutes": the copy promises the upper end.
+const RANGE_FROM = `(?:(?:${NUM_BODY})\\s*(?:-|–|to)\\s*)?`;
+const IS_RANGE = new RegExp(`(?:${NUM_BODY})\\s*(?:-|–|to)\\s*(?:${NUM_BODY})`, 'i');
 // "$3,200" is one price, not "$3" followed by a count of 200.
 const MONEY = '\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?';
-const PRICE_IN_TITLE = new RegExp(`(under|below|less than|for|at|only|just)?\\s*\\$\\s?(${MONEY})(k)?\\b`, 'gi');
-const PRICE_IN_TEXT = new RegExp(`\\$\\s?(${MONEY})|\\b${NUM}\\s+(?:dollars?|bucks)\\b`, 'gi');
+// "Under $50" is a ceiling and "Over $100" or "$100+" a floor. The qualifier must be a whole word: "Thunder $5" is a price of $5.
+const PRICE_IN_TITLE = new RegExp(`(?:\\b(under|below|less than|over|above|more than|for|at|only|just)\\s*)?\\$\\s?(${MONEY})(k)?\\b(\\+)?`, 'gi');
+const FLOORS = ['over', 'above', 'more than'];
+const CEILINGS = ['under', 'below', 'less than'];
+// "Without a $2,000 Camera", "No $500 Lens Needed": a price the copy rules out is not a price it promises.
+const RULED_OUT = /\b(?:without|no|not|never|skip|ditch|instead\s+of|forget|(?:don['’]t|do\s+not|never)\s+(?:buy|need|get))\s+(?:(?:a|an|the|any|that|your|my)\s+)?$/i;
+// "$5k", "two hundred dollars", "a thousand bucks". The spoken run is checked by parseNumber, so it can be loose.
+const PRICE_IN_TEXT = new RegExp(`\\$\\s?(${MONEY})(?:(k)\\b)?|\\b((?:(?:a|and|${NUM_BODY})\\s+){0,5}(?:${NUM_BODY}))\\s+(?:dollars?|bucks)\\b`, 'gi');
 const money = (s) => Number(s.replace(/,/g, ''));
 const TIME_UNITS = 'seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?';
 const RATE = '(?:\\s+(?:a|per|each|every)\\s+(day|night|week|month))?';
-// "in 10 minutes", "in just 2 hours a day"
-const DURATION = new RegExp(`\\bin\\s+(?:just\\s+|only\\s+|under\\s+|less than\\s+)?${NUM}\\s+(${TIME_UNITS})\\b${RATE}`, 'gi');
-// "5-minute", "30-Minute Runs", "2-DAY LOAF"
-const HYPHEN_DURATION = new RegExp(`\\b${NUM}-(second|sec|minute|min|hour|hr|day|week|month|year)\\b${RATE}`, 'gi');
+// "in 10 minutes", "in just 2 hours a day", "Under 10 Minutes", "in an hour", "in 10-15 minutes"
+const DURATION = new RegExp(`\\b(?:in\\s+(?:just\\s+|only\\s+|under\\s+|less than\\s+)?|under\\s+|within\\s+|less than\\s+)${RANGE_FROM}(an?|${NUM_BODY})\\s*(${TIME_UNITS})\\b${RATE}`, 'gi');
+// A time used as an adjective: "5-minute", "30-Minute Runs", "2-DAY LOAF", "10 Minute Oil Change", "10min", "10-15 Minute".
+const HYPHEN_DURATION = new RegExp(`\\b${RANGE_FROM}${NUM}(?:-|\\s+|(?<=\\d))(second|secs?|minute|mins?|hour|hrs?|day|week|month|year)\\b${RATE}`, 'gi');
+// A ceiling ("Under 10 Minutes") or a range is met by any shorter time the video states.
+const BOUND = /^(?:in\s+)?(?:under|less than|within)\b/i;
 // What the transcript says something takes: "it takes about two days", "it took me thirty-eight minutes", "in eight weeks",
 // or a bare estimate, "wait until it goes clear, about five minutes". Bounds ("in under five minutes") are left out:
 // they do not contradict a shorter claim. A per-item time ("about thirty minutes each") is not a total.
@@ -36,10 +48,13 @@ const PERIODS = new Set(stemAll(['day', 'night', 'week', 'month', 'year']));
 // Nouns that name no particular thing: "three things: levers, a patch kit and a pump".
 const GENERIC_NOUNS = stemAll(['thing', 'item']);
 // "I Tested", "I Grew", "I Wet-Blocked": "I" and a past-tense verb, regular or on the list of irregular ones below.
-const EXPERIENCE = /\bi\s+(?:just\s+|finally\s+|actually\s+)?([a-z]+(?:-[a-z]+)*)\b/gi;
+// "We Tested" and "I've Tested" make the same claim.
+const EXPERIENCE = /\b(?:i|we)(?:['’]ve)?\s+(?:just\s+|finally\s+|actually\s+)?([a-z]+(?:-[a-z]+)*)\b/gi;
 // A first-hand claim needs a first-hand statement: "I tested", "we've built", not "built into VS Code".
 const FIRST_PERSON = new Set(['i', "i've", "i'd", "i'm", 'we', "we've", "we'd", "we're", 'me', 'my', 'myself']);
-const NEGATORS = new Set(['not', 'no', 'never', "haven't", "hasn't", "hadn't", "isn't", "aren't", "wasn't", "weren't", "don't", "doesn't", "didn't", "won't", "can't", 'hardly']);
+// Compared with tokens, which already read curly apostrophes as straight ones.
+const NEGATORS = new Set(['not', 'no', 'never', "haven't", "hasn't", "hadn't", "isn't", "aren't", "wasn't", "weren't", "don't", "doesn't", "didn't",
+  "won't", "can't", 'cannot', "couldn't", "wouldn't", "shouldn't", 'hardly']);
 // Units a number measures rather than counts. Short forms map to the word a transcript would use.
 const TIME_UNIT_STEMS = new Set(stemAll(['second', 'minute', 'hour', 'day', 'week', 'month', 'year']));
 const MEASURE_UNITS = Object.fromEntries(Object.entries({ c: 'celsius', f: 'fahrenheit', degree: 'degree', g: 'gram', gram: 'gram', kg: 'kilogram', kilogram: 'kilogram',
@@ -56,12 +71,14 @@ const EXPERIENCE_ROOTS = {
   grew: ['grow', 'grew', 'grown'], shot: ['shoot', 'shot'], ran: ['run', 'ran'], took: ['take', 'took', 'taken'],
   paid: ['pay', 'paid'], found: ['find', 'found'], lost: ['lose', 'lost'], wrote: ['write', 'wrote', 'written'],
   sold: ['sell', 'sold'], drove: ['drive', 'drove', 'driven'], rode: ['ride', 'rode', 'ridden'], taught: ['teach', 'taught'],
-  learnt: ['learn'], saw: ['see', 'saw', 'seen'], ate: ['eat', 'ate', 'eaten'], fixed: ['fix']
+  learnt: ['learn'], saw: ['see', 'saw', 'seen'], ate: ['eat', 'ate', 'eaten'],
+  // A fix is a fix whatever the video calls it: "I've patched tubes like this for eight years".
+  fixed: ['fix', 'patch', 'repair', 'mend']
 };
 // Verbs that try something out: a video saying "I've never used one" contradicts "I Tried Both".
 const TRIAL_ROOTS = ['test', 'try', 'tri', 'use', 'used', 'using', 'compar'].map((w) => stem(w));
 // "I'm not covering flash today", "joining them is a separate video": what a video sets aside is not its subject.
-const SET_ASIDE = /\b(?:not\s+(?:going\s+to\s+)?(?:cover(?:ing)?|get(?:ting)?\s+into|go(?:ing)?\s+into|doing|talk(?:ing)?\s+about)|won't\s+(?:cover|get\s+into|go\s+into)|(?:a\s+)?separate\s+video|its\s+own\s+video|another\s+video|whole\s+other\s+topic|out\s+of\s+scope)\b/i;
+const SET_ASIDE = /\b(?:not\s+(?:going\s+to\s+)?(?:cover(?:ing)?|get(?:ting)?\s+into|go(?:ing)?\s+into|doing|talk(?:ing)?\s+about)|won['’]t\s+(?:cover|get\s+into|go\s+into)|(?:a\s+)?separate\s+video|its\s+own\s+video|another\s+video|whole\s+other\s+topic|out\s+of\s+scope)\b/i;
 // Nouns for the advice itself. "10 Granny Square Tips" counts advice the video gives without calling it tips:
 // unverified, not unsupported.
 const CONTENT_NOUNS = new Set(['tip', 'mistake', 'way', 'reason', 'idea', 'lesson', 'trick', 'hack', 'secret', 'rule', 'habit'].map((w) => stem(w)));
@@ -90,8 +107,8 @@ const PACKAGING_WORDS = new Set(['video', 'watch', 'youtube', 'tutorial', 'guide
 export function indexTranscript(segments) {
   const docs = segments.map((s) => {
     const tokens = tokenize(s.text);
-    // Counting view: money removed, so "$39 dynamic mic" is not read as "39 mics".
-    const countTokens = tokenize(s.text.replace(PRICE_IN_TEXT, ' priced '));
+    // Counting view: money removed, so "$39 dynamic mic" is not read as "39 mics", and "two hundred subs" read as 200.
+    const countTokens = joinSpokenNumbers(tokenize(s.text.replace(PRICE_IN_TEXT, ' priced ')));
     return { segment: s, tokens, stems: tokens.map(stem), countTokens, countStems: countTokens.map(stem) };
   });
   const df = new Map();
@@ -187,11 +204,33 @@ export function quantitiesFor(index, nounStem) {
   return [...found, ...(index.counted?.get(nounStem) || [])];
 }
 
+/** The amount a PRICE_IN_TEXT match names, or null. */
+function priceValue(m) {
+  if (m[1] != null) return money(m[1]) * (m[2] ? 1000 : 1);
+  // The spoken run can start early ("it was a ten dollar fix"): the longest tail that parses is the number.
+  const parts = m[3].split(/\s+/);
+  for (let i = 0; i < parts.length; i++) {
+    const n = parseNumber(parts.slice(i).join(' '));
+    if (n !== null) return n;
+  }
+  return null;
+}
+
+/** Every amount of money a text names: "$1,200", "$5k", "two hundred dollars". */
+export function pricesInText(text) {
+  return [...String(text || '').matchAll(PRICE_IN_TEXT)].map(priceValue).filter((v) => v !== null);
+}
+
+/** The text with its prices blanked out, so "$39 mic" is not read as 39 mics. */
+export function withoutPrices(text) {
+  return String(text || '').replace(PRICE_IN_TEXT, ' ');
+}
+
 function pricesIn(index) {
   const out = [];
   for (const d of index.docs) {
     for (const m of d.segment.text.matchAll(PRICE_IN_TEXT)) {
-      const value = m[1] != null ? money(m[1]) : parseNumber(m[2]);
+      const value = priceValue(m);
       const rate = RATE_AFTER.test(d.segment.text.slice(m.index + m[0].length));
       if (value != null) out.push({ value, rate, segmentId: d.segment.id });
     }
@@ -228,20 +267,22 @@ function flag(severity, code, field, match, message, extra = {}) {
 function checkPrices(text, field, index, flags) {
   const transcriptPrices = pricesIn(index);
   for (const m of text.matchAll(PRICE_IN_TITLE)) {
-    const qualifier = (m[1] || '').toLowerCase();
+    const qualifier = (m[1] || '').toLowerCase().replace(/\s+/g, ' ');
     const amount = money(m[2]) * (m[3] ? 1000 : 1);
-    const isCeiling = ['under', 'below', 'less than'].includes(qualifier);
+    const isCeiling = CEILINGS.includes(qualifier);
+    const isFloor = FLOORS.includes(qualifier) || Boolean(m[4]);
+    if (!qualifier && RULED_OUT.test(text.slice(0, m.index))) continue;
     // "$4 a pound" backs "$4 a Pound", never "a Week of Lunches for Under $15".
     const copyIsRate = RATE_AFTER.test(text.slice(m.index + m[0].length));
     const supporting = transcriptPrices.filter((p) => (copyIsRate || !p.rate)
-      && (isCeiling ? p.value <= amount : Math.abs(p.value - amount) < 0.5));
+      && (isCeiling ? p.value <= amount : isFloor ? p.value >= amount : Math.abs(p.value - amount) < 0.5));
     if (supporting.length) continue;
     const evidence = [...new Set(transcriptPrices.map((p) => p.segmentId))];
     if (transcriptPrices.length) {
       const listed = [...new Set(transcriptPrices.map((p) => `$${p.value.toLocaleString('en-US')}`))].slice(0, 4).join(', ');
       flags.push(flag('error', 'price-mismatch', field, m[0].trim(),
         `"${m[0].trim()}" doesn't match the prices in the video (${listed}).`,
-        { evidence, suggestion: priceFix(m, isCeiling, amount, transcriptPrices.filter((p) => copyIsRate || !p.rate)) }));
+        { evidence, suggestion: priceFix(m, isCeiling, isFloor, amount, transcriptPrices.filter((p) => copyIsRate || !p.rate)) }));
     } else {
       flags.push(flag('warning', 'price-unverified', field, m[0].trim(),
         `The transcript never mentions a price, so "${m[0].trim()}" can't be checked.`));
@@ -296,17 +337,23 @@ function topicStems(text) {
 }
 
 function checkDurations(text, field, index, flags) {
-  const claims = [...text.matchAll(DURATION), ...text.matchAll(HYPHEN_DURATION)];
+  // "Under 10 Minute Oil Change" is one claim, though both patterns find it.
+  const claims = [];
+  for (const m of [...text.matchAll(DURATION), ...[...text.matchAll(HYPHEN_DURATION)].map((x) => Object.assign(x, { adjective: true }))]) {
+    if (!claims.some((c) => m.index < c.index + c[0].length && c.index < m.index + m[0].length)) claims.push(m);
+  }
   const subject = topicStems(text);
   for (const m of claims) {
-    const n = parseNumber(m[1]);
-    const unit = stem(m[2]);
+    const n = /^an?$/i.test(m[1]) ? 1 : parseNumber(m[1]);
+    const unit = stem(m[2]); // "min" and "hrs" stem to their full units
     const rate = m[3] ? stem(m[3]) : null;
     const claimed = `${m[1]} ${m[2]}${rate ? ` a ${m[3]}` : ''}`;
     const claimedSeconds = n * (UNIT_SECONDS[unit] || 0);
+    const range = IS_RANGE.test(m[0]);
     // Said in the video: the number followed by the unit (and, for a rate, by "a day" / "per week").
     const said = index.sentences.filter((d) => d.tokens.some((t, i) => {
-      if (parseNumber(t) !== n) return false;
+      // "a" only says one when the copy said it too ("in an Hour"): "fifteen minutes a day" says nothing of "One Day".
+      if ((/^an?$/i.test(m[1]) && /^an?$/.test(t) ? 1 : parseNumber(t)) !== n) return false;
       const unitAt = d.stems.slice(i + 1, i + 3).indexOf(unit);
       if (unitAt < 0) return false;
       if (!rate) return true;
@@ -328,9 +375,12 @@ function checkDurations(text, field, index, flags) {
       if (longer.length) {
         flags.push(flag('error', 'duration-mismatch', field, m[0].trim(),
           `"${m[0].trim()}" promises less time than the video says it takes ("${longer[0].said}").`,
-          { evidence: [...new Set(longer.map((s) => s.doc.segment.id))].slice(0, 3), suggestion: durationFix(m, longer[0].seconds) }));
+          { evidence: [...new Set(longer.map((s) => s.doc.segment.id))].slice(0, 3), suggestion: range ? undefined : durationFix(m, longer[0].seconds) }));
         continue;
       }
+      // "Under 10 Minutes" and "5-10 Minutes" are met by the 8 minutes the video says it takes.
+      if ((range || BOUND.test(m[0])) && statedDurations(index).some((s) => s.seconds <= claimedSeconds
+        && ((s.total && mainTask) || [...s.about].some((st) => subject.has(st))))) continue;
       if (unit === stem('minute') && index.duration != null && index.duration <= claimedSeconds) continue; // the video itself fits
     }
     const length = index.duration != null && !rate ? ` The video runs about ${formatTimestamp(index.duration)}.` : '';
@@ -342,9 +392,9 @@ function checkDurations(text, field, index, flags) {
 
 // `text` has prices and durations blanked out; `fullText` is the copy as written, used for the rewrite.
 function checkQuantities(text, field, index, flags, fullText = text) {
-  const tokens = tokenize(text);
-  // Keep original casing so the rewrite reads naturally.
-  const original = String(text).match(/[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*/g) || [];
+  // Keep original casing so the rewrite reads naturally. Split the same way as tokenize, so the two line up.
+  const original = words(text);
+  const tokens = original.map((w) => w.toLowerCase());
   tokens.forEach((tok, i) => {
     const n = parseNumber(tok);
     if (n === null || (n >= 1900 && n <= 2100)) return;
@@ -359,8 +409,11 @@ function checkQuantities(text, field, index, flags, fullText = text) {
     const noun = unit ? window[0] : window.find(looksPlural) || window[0];
     // "One Bedroom", "One Mic Setting": a singular "one" names a thing rather than promising a count.
     if (n === 1 && !looksPlural(noun)) return;
+    // "Python 3 Debugging", "Blender 4 Lighting Basics": a small number after a name, with nothing counted after it,
+    // is a version. "Python 3 Libraries" still counts libraries, and "Read 10,000 Cover Letters" counts letters.
+    if (!unit && /^\d/.test(tok) && n < 100 && isName(tokens[i - 1]) && !window.some((w) => looksPlural(w) && !MASS_PLURALS.has(w))) return;
     const nounStem = unit || stem(noun);
-    const phrase = original.slice(i, i + 1 + window.indexOf(noun) + 1).join(' ');
+    const phrase = [writtenAs(fullText, original[i]), ...original.slice(i + 1, i + 1 + window.indexOf(noun) + 1)].join(' '); // "100,000 Subscribers", as written
     // "3 Days a Week" is a schedule, backed by any "three … a week" in the video ("Three runs a week").
     const after = tokens.slice(i + 1 + window.length, i + 3 + window.length);
     if (['a', 'per', 'each', 'every'].includes(after[0]) && PERIODS.has(stem(after[1] || ''))) {
@@ -386,7 +439,7 @@ function checkQuantities(text, field, index, flags, fullText = text) {
     if (!quantities.length && n >= 2 && !unit && !CONTENT_NOUNS.has(nounStem) && onlySingular(index, nounStem)) {
       // The video only ever says "a patch kit" or "the rice cooker": it covers one.
       flags.push(flag('error', 'quantity-overstated', field, phrase,
-        `"${phrase}" promises ${n}, but the video only talks about one ${stem(noun)}.`, { evidence: mentions.slice(0, 4) }));
+        `"${phrase}" promises ${n.toLocaleString('en-US')}, but the video only talks about one ${singularIn(index, nounStem) || noun.toLowerCase()}.`, { evidence: mentions.slice(0, 4) }));
       return;
     }
     if (!quantities.length) {
@@ -396,11 +449,13 @@ function checkQuantities(text, field, index, flags, fullText = text) {
     }
     const supported = Math.max(...quantities.map((q) => q.n));
     if (n <= supported) return; // understating is not a broken promise
-    const replacement = formatNumberLike(supported, original[i] || tok);
-    const rewrite = replaceToken(fullText, original[i], replacement);
+    const from = writtenAs(fullText, original[i]);
+    // "100,000" -> "1,000": a number written with commas keeps them.
+    const replacement = from.includes(',') ? supported.toLocaleString('en-US') : formatNumberLike(supported, original[i] || tok);
+    const suggestion = { label: `Use ${replacement}`, from, to: replacement };
     flags.push(flag('error', 'quantity-overstated', field, phrase,
-      `"${phrase}" promises ${n}, but the video covers ${supported}.`,
-      { evidence: [...new Set(quantities.map((q) => q.segmentId))].slice(0, 4), suggestion: { text: rewrite, label: `Use ${replacement}`, from: original[i], to: replacement } }));
+      `"${phrase}" promises ${n.toLocaleString('en-US')}, but the video covers ${supported.toLocaleString('en-US')}.`,
+      { evidence: [...new Set(quantities.map((q) => q.segmentId))].slice(0, 4), suggestion: { text: applySuggestion(fullText, suggestion), ...suggestion } }));
   });
 }
 
@@ -426,15 +481,40 @@ function onlySingular(index, nounStem) {
   return index.docs.every((d) => d.tokens.every((t, i) => d.stems[i] !== nounStem || (!looksPlural(t) && !picksOne(d, i))));
 }
 
+/** The word the video uses for the noun, as it says it: "microphone" rather than the stem "microphon". */
+function singularIn(index, nounStem) {
+  for (const d of index.docs) {
+    const i = d.stems.indexOf(nounStem);
+    if (i >= 0) return d.tokens[i];
+  }
+  return null;
+}
+
+// Words before a number that make it a count or a rank, not part of a name: "Tested 10", "Top 5", "Day 3".
+const BEFORE_A_COUNT = new Set(['top', 'best', 'worst', 'only', 'first', 'last', 'just', 'over', 'under', 'nearly', 'almost', 'exactly',
+  'every', 'day', 'week', 'month', 'year', 'part', 'step', 'level', 'round', 'chapter', 'episode', 'lesson', 'season', 'vol', 'volume']);
+
+// Plurals that name a subject rather than things to count: "Lighting Basics", "Camera Essentials".
+const MASS_PLURALS = new Set(['basics', 'essentials', 'fundamentals', 'news', 'physics', 'graphics', 'analytics', 'settings']);
+
+/** True for a word that can name something a version number follows: "Python", "Blender", "iPhone". */
+function isName(token) {
+  if (!token || STOPWORDS.has(token) || parseNumber(token) !== null || token in ORDINALS || BEFORE_A_COUNT.has(token)) return false;
+  // "Tested 10", "Built 3": a verb before the number makes it a count.
+  return !Object.hasOwn(EXPERIENCE_ROOTS, token) && !(token.length > 4 && token.endsWith('ed'));
+}
+
 /** "three runs a week": the number, then within four words, "a" or "per" and the period. */
 function saysRate(index, n, period) {
   return index.docs.some((d) => d.tokens.some((t, i) => parseNumber(t) === n && d.tokens.slice(i + 1, i + 6).some((a, k, rest) =>
     ['a', 'per', 'each', 'every'].includes(a) && stem(rest[k + 1] || '') === period)));
 }
 
-function replaceToken(text, token, replacement) {
-  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return text.replace(new RegExp(`(^|[^A-Za-z0-9])${escaped}(?![A-Za-z0-9])`), `$1${replacement}`);
+/** How a token is written in the copy: tokens drop the commas of "100,000". */
+function writtenAs(text, token) {
+  if (!/^\d{4,}$/.test(token)) return token;
+  const m = String(text).match(new RegExp(`(?:^|[^A-Za-z0-9])(${token.split('').join(',?')})(?![A-Za-z0-9])`));
+  return m ? m[1] : token;
 }
 
 function checkExperience(text, field, index, flags) {
@@ -491,27 +571,43 @@ function durationFix(m, seconds) {
   const unit = UNIT_ORDER.find((u) => seconds >= UNIT_SECONDS[stem(u)] && seconds % UNIT_SECONDS[stem(u)] === 0);
   if (!unit) return undefined;
   const n = seconds / UNIT_SECONDS[stem(unit)];
-  const at = m[0].toLowerCase().search(new RegExp(`(^|[^a-z0-9])${m[1].toLowerCase()}(?![a-z0-9])`));
+  // A digit can run straight into its unit ("10min"); a word can't ("one" is not in "someone").
+  const end = /^\d/.test(m[1]) ? '(?![0-9])' : '(?![a-z0-9])';
+  const at = m[0].toLowerCase().search(new RegExp(`(^|[^a-z0-9])${m[1].toLowerCase()}${end}`));
   const from = m[0].slice(at).replace(/^[^A-Za-z0-9]/, '');
   const original = from.slice(0, from.toLowerCase().indexOf(m[2].toLowerCase(), m[1].length) + m[2].length);
-  const hyphen = original.includes('-') && !/\s/.test(original);
-  const word = hyphen || n === 1 ? unit : `${unit}s`;
-  const to = `${formatNumberLike(n, m[1])}${hyphen ? '-' : ' '}${caseLike(word, m[2])}`;
+  // Keep the copy's own form: "10-Minute", "10 Minute" and "10min" stay an adjective, "in 2 Hours" a plural.
+  const sep = original.slice(m[1].length, original.length - m[2].length);
+  const sameUnit = stem(m[2]) === stem(unit);
+  const abbreviated = sameUnit && !/^(?:second|minute|hour|day|week|month|year)s?$/i.test(m[2]);
+  // "Under 10 Minute Oil Change": a singular unit after a number other than one is an adjective too.
+  const claimedN = /^an?$/i.test(m[1]) ? 1 : parseNumber(m[1]);
+  const adjective = m.adjective || (claimedN !== 1 && /^(?:second|minute|hour|day|week|month|year)$/i.test(m[2]));
+  const word = abbreviated ? m[2] : adjective || n === 1 ? unit : `${unit}s`;
+  const to = `${formatNumberLike(n, m[1])}${sep || (abbreviated ? '' : ' ')}${caseLike(word, m[2])}`;
   return { label: `Use ${to}`, from: original, to };
 }
 
-/** "Under $20" -> "Under $30" when the cheapest thing in the video costs $25; "$50" -> the nearest price the video says. */
-function priceFix(m, isCeiling, amount, prices) {
+const priceStep = (v) => (v < 20 ? 5 : v < 100 ? 10 : v < 1000 ? 50 : 500);
+
+/**
+ * "Under $20" -> "Under $30" when the cheapest thing in the video costs $25; "Over $500" -> "Over $100" when the dearest
+ * costs $150; "$50" -> the nearest price the video says.
+ */
+function priceFix(m, isCeiling, isFloor, amount, prices) {
   if (!prices.length) return undefined;
   let target;
   if (isCeiling) {
     const min = Math.min(...prices.map((p) => p.value));
-    const step = min < 20 ? 5 : min < 100 ? 10 : min < 1000 ? 50 : 500;
-    target = (Math.floor(min / step) + 1) * step;
+    target = (Math.floor(min / priceStep(min)) + 1) * priceStep(min);
+  } else if (isFloor) {
+    const max = Math.max(...prices.map((p) => p.value));
+    target = Math.floor(max / priceStep(max)) * priceStep(max);
+    if (!target) return undefined;
   } else {
     target = prices.reduce((a, p) => (Math.abs(p.value - amount) < Math.abs(a.value - amount) ? p : a)).value;
   }
-  const from = m[0].slice(m[0].indexOf('$')).trim();
+  const from = m[0].slice(m[0].indexOf('$')).replace(/\+$/, '').trim(); // "$500+" keeps its "+"
   const fmt = (v) => v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
   const to = m[3] ? `$${+(target / 1000).toFixed(1)}${m[3]}` : `$${fmt(target)}`;
   return { label: `Use ${to}`, from, to };

@@ -3,7 +3,7 @@
 // and repeatable. It is a stand-in for a model, not a replacement for one.
 
 import { tokenize, stem, parseNumber, isContentToken, looksPlural, titleCase, STOPWORDS } from '../../shared/text.js';
-import { indexTranscript, rankEvidence, quantitiesFor } from '../../shared/claims.js';
+import { indexTranscript, rankEvidence, quantitiesFor, pricesInText, withoutPrices } from '../../shared/claims.js';
 import { ProviderError } from '../lib/errors.js';
 import { summarizePatterns, analyzeTitle, PATTERN_LABEL } from '../../shared/patterns.js';
 
@@ -44,12 +44,13 @@ const NOT_A_THING = new Set(['second', 'minute', 'hour', 'day', 'week', 'month',
 
 export function analyzeTranscript(segments, project) {
   const text = segments.map((s) => s.text).join(' ');
-  const lower = text.toLowerCase();
-  const prices = [...text.matchAll(/\$\s?(\d+(?:\.\d+)?)/g)].map((m) => Number(m[1]));
+  const lower = text.toLowerCase().replace(/[‘’]/g, "'");
+  // Read the way the checker reads them: "$1,200" is twelve hundred dollars, not $1.
+  const prices = pricesInText(text);
 
   // "three budget microphones" -> { n: 3, phrase: 'budget microphones' }
   const facts = [];
-  const toks = tokenize(text.replace(/\$\s?\d+(?:\.\d+)?/g, ' '));
+  const toks = tokenize(withoutPrices(text));
   toks.forEach((t, i) => {
     const n = parseNumber(t);
     if (n === null || n < 2 || n > 100) return;

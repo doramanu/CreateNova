@@ -22,16 +22,67 @@ export const ORDINALS = {
 };
 const WORD_FOR = Object.fromEntries(Object.entries({ ...UNITS, ...TENS }).filter(([w]) => w !== 'dozen').map(([w, n]) => [n, w]));
 
-/** "10" -> 10, "ten" -> 10, "twenty-five" -> 25, anything else -> null */
-export function parseNumber(token) {
-  if (token == null) return null;
-  const t = String(token).toLowerCase();
+/** One word below a hundred: "10", "ten", "twenty-five". */
+function smallNumber(t) {
   if (/^\d+(\.\d+)?$/.test(t)) return Number(t);
   if (t in UNITS) return UNITS[t];
   if (t in TENS) return TENS[t];
   const parts = t.split('-');
   if (parts.length === 2 && parts[0] in TENS && parts[1] in UNITS) return TENS[parts[0]] + UNITS[parts[1]];
   return null;
+}
+
+const SCALES = { hundred: 100, thousand: 1000 };
+
+/**
+ * "10" -> 10, "ten" -> 10, "twenty-five" -> 25, and spoken compounds: "two hundred" -> 200,
+ * "five hundred and fifty" -> 550, "twenty-five hundred" -> 2500, "a thousand" -> 1000. Anything else -> null.
+ */
+export function parseNumber(token) {
+  if (token == null) return null;
+  const t = String(token).toLowerCase().trim();
+  const single = smallNumber(t);
+  if (single !== null || !/\s/.test(t)) return single;
+  const parts = t.split(/\s+/);
+  if (parts[0] === 'a' && parts[1] in SCALES) parts.shift();
+  let total = 0;
+  let current = 0;
+  let afterSmall = false; // "two three" is two numbers, not five
+  for (let i = 0; i < parts.length; i++) {
+    const w = parts[i];
+    if (w === 'and' && i > 0 && i < parts.length - 1 && !afterSmall) continue;
+    if (w in SCALES) {
+      if (SCALES[w] === 100 && current >= 100) return null; // "two hundred hundred"
+      if (SCALES[w] === 100) current = (current || 1) * 100;
+      else { total += (current || 1) * 1000; current = 0; }
+      afterSmall = false;
+      continue;
+    }
+    const v = smallNumber(w);
+    if (v === null || afterSmall) return null;
+    current += v;
+    afterSmall = true;
+  }
+  return total + current;
+}
+
+/**
+ * Tokens with a spoken compound folded into one: ["two", "hundred", "subs"] -> ["200", "subs"].
+ * Only runs that need it change, so a list ("one, two, three") stays three numbers.
+ */
+export function joinSpokenNumbers(tokens) {
+  const out = [];
+  for (let i = 0; i < tokens.length; i++) {
+    let best = null;
+    for (let j = i + 1; j < Math.min(tokens.length, i + 7); j++) {
+      const run = tokens.slice(i, j + 1);
+      if (!run.some((w) => w in SCALES)) continue;
+      const n = parseNumber(run.join(' '));
+      if (n !== null) best = { n, end: j };
+    }
+    if (best) { out.push(String(best.n)); i = best.end; } else out.push(tokens[i]);
+  }
+  return out;
 }
 
 /** Writes n in the same style as `like` ("10" -> "3", "Ten" -> "Three", "TEN" -> "THREE"). */
@@ -67,9 +118,20 @@ function dropE(w) {
   return w.length > 3 && w.endsWith('e') && !w.endsWith('ee') ? w.slice(0, -1) : w;
 }
 
-/** Lowercase word tokens, keeping internal apostrophes and hyphens ("don't", "twenty-five"). */
+// A decimal ("9.5") is one token; otherwise words keep internal apostrophes and hyphens ("don't", "twenty-five").
+const TOKEN = /\d+(?:\.\d+)+|[a-z0-9]+(?:['-][a-z0-9]+)*/gi;
+
+/**
+ * Word tokens in their original case. Curly apostrophes read as straight ones, "100,000" is one number and
+ * "50%" reads as "50 percent", so titles and transcripts are split the same way however they are typed.
+ */
+export function words(text) {
+  return String(text || '').replace(/[‘’]/g, "'").replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/(\d)\s*%/g, '$1 percent').match(TOKEN) || [];
+}
+
+/** Lowercase word tokens: see words(). */
 export function tokenize(text) {
-  return String(text || '').toLowerCase().replace(/[’]/g, "'").match(/[a-z0-9]+(?:['-][a-z0-9]+)*/g) || [];
+  return words(text).map((w) => w.toLowerCase());
 }
 
 export function isContentToken(token) {
