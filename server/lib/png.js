@@ -17,12 +17,15 @@ export function decodePng(buf) {
   if (!Buffer.isBuffer(buf) || buf.length < 33 || !buf.subarray(0, 8).equals(SIGNATURE)) return null;
   let width = 0, height = 0, depth = 0, type = -1, interlace = 0, palette = null, alpha = null;
   const idat = [];
+  let headers = 0;
   for (let i = 8; i + 8 <= buf.length;) {
     const len = buf.readUInt32BE(i);
     const name = buf.toString('ascii', i + 4, i + 8);
     const body = buf.subarray(i + 8, i + 8 + len);
     if (body.length !== len) return null;
     if (name === 'IHDR') {
+      // Exactly one 13-byte header, first: a short or repeated one is a corrupt (or crafted) file.
+      if (len !== 13 || ++headers > 1 || i !== 8) return null;
       width = body.readUInt32BE(0); height = body.readUInt32BE(4);
       depth = body[8]; type = body[9]; interlace = body[12];
     } else if (name === 'PLTE') palette = body;
@@ -34,10 +37,13 @@ export function decodePng(buf) {
   const channels = CHANNELS[type];
   if (!channels || depth !== 8 || interlace !== 0 || !width || !height || width * height > MAX_PIXELS || (type === 3 && !palette)) return null;
 
-  let raw;
-  try { raw = zlib.inflateSync(Buffer.concat(idat)); } catch { return null; }
   const stride = width * channels;
-  if (raw.length < height * (stride + 1)) return null;
+  const expected = height * (stride + 1);
+  let raw;
+  // Inflate no more than the image can hold: a small file of compressed zeros could otherwise expand to
+  // gigabytes and stall the server. Anything that would overflow this limit is not a valid image of this size.
+  try { raw = zlib.inflateSync(Buffer.concat(idat), { maxOutputLength: expected }); } catch { return null; }
+  if (raw.length < expected) return null;
 
   const px = Buffer.alloc(height * stride);
   for (let y = 0; y < height; y++) {

@@ -24,7 +24,8 @@ export class JobRunner {
     const job = this.store.createJob(projectId, slots, this.textProvider.name);
     const promise = this.#run(job.id).catch((err) => {
       this.log.error('job crashed', { jobId: job.id, error: err.message });
-      this.store.updateJob(job.id, { status: 'failed' });
+      // The handler must never throw itself: an unhandled rejection here would take the whole server down.
+      try { this.store.updateJob(job.id, { status: 'failed' }); } catch (inner) { this.log.error('job crash not recorded', { jobId: job.id, error: inner.message }); }
     }).finally(() => this.running.delete(job.id));
     this.running.set(job.id, promise);
     return { job, reused: false };
@@ -40,7 +41,10 @@ export class JobRunner {
     let done = 0;
 
     for (const slot of job.slots) {
-      if (this.store.getJob(jobId).cancelRequested) {
+      const current = this.store.getJob(jobId);
+      // Deleting the project (or the account) removes its job: stop quietly, there is nothing left to save to.
+      if (!current) return this.#gone(jobId);
+      if (current.cancelRequested) {
         for (const s of job.slots) if (results[s].status === 'queued') results[s] = { ...results[s], status: 'cancelled' };
         this.store.updateJob(jobId, { status: 'cancelled', done, results });
         return;
@@ -48,15 +52,21 @@ export class JobRunner {
       results[slot] = { ...results[slot], status: 'running' };
       this.store.updateJob(jobId, { results });
       results[slot] = await this.#generateSlot(job.projectId, slot, results[slot]);
+      if (results[slot].status === 'gone') return this.#gone(jobId);
       done++;
-      this.store.updateJob(jobId, { done, results });
+      if (!this.store.updateJob(jobId, { done, results })) return this.#gone(jobId);
     }
 
     const statuses = job.slots.map((s) => results[s].status);
     const status = statuses.every((s) => s === 'succeeded') ? 'succeeded'
       : statuses.some((s) => s === 'succeeded') ? 'partial' : 'failed';
     job = this.store.updateJob(jobId, { status, done, results });
+    if (!job) return this.#gone(jobId);
     this.log.info('job finished', { jobId, status, provider: job.provider });
+  }
+
+  #gone(jobId) {
+    this.log.info('job stopped: its project was deleted', { jobId });
   }
 
   async #generateSlot(projectId, slot, state) {
@@ -69,6 +79,7 @@ export class JobRunner {
       try {
         // Re-read every attempt: the brief may have been edited while the job was queued.
         const project = this.store.getProject(projectId);
+        if (!project) return { status: 'gone' };
         const segments = parseTranscript(project.transcript);
         const siblings = this.store.listVariants(projectId).filter((v) => v.slot !== slot && v.status === 'ready');
         const previous = this.store.getVariantBySlot(projectId, slot);
@@ -96,6 +107,8 @@ export class JobRunner {
           note = `Image service failed (${err.message}). Using a drawn background; regenerate to try again.`;
         }
 
+        // The provider calls take seconds: the project may have been deleted while they ran.
+        if (!this.store.getProject(projectId)) return { status: 'gone' };
         this.store.saveVariant(projectId, slot, {
           angle: angle.key,
           angleLabel: angle.label,
@@ -118,6 +131,7 @@ export class JobRunner {
         if (attempts < this.maxAttempts) await sleep(this.retryDelayMs * attempts);
       }
     }
+    if (!this.store.getProject(projectId)) return { status: 'gone' };
     this.store.markVariantFailed(projectId, slot, lastError.message);
     return { status: 'failed', attempts, error: lastError.message, ms: Date.now() - started };
   }
