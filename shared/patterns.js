@@ -7,9 +7,9 @@ import { tokenize, stem, parseNumber, contentStems, jaccard } from './text.js';
 export const PATTERNS = [
   { key: 'number', many: 'use a number', label: 'Uses a number', test: (t, toks) => toks.some((x) => parseNumber(x) !== null && !(Number(x) >= 1900 && Number(x) <= 2100)) },
   { key: 'question', many: 'ask a question', label: 'Asks a question', test: (t) => /\?\s*$/.test(t) || /^(how|why|what|which|is|are|can|should|do|does)\b/i.test(t) },
-  { key: 'firstPerson', many: 'speak in the first person', label: 'First person', test: (t) => /\b(i|i'm|i've|my|we|we're|our)\b/i.test(t) },
+  { key: 'firstPerson', many: 'speak in the first person', label: 'First person', test: (t) => /\b(i|i['’]m|i['’]ve|my|we|we['’]re|our)\b/i.test(t) },
   { key: 'howTo', many: 'are how-tos', label: 'How-to', test: (t) => /^\s*how (to|i|you)\b/i.test(t) },
-  { key: 'negative', many: 'warn or correct', label: 'Warns or corrects', test: (t) => /\b(stop|never|mistakes?|wrong|avoid|don't|worst|fail(s|ed)?)\b/i.test(t) },
+  { key: 'negative', many: 'warn or correct', label: 'Warns or corrects', test: (t) => /\b(stop|never|mistakes?|wrong|avoid|don['’]t|worst|fail(s|ed)?)\b/i.test(t) },
   { key: 'comparison', many: 'compare things', label: 'Compares', test: (t) => /\b(vs\.?|versus|compared|which (one|is))\b/i.test(t) },
   { key: 'price', many: 'name a price', label: 'Names a price', test: (t) => /\$\s?\d/.test(t) || /\b(free|cheap|budget)\b/i.test(t) },
   { key: 'timeframe', many: 'name a time', label: 'Names a time', test: (t) => /\b\d+[- ](second|minute|min|hour|day|week|month|year)s?\b/i.test(t) || /\bin (\w+ )?(seconds?|minutes?|hours?|days?|weeks?)\b/i.test(t) },

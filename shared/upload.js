@@ -29,17 +29,17 @@ const NUMBER_WORD = '(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten)';
 const STRONG_CUE = new RegExp(String.raw`^\s*(?:(?:so|and|okay|ok|alright|all right|right|now|well)[,.!]?\s+)*(?:${[
   String.raw`(?:the\s+)?(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|next|last|final)\b(?!\s+(?:time|of\s+all)\b)`,
   String.raw`(?:step|number|part|tip|lesson|round)\s+${NUMBER_WORD}\b`,
-  String.raw`let'?s\s+(?:talk|look|move|start|get\s+into|go\s+over|jump|dive)`, String.raw`moving\s+on`, String.raw`next\s+up`, String.raw`on(?:\s+)?to\s+`,
-  String.raw`here'?s\s+(?:the|how|what|why|my|where)\b`, String.raw`(?:to\s+)?(?:wrap|sum)\s+(?:this\s+|it\s+)?up`, String.raw`in\s+summary`,
+  String.raw`let['’]?s\s+(?:talk|look|move|start|get\s+into|go\s+over|jump|dive)`, String.raw`moving\s+on`, String.raw`next\s+up`, String.raw`on(?:\s+)?to\s+`,
+  String.raw`here['’]?s\s+(?:the|how|what|why|my|where)\b`, String.raw`(?:to\s+)?(?:wrap|sum)\s+(?:this\s+|it\s+)?up`, String.raw`in\s+summary`,
   String.raw`finally\b`, String.raw`bottom\s+line`, String.raw`(?:quick\s+|to\s+)?recap`, String.raw`the\s+short\s+version`, String.raw`in\s+short`,
-  String.raw`tl;?dr`, String.raw`that'?s\s+(?:it|all)\b`, String.raw`before\s+we\s+(?:start|begin|get)`, String.raw`first\s+(?:up|off|things\s+first)\b`
+  String.raw`tl;?dr`, String.raw`that['’]?s\s+(?:it|all)\b`, String.raw`before\s+we\s+(?:start|begin|get)`, String.raw`first\s+(?:up|off|things\s+first)\b`
 ].join('|')})`, 'i');
 // A list item ("Number four", "The second upgrade") often sits inside one chapter, so it counts for less.
 const LIST_CUE = new RegExp(String.raw`^\s*(?:(?:so|and|okay|ok|alright|all right|right|now|well)[,.!]?\s+)*(?:(?:the\s+)?(?:second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\b|number\s+${NUMBER_WORD}\b)`, 'i');
 // Where the wrap-up starts: "So that's it", "So that's my whole list", "To sum up".
-const WRAP = /^\s*(?:(?:so|and|okay|ok|alright|all right|right|well)[,.!]?\s+)*(?:that'?s\s+(?:it|all|everything|(?:my|the)\s+(?:whole|full|entire)\s+\w+)|(?:to\s+)?(?:wrap|sum)\s+(?:this\s+|it\s+)?up|in\s+summary|to\s+recap|the\s+short\s+version|bottom\s+line|that\s+covers)\b/i;
+const WRAP = /^\s*(?:(?:so|and|okay|ok|alright|all right|right|well)[,.!]?\s+)*(?:that['’]?s\s+(?:it|all|everything|(?:my|the)\s+(?:whole|full|entire)\s+\w+)|(?:to\s+)?(?:wrap|sum)\s+(?:this\s+|it\s+)?up|in\s+summary|to\s+recap|the\s+short\s+version|bottom\s+line|that\s+covers)\b/i;
 const WEAK_CUE = /^\s*(?:okay|ok|alright|all right|now|so|right)\b[,.!]?\s/i;
-const OUTRO = /\b(?:thanks\s+for\s+watching|subscribe|see\s+you\s+(?:in|next)|leave\s+(?:a|your)\s+\w+\s+in\s+the\s+comments|in\s+the\s+comments|that'?s\s+(?:it|all)\s+for)\b/i;
+const OUTRO = /\b(?:thanks\s+for\s+watching|subscribe|see\s+you\s+(?:in|next)|leave\s+(?:a|your)\s+\w+\s+in\s+the\s+comments|in\s+the\s+comments|that['’]?s\s+(?:it|all)\s+for)\b/i;
 
 const words = (text) => String(text || '').replace(/[’]/g, "'").match(/\$?[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*%?/g) || [];
 const timed = (segments) => segments.filter((s) => s.start != null);
@@ -126,7 +126,7 @@ function chapterTitle(chunk, k, count, idf) {
   if (k === count - 1 && OUTRO.test(text) && words(text).length < 120) return 'Wrap-up';
   const first = text.split(/(?<=[.!?:])\s+/)[0].replace(/[.!?:,;]+$/, '');
   const opener = first.replace(/^(?:(?:so|and|okay|ok|alright|all right|right|now|well)[,.!]?\s+)+/i, '')
-    .replace(/^(?:here'?s|here\s+is|let'?s\s+(?:talk\s+about|look\s+at|get\s+into|go\s+over)|next\s+up,?|moving\s+on\s+to|on\s+to)\s+/i, '');
+    .replace(/^(?:here['’]?s|here\s+is|let['’]?s\s+(?:talk\s+about|look\s+at|get\s+into|go\s+over)|next\s+up,?|moving\s+on\s+to|on\s+to)\s+/i, '');
   const openerWords = words(opener);
   if (openerWords.length >= 1 && openerWords.length <= 6 && openerWords.some(isSubjectWord)) return capitalise(opener);
   return keyPhrase(text, idf) || capitalise(openerWords.slice(0, 6).join(' '));
@@ -266,7 +266,7 @@ export function hashtags(tags, n = 3) {
 /** The opening the creator says themselves ("Today I'm comparing…"): their words, so the checker backs them. */
 function openingLine(segments) {
   const sentences = segments.slice(0, 4).flatMap((s) => s.text.split(/(?<=[.!?])\s+/));
-  return sentences.find((x) => /\b(?:today|in this video|i'll show|i'm going to show|we'll|we're going to|you'll learn)\b/i.test(x))
+  return sentences.find((x) => /\b(?:today|in this video|i['’]ll show|i['’]m going to show|we['’]ll|we['’]re going to|you['’]ll learn)\b/i.test(x))
     || sentences.find((x) => words(x).length >= 8) || '';
 }
 

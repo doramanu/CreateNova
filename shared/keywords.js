@@ -7,7 +7,7 @@ const INTENTS = [
   { key: 'compare', label: 'Comparisons', test: (p) => /\b(vs\.?|versus|or|compared?|alternatives?|difference)\b/.test(p) },
   { key: 'buy', label: 'Choosing and buying', test: (p) => /\b(best|top|cheap|budget|under|price|worth|review|reviews|buy|deal)\b/.test(p) },
   { key: 'learn', label: 'Learning how', test: (p) => /\b(how to|tutorial|beginners?|guide|course|explained|tips|step by step|basics|learn)\b/.test(p) },
-  { key: 'fix', label: 'Fixing a problem', test: (p) => /\b(not working|fix|problem|issue|error|wrong|mistakes?|why (is|does|won't|isn't))\b/.test(p) },
+  { key: 'fix', label: 'Fixing a problem', test: (p) => /\b(not working|fix|problem|issue|error|wrong|mistakes?|why (is|does|won['’]t|isn['’]t))\b/.test(p) },
   { key: 'question', label: 'Other questions', test: (p) => /^(what|why|which|is|are|can|should|do|does|when|where|who)\b/.test(p) || p.endsWith('?') }
 ];
 

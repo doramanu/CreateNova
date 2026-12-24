@@ -38,11 +38,11 @@
     },
     "heldout": {
       "blocking": {
-        "precision": 0.8519,
-        "recall": 0.6053
+        "precision": 0.8462,
+        "recall": 0.5789
       },
       "micro": {
-        "precision": 0.7667,
+        "precision": 0.7797,
         "recall": 0.7667
       },
       "price": {
@@ -54,7 +54,7 @@
         "recall": 0.75
       },
       "quantity": {
-        "precision": 0.6667,
+        "precision": 0.7143,
         "recall": 0.9091
       },
       "experience": {
