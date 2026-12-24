@@ -399,6 +399,27 @@ a video that says freezing is free. The checker blocks it for the reason it bloc
 "free" as $0. By the labels that is a false alarm. Still, a price ceiling is a poor title for something free, so
 the template has a fault too.
 
+### v1.1.1: the same word, used in another sense (no new set)
+
+This fixes cause 3 above, which was read from held-out misses. Each change has a test in
+`test/checker-absolutes.test.js`, written with copy of its own:
+- **Words that name something.** "My personal best", "at best" and "do your best" no longer back "Best" in a
+  title. The title gets the usual warning, which says what the video said instead.
+- **Questions answered no.** "Is it the fastest method? No." contradicts "The Fastest Way", and blocks. The answer
+  may open the next segment, and "nope" counts.
+
+| | v1.1 | v1.1.1 |
+|---|--:|--:|
+| Dev (326): all rules F1 | 86.3% | 86.3% |
+| Held out (71): all rules precision / recall / F1 | 75.0% / 53.3% / 62.3% | 76.5% / 57.8% / 65.8% |
+| Held out: blocks export precision / recall | 83.3% / 40.5% | 84.2% / 43.2% |
+
+Exactly two held-out cases changed: "The Fastest Way to Solve a Rubik's Cube" now blocks, and "BEST BEGINNER
+METHOD" is now flagged. No other case changed in either split.
+
+**Don't quote the v1.1.1 held-out row.** The fix came from reading these misses, so the row isn't a clean
+measurement. The number to quote stays v1.1's 62.3% until a fresh set is labelled.
+
 ### Generation groundedness (fixture provider)
 
 The current run scores 162 generations, over 27 transcripts (3 angles × 2 rounds each). All are valid. One is
