@@ -56,11 +56,22 @@ export function verifyBackup(dir) {
   return manifest;
 }
 
+/** When a backup folder was taken, from its name (createnova-20270101-030000Z), or null. */
+function takenAt(name) {
+  const m = /^createnova-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})Z$/.exec(name);
+  return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null;
+}
+
+// A backup holds everything as it was, deleted accounts and YouTube data included. YouTube's policies allow its
+// data 30 days, and the privacy policy says deleted data goes, so backups don't outlive that by default.
+export const BACKUP_MAX_AGE_DAYS = 30;
+
 /**
- * Writes <outRoot>/createnova-<UTC stamp>/ with the database, the files and a manifest, verifies it,
- * and removes all but the newest `keep` backups in outRoot. Returns the manifest and directory.
+ * Writes <outRoot>/createnova-<UTC stamp>/ with the database, the files and a manifest, verifies it, then removes
+ * backups in outRoot older than `maxAgeDays` (0 keeps them) and all but the newest `keep` (0 keeps them).
+ * The backup just taken is never removed. Returns the manifest, the directory and what was removed.
  */
-export function backup({ dataDir, outRoot, keep = 0, now = new Date() }) {
+export function backup({ dataDir, outRoot, keep = 0, maxAgeDays = BACKUP_MAX_AGE_DAYS, now = new Date() }) {
   const source = path.join(dataDir, DB_FILE);
   if (!fs.existsSync(source)) throw new Error(`no database at ${source}`);
   fs.mkdirSync(outRoot, { recursive: true });
@@ -109,14 +120,11 @@ export function backup({ dataDir, outRoot, keep = 0, now = new Date() }) {
     // Only a verified backup gets its final name, so a crash mid-way never leaves something that looks whole.
     fs.renameSync(partial, dir);
 
-    const pruned = [];
-    if (keep > 0) {
-      const all = fs.readdirSync(outRoot).filter((n) => /^createnova-\d{8}-\d{6}Z$/.test(n)).sort();
-      for (const old of all.slice(0, Math.max(0, all.length - keep))) {
-        fs.rmSync(path.join(outRoot, old), { recursive: true, force: true });
-        pruned.push(old);
-      }
-    }
+    const all = fs.readdirSync(outRoot).filter((n) => takenAt(n) !== null && n !== path.basename(dir)).sort();
+    const tooOld = maxAgeDays > 0 ? all.filter((n) => takenAt(n) < now.getTime() - maxAgeDays * 86_400_000) : [];
+    const beyondKeep = keep > 0 ? all.slice(0, Math.max(0, all.length - (keep - 1))) : [];
+    const pruned = [...new Set([...tooOld, ...beyondKeep])].sort();
+    for (const old of pruned) fs.rmSync(path.join(outRoot, old), { recursive: true, force: true });
     return { dir, manifest, pruned };
   } catch (err) {
     fs.rmSync(partial, { recursive: true, force: true });

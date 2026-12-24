@@ -237,6 +237,60 @@ test('disconnecting revokes at Google and deletes what came from it; access remo
   }
 });
 
+test('disconnecting while a sync is reading leaves nothing behind', async () => {
+  const g = fakeGoogle();
+  const srv = await startTestServer({ env, google: g.client });
+  try {
+    const a = await signUp(srv, 'creator@example.test');
+    const me = (await a.call('GET', '/api/auth/me')).body.user;
+    const p = (await a.call('POST', '/api/projects', { title: 'Linked' })).body.project;
+    await a.call('PUT', `/api/projects/${p.id}/published-video`, { video: 'vidLinked01' });
+    await connect(srv, g, a);
+    await a.call('POST', '/api/google/disconnect');
+    await connect(srv, g, a);
+
+    // Hold the first Analytics report until the disconnect has gone through.
+    let release;
+    const held = new Promise((r) => { release = r; });
+    let reached;
+    const waiting = new Promise((r) => { reached = r; });
+    const original = g.client.dailyNumbers.bind(g.client);
+    let first = true;
+    g.client.dailyNumbers = async (...args) => {
+      if (first) { first = false; reached(); await held; }
+      return original(...args);
+    };
+    const sync = a.call('POST', '/api/google/sync');
+    await waiting;
+    assert.equal((await a.call('POST', '/api/google/disconnect')).status, 200);
+    release();
+    await sync;
+    // The project's own linked video stays followed: that comes from public data, not from the connection.
+    for (const table of ['view_samples', 'tracked_videos', 'google_connections']) {
+      assert.equal(srv.db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE owner_id = ? AND (${table === 'google_connections' ? '1' : "video_id != 'vidLinked01'"})`).get(me.id).n, 0, table);
+    }
+    assert.equal(srv.db.prepare("SELECT COUNT(*) AS n FROM video_stats WHERE source = 'youtube-analytics'").get().n, 0, 'no Analytics snapshot');
+  } finally {
+    await srv.close();
+  }
+});
+
+test('a revoke Google refuses is reported', async () => {
+  const g = fakeGoogle();
+  const srv = await startTestServer({ env, google: g.client });
+  try {
+    const a = await signUp(srv, 'creator@example.test');
+    await connect(srv, g, a);
+    g.client.revoke = async () => { throw Object.assign(new Error('Google is unavailable'), { code: 'google_unavailable' }); };
+    const off = (await a.call('POST', '/api/google/disconnect')).body;
+    assert.equal(off.revoked, false);
+    assert.equal(off.status.connected, false, 'the numbers and token are still deleted here');
+    assert.equal(srv.db.prepare('SELECT COUNT(*) AS n FROM google_connections').get().n, 0);
+  } finally {
+    await srv.close();
+  }
+});
+
 test('the connection goes with the account', async () => {
   const g = fakeGoogle();
   const srv = await startTestServer({ env, google: g.client });

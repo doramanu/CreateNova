@@ -42,8 +42,15 @@ export function googleCard() {
     if (!ok) return;
     try {
       const r = await api.googleDisconnect();
-      toast(`Disconnected. ${r.deleted.stats + r.deleted.samples} stored numbers deleted.`);
-      paint(r.status);
+      const deleted = `${r.deleted.stats + r.deleted.samples} stored numbers deleted`;
+      if (r.revoked) {
+        toast(`Disconnected. ${deleted}.`);
+        paint(r.status);
+      } else {
+        // The numbers are gone here, but the access may still be live at Google: say so where it stays visible.
+        paint({ ...r.status, note: { ok: false, text: `Disconnected and ${deleted}, but Google didn't confirm it removed CreateNova's access. `
+          + 'To be sure, remove CreateNova in your Google Account\'s security settings: security.google.com/settings/security/permissions.' } });
+      }
     } catch (err) { toast(err.message, { error: true }); }
   }
 

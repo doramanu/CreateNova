@@ -12,6 +12,11 @@ const owner = (id) => {
 
 const now = () => new Date().toISOString();
 const parse = (s) => (s == null ? null : JSON.parse(s));
+// Every table with an owner. A new one belongs here, or local-mode data in it is lost when accounts are switched on.
+const LOCAL_DATA_TABLES = ['projects', 'reference_videos', 'lessons', 'ideas', 'watched_channels', 'tracked_videos', 'view_samples',
+  'quiet_rules', 'google_connections', 'oauth_states'];
+// An image an option or brand kit points at, as stored: "src":"/assets/<file>".
+const ASSET_SRC = /\/assets\/([A-Za-z0-9][A-Za-z0-9._-]*)/g;
 
 export const ACTIVE_JOB_STATUSES = ['queued', 'running'];
 
@@ -869,10 +874,18 @@ export class Store {
     return this.getUser(userId);
   }
 
-  /** The first account takes over what was made before accounts were switched on. */
+  /**
+   * The first account takes over everything made before accounts were switched on: projects and research, and also
+   * ideas, watched channels, followed videos, quiet rules and the Google connection. Left with the local user, nobody
+   * could see or delete them, and the connection would keep syncing.
+   */
   claimLocalData(userId) {
-    return this.tx(() => ['projects', 'reference_videos', 'lessons'].reduce((n, table) =>
-      n + this.db.prepare(`UPDATE ${table} SET owner_id = ? WHERE owner_id = ?`).run(userId, LOCAL_USER_ID).changes, 0));
+    // view_samples points at tracked_videos by (owner, video): both move in one transaction, checked at its end.
+    return this.tx(() => {
+      this.db.exec('PRAGMA defer_foreign_keys = ON');
+      return LOCAL_DATA_TABLES.reduce((n, table) =>
+        n + this.db.prepare(`UPDATE ${table} SET owner_id = ? WHERE owner_id = ?`).run(userId, LOCAL_USER_ID).changes, 0);
+    });
   }
 
   setPilotOptIn(userId, optIn) {
@@ -888,12 +901,10 @@ export class Store {
     this.db.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').run(now(), userId);
   }
 
-  /** Files to remove when an account goes: its uploads and export folders. Rows go by cascade. */
+  /** Files to remove when an account goes: its uploads, generated backgrounds and export folders. Rows go by cascade. */
   ownedFiles(userId) {
-    return {
-      assets: this.db.prepare('SELECT a.file FROM assets a JOIN projects p ON p.id = a.project_id WHERE p.owner_id = ?').all(userId).map((r) => r.file),
-      projects: this.db.prepare('SELECT id FROM projects WHERE owner_id = ?').all(userId).map((r) => r.id)
-    };
+    const projects = this.db.prepare('SELECT id FROM projects WHERE owner_id = ?').all(userId).map((r) => r.id);
+    return { assets: [...new Set(projects.flatMap((id) => this.projectFiles(id)))], projects };
   }
 
   deleteUser(userId) {
@@ -998,6 +1009,36 @@ export class Store {
 
   replaceExportManifest(exportId, manifest) {
     this.db.prepare('UPDATE exports SET manifest = ? WHERE id = ?').run(JSON.stringify(manifest), exportId);
+  }
+
+  /**
+   * Projects whose title or goal was copied from YouTube by an older brief: titled "Idea from: …" and linked to a
+   * reference read from the API, or with a goal quoting a viewer's comment. See Retention.cleanProjects.
+   */
+  projectsWithYouTubeWording(titlePrefix, goalPrefix) {
+    return this.db.prepare(`SELECT p.id, p.title, p.goal, EXISTS (SELECT 1 FROM project_references pr JOIN reference_videos r ON r.id = pr.reference_id
+        WHERE pr.project_id = p.id AND r.source = 'youtube-api') AS from_reference FROM projects p
+      WHERE substr(p.title, 1, length(?)) = ? OR substr(p.goal, 1, length(?)) = ?`).all(titlePrefix, titlePrefix, goalPrefix, goalPrefix)
+      .map((r) => ({ id: r.id, title: r.title, goal: r.goal, fromReference: Boolean(r.from_reference) }))
+      .filter((p) => p.fromReference || p.goal.startsWith(goalPrefix));
+  }
+
+  /** Every file under /assets something still points at: an upload, or an image an option or one of its versions uses. */
+  filesInUse() {
+    const used = new Set(this.db.prepare('SELECT file FROM assets').all().map((r) => r.file));
+    const rows = this.db.prepare(`SELECT data FROM variants WHERE data IS NOT NULL UNION ALL SELECT data FROM variant_versions
+      UNION ALL SELECT brand FROM projects`).all();
+    for (const r of rows) for (const m of String(r.data).matchAll(ASSET_SRC)) used.add(m[1]);
+    return used;
+  }
+
+  /** The image files a project's options and versions use, generated backgrounds included. */
+  projectFiles(projectId) {
+    const files = new Set(this.listAssets(projectId).map((a) => a.file));
+    const rows = this.db.prepare(`SELECT v.data FROM variants v WHERE v.project_id = ? AND v.data IS NOT NULL
+      UNION ALL SELECT vv.data FROM variant_versions vv JOIN variants v ON v.id = vv.variant_id WHERE v.project_id = ?`).all(projectId, projectId);
+    for (const r of rows) for (const m of String(r.data).matchAll(ASSET_SRC)) files.add(m[1]);
+    return [...files];
   }
 
   /** Ideas saved before the cutoff whose source details haven't been cleared yet. */

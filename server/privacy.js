@@ -140,7 +140,7 @@ export function privacyPage(config) {
       + (f.analytics ? 'and a connected YouTube account is disconnected first.' : 'and you are signed out.')
       : 'Without accounts, everything lives in this copy\'s data folder; deleting that folder deletes it all.',
     f.analytics ? `<strong>Remove YouTube access</strong> on Insights, or in your ${a(LINKS.googlePermissions, 'Google Account\'s security settings')}.` : null,
-    'Backups the operator makes of the server contain copies of the data at the time they were made, and are replaced as newer ones are taken.',
+    'Backups the operator makes of the server contain copies of the data at the time they were made. They are deleted after 30 days, so anything deleted here is gone from them within 30 days too.',
     'Deleting data from CreateNova does not change anything on YouTube. To change or delete what YouTube holds, use YouTube itself.'
   ]);
 

@@ -25,8 +25,8 @@ export function googleRouter({ connection }) {
   });
 
   r.post('/google/disconnect', async (req, res) => {
-    const deleted = await connection.disconnect(req.user.id);
-    res.json({ deleted, status: connection.status(req.user.id) });
+    const { deleted, revoked } = await connection.disconnect(req.user.id);
+    res.json({ deleted, revoked, status: connection.status(req.user.id) });
   });
 
   return r;

@@ -234,7 +234,8 @@ export function authRouter({ store, config, log, dataDir, connection }) {
     // A connected YouTube account is disconnected first, so the access is revoked at Google too.
     if (connection) await connection.disconnect(req.user.id);
     store.deleteUser(req.user.id);
-    for (const f of files.assets) fs.rmSync(path.join(dataDir, 'assets', f), { force: true });
+    const used = store.filesInUse();
+    for (const f of files.assets) if (!used.has(f)) fs.rmSync(path.join(dataDir, 'assets', f), { force: true });
     for (const p of files.projects) fs.rmSync(path.join(dataDir, 'exports', p), { recursive: true, force: true });
     log.info('account deleted', { projects: files.projects.length });
     res.append('Set-Cookie', sessionCookie('', { secure: config.secureCookies, maxAgeMs: 0 }));

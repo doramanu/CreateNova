@@ -20,6 +20,8 @@ import { TRACK_HOURS } from '../shared/early.js';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BASELINE_DAYS = 7;
 export const ANALYTICS_PERIOD = 'Since publish (YouTube Analytics)';
+// Thrown inside a sync when the connection it started with is gone; the sync then stops without writing.
+const DISCONNECTED = Symbol('disconnected');
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const b64url = (buf) => buf.toString('base64url');
 
@@ -119,6 +121,12 @@ export class AnalyticsConnection {
     const c = this.store.getConnection(ownerId);
     if (c?.status !== 'active') throw new HttpError(409, 'not_connected', 'Connect YouTube Analytics first.');
     const now = this.now();
+    // Disconnecting can happen while a read is in flight. After every wait, check this is still the same live
+    // connection before writing, so nothing lands after the disconnect deleted everything.
+    const live = () => {
+      const current = this.store.getConnection(ownerId);
+      if (current?.status !== 'active' || current.connectedAt !== c.connectedAt) throw DISCONNECTED;
+    };
     try {
       const token = accessToken || await this.#accessToken(ownerId, c);
       const channel = await this.client.myChannel(token);
@@ -126,6 +134,7 @@ export class AnalyticsConnection {
       const projects = this.store.publishedProjects(ownerId);
       const ids = [...new Set([...uploads.map((v) => v.videoId), ...projects.map((p) => p.publishedVideoId)])].slice(0, 50);
       const existing = await this.client.existing(token, ids);
+      live();
       // Data API reads made with the creator's token count against the same daily key quota: channels, playlist, videos.
       this.store.addApiUsage(quotaDay(now), 'youtube-data', 3);
       const gone = ids.filter((id) => !existing.has(id));
@@ -139,6 +148,7 @@ export class AnalyticsConnection {
         const start = quotaDay(new Date(v.publishedAt));
         const weekEnd = quotaDay(new Date(Date.parse(v.publishedAt) + (BASELINE_DAYS - 1) * DAY_MS));
         const rows = await this.client.dailyNumbers(token, v.videoId, start, weekEnd < yesterday ? weekEnd : yesterday);
+        live();
         if (!rows.length) continue;
         this.store.trackVideo(ownerId, { videoId: v.videoId, channelId: channel.channelId, title: v.title, publishedAt: v.publishedAt });
         let total = 0;
@@ -155,6 +165,7 @@ export class AnalyticsConnection {
         if (!existing.has(p.publishedVideoId)) continue;
         const published = uploads.find((v) => v.videoId === p.publishedVideoId)?.publishedAt || this.store.trackedVideo(ownerId, p.publishedVideoId)?.publishedAt;
         const rows = await this.client.dailyNumbers(token, p.publishedVideoId, published ? quotaDay(new Date(published)) : '2006-01-01', quotaDay(now));
+        live();
         if (!rows.length) continue;
         const views = rows.reduce((n, r) => n + r.views, 0);
         const minutes = rows.reduce((n, r) => n + r.minutes, 0);
@@ -167,22 +178,30 @@ export class AnalyticsConnection {
       this.store.updateConnection(ownerId, { lastSyncAt: now.toISOString(), lastError: null });
       return { uploads: readUploads, projects: readProjects, removed: gone.length };
     } catch (err) {
+      if (err === DISCONNECTED) {
+        this.log?.info('analytics sync stopped: disconnected while reading');
+        return { uploads: 0, projects: 0, removed: 0, disconnected: true };
+      }
       if (err.code !== 'google_revoked' && !(err instanceof HttpError)) this.store.updateConnection(ownerId, { lastError: err.message });
       throw err;
     }
   }
 
-  /** Revokes the token at Google and deletes everything that came from the connection. CSV imports stay. */
+  /**
+   * Revokes the token at Google and deletes everything that came from the connection. CSV imports stay.
+   * `revoked` says whether Google confirmed it; when it didn't, the creator is told to remove the access themselves.
+   */
   async disconnect(ownerId) {
     const c = this.store.getConnection(ownerId);
-    if (!c) return { stats: 0, samples: 0 };
+    if (!c) return { deleted: { stats: 0, samples: 0 }, revoked: true };
+    let revoked = !c.token; // nothing held, nothing to hand back
     if (c.token && this.key) {
-      try { await this.client.revoke(open(this.key, c.token)); } catch (err) { this.log?.warn('google revoke failed', { code: err.code }); }
+      try { await this.client.revoke(open(this.key, c.token)); revoked = true; } catch (err) { this.log?.warn('google revoke failed', { code: err.code }); }
     }
     const deleted = this.store.deleteAnalyticsData(ownerId);
     this.store.deleteConnection(ownerId);
-    this.log?.info('youtube analytics disconnected', deleted);
-    return deleted;
+    this.log?.info('youtube analytics disconnected', { ...deleted, revoked });
+    return { deleted, revoked };
   }
 
   /** The daily sync for every active connection. One account's failure never stops the others. */
