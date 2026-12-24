@@ -280,7 +280,9 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
 
   api.post('/variants/:id/restore', (req, res) => {
     const current = own.variant(req, req.params.id);
-    const target = store.getVersion(current.id, req.body?.version);
+    const wanted = req.body?.version;
+    if (!Number.isInteger(wanted) || wanted < 1) throw badRequest('version must be a version number (1 or more)');
+    const target = store.getVersion(current.id, wanted);
     if (!target) throw notFound('Version');
     const { version, source, createdAt, ...data } = target;
     res.json(store.saveVariant(current.projectId, current.slot, data, { source: `restore:v${version}` }));
@@ -331,6 +333,9 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
     const project = own.project(req, req.params.id);
     const items = req.body?.variants;
     if (!Array.isArray(items) || items.length < 1 || items.length > 3) throw badRequest('Choose 1-3 options to export');
+    if (!items.every((i) => i && typeof i === 'object' && typeof i.id === 'string' && Number.isInteger(i.version) && typeof i.image === 'string')) {
+      throw badRequest('Each option needs an id, a version number and an image');
+    }
     if (new Set(items.map((i) => i.id)).size !== items.length) throw badRequest('Each option can only be exported once');
 
     const segments = parseTranscript(project.transcript);

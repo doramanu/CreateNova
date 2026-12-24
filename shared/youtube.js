@@ -34,8 +34,10 @@ export function parseChannelRef(input) {
   let url;
   try { url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`); } catch { return null; }
   if (!YT_HOSTS.has(url.hostname.toLowerCase())) return null;
-  const [first, second] = url.pathname.split('/').filter(Boolean);
-  if (first && HANDLE.test(decodeURIComponent(first))) return { handle: decodeURIComponent(first).toLowerCase() };
+  const [rawFirst, second] = url.pathname.split('/').filter(Boolean);
+  let first = rawFirst;
+  try { first = rawFirst && decodeURIComponent(rawFirst); } catch { return null; } // "%E0" is not a handle
+  if (first && HANDLE.test(first)) return { handle: first.toLowerCase() };
   if (first === 'channel' && CHANNEL_ID.test(second || '')) return { channelId: second };
   return null;
 }

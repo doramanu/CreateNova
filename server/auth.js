@@ -70,7 +70,9 @@ function cookies(req) {
   const out = {};
   for (const part of String(req.headers.cookie || '').split(';')) {
     const i = part.indexOf('=');
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    if (i <= 0) continue;
+    // Another app on the same host can set a cookie that isn't valid percent-encoding: skip it, don't fail the request.
+    try { out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim()); } catch { /* not ours */ }
   }
   return out;
 }
@@ -172,9 +174,12 @@ export function authRouter({ store, config, log, dataDir, connection }) {
       || !timingSafeEqual(createHash('sha256').update(invite).digest(), createHash('sha256').update(config.inviteCode).digest()))) {
       throw new HttpError(403, 'invite_required', 'That invite code is not valid.');
     }
+    // Hash before the check, so nothing awaits between "is the email free?" and creating the account:
+    // two sign-ups with the same email at once then get one account and one clear "already exists".
+    const passwordHash = await hashPassword(password);
     if (store.getCredentials(email)) throw conflict('An account with that email already exists. Sign in instead.');
     const first = store.countAccounts() === 0;
-    const user = store.createUser({ email, name: String(name ?? '').trim().slice(0, 80), passwordHash: await hashPassword(password), policyVersion: POLICY_VERSION });
+    const user = store.createUser({ email, name: String(name ?? '').trim().slice(0, 80), passwordHash, policyVersion: POLICY_VERSION });
     const claimed = first ? store.claimLocalData(user.id) : 0;
     if (!claimed && config.seedDemo) createDemoProject(store, user.id, { assetsDir: path.join(dataDir, 'assets') });
     log.info('account created', { first, claimed });

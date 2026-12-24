@@ -24,3 +24,8 @@ async function shutdown() {
 }
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
+// A last resort: a background promise nobody awaited must not take the server down for every user.
+// Request errors never reach here (Express 5 handles them); this is logged so the cause gets fixed.
+process.on('unhandledRejection', (err) => {
+  log.error('unhandled rejection', { error: err?.message ?? String(err), stack: err?.stack?.split('\n').slice(0, 4).join(' | ') });
+});

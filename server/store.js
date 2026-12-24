@@ -324,8 +324,10 @@ export class Store {
     return this.#job(this.db.prepare('SELECT * FROM jobs WHERE project_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1').get(projectId));
   }
 
+  /** Returns the updated job, or null when it is gone (its project or account was deleted mid-run). */
   updateJob(id, { status, done, results }) {
     const job = this.getJob(id);
+    if (!job) return null;
     this.db.prepare('UPDATE jobs SET status = ?, done = ?, results = ?, updated_at = ? WHERE id = ?')
       .run(status ?? job.status, done ?? job.done, JSON.stringify(results ?? job.results), now(), id);
     return this.getJob(id);
