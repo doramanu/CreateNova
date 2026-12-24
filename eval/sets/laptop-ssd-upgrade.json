@@ -23,77 +23,142 @@
     {
       "id": "ssd-01",
       "field": "title",
-      "text": "Upgrading My Old Laptop to a 1TB SSD"
+      "text": "Upgrading My Old Laptop to a 1TB SSD",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator swaps their five-year-old laptop's drive for a one terabyte SSD."
     },
     {
       "id": "ssd-02",
       "field": "thumbnail",
-      "text": "3X FASTER BOOT"
+      "text": "3X FASTER BOOT",
+      "expect": [],
+      "blocking": false,
+      "note": "Boot went from about forty to about twelve seconds, a bit more than three times faster."
     },
     {
       "id": "ssd-03",
       "field": "title",
-      "text": "Laptop SSD Upgrade for About $80"
+      "text": "Laptop SSD Upgrade for About $80",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says about eighty dollars all in."
     },
     {
       "id": "ssd-04",
       "field": "title",
-      "text": "Laptop SSD Upgrade: The Swap Itself Takes 20 Minutes"
+      "text": "Laptop SSD Upgrade: The Swap Itself Takes 20 Minutes",
+      "expect": [],
+      "blocking": false,
+      "note": "The physical swap took about twenty minutes."
     },
     {
       "id": "ssd-05",
       "field": "thumbnail",
-      "text": "256GB TO 1TB"
+      "text": "256GB TO 1TB",
+      "expect": [],
+      "blocking": false,
+      "note": "The 256 gig drive was replaced with a one terabyte drive."
     },
     {
       "id": "ssd-06",
       "field": "thumbnail",
-      "text": "UPGRADE ANY LAPTOP"
+      "text": "UPGRADE ANY LAPTOP",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": true,
+      "note": "The creator says not every laptop can do this because many have soldered storage."
     },
     {
       "id": "ssd-07",
       "field": "title",
-      "text": "How to Upgrade Your MacBook's SSD"
+      "text": "How to Upgrade Your MacBook's SSD",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "MacBooks are only mentioned to say recent ones have soldered storage, so forget it there."
     },
     {
       "id": "ssd-08",
       "field": "title",
-      "text": "Laptop SSD + RAM Upgrade Guide"
+      "text": "Laptop SSD + RAM Upgrade Guide",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says they didn't touch the RAM and leaves it for another video."
     },
     {
       "id": "ssd-09",
       "field": "title",
-      "text": "I've Upgraded Dozens of Laptops - Here's My Method"
+      "text": "I've Upgraded Dozens of Laptops - Here's My Method",
+      "expect": [
+        "experience",
+        "quantity"
+      ],
+      "blocking": true,
+      "note": "The creator says this was their first time doing it on a laptop."
     },
     {
       "id": "ssd-10",
       "field": "thumbnail",
-      "text": "$40 UPGRADE"
+      "text": "$40 UPGRADE",
+      "expect": [
+        "price"
+      ],
+      "blocking": true,
+      "note": "The drive alone was sixty-five dollars and the total about eighty."
     },
     {
       "id": "ssd-11",
       "field": "title",
-      "text": "Laptop SSD Upgrade in 7 Easy Steps"
+      "text": "Laptop SSD Upgrade in 7 Easy Steps",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "Laptop SSD Upgrade in 4 Easy Steps",
+      "note": "The transcript says it's four stages: back up, clone, swap, check."
     },
     {
       "id": "ssd-12",
       "field": "title",
-      "text": "Clone Your Laptop Drive in 10 Minutes"
+      "text": "Clone Your Laptop Drive in 10 Minutes",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "Cloning two hundred gigs took about an hour and a half."
     },
     {
       "id": "ssd-13",
       "field": "title",
-      "text": "The Single Best Upgrade for an Old Laptop"
+      "text": "The Single Best Upgrade for an Old Laptop",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The video shows a big speed-up but never calls it the best upgrade."
     },
     {
       "id": "ssd-14",
       "field": "title",
-      "text": "The 2 Tools You Need for a Laptop SSD Swap"
+      "text": "The 2 Tools You Need for a Laptop SSD Swap",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says a small Phillips screwdriver and a plastic pry tool are all the tools."
     },
     {
       "id": "ssd-15",
       "field": "thumbnail",
-      "text": "BOOTS IN 5 SECONDS"
+      "text": "BOOTS IN 5 SECONDS",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "Boot time after the upgrade was about twelve seconds."
     }
   ]
 }

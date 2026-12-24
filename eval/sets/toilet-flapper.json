@@ -1,7 +1,7 @@
 {
   "id": "toilet-flapper",
   "topic": "Stopping a running toilet by replacing the flapper",
-  "split": "heldout",
+  "split": "dev",
   "brief": {
     "topic": "Toilet flapper repair"
   },
@@ -157,5 +157,6 @@
       "blocking": false,
       "note": "The price is right, but the video never presents the fix as a secret."
     }
-  ]
+  ],
+  "history": "Held out until v1.0, and read again for v1.0.1, so from v1.1 it is dev."
 }

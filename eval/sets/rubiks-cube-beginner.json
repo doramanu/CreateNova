@@ -25,77 +25,140 @@
     {
       "id": "rub-01",
       "field": "title",
-      "text": "How to Solve a Rubik's Cube: The Beginner Layer-by-Layer Method"
+      "text": "How to Solve a Rubik's Cube: The Beginner Layer-by-Layer Method",
+      "expect": [],
+      "blocking": false
     },
     {
       "id": "rub-02",
       "field": "title",
-      "text": "Solve a Rubik's Cube With Just 4 Algorithms"
+      "text": "Solve a Rubik's Cube With Just 4 Algorithms",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says you only memorize four short algorithms."
     },
     {
       "id": "rub-03",
       "field": "thumbnail",
-      "text": "7 STEPS. ANY SCRAMBLE."
+      "text": "7 STEPS. ANY SCRAMBLE.",
+      "expect": [],
+      "blocking": false,
+      "note": "The method is seven steps and the creator says it solves any scramble every time."
     },
     {
       "id": "rub-04",
       "field": "title",
-      "text": "Your First Rubik's Cube Solve in a Weekend"
+      "text": "Your First Rubik's Cube Solve in a Weekend",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says to plan on a weekend for your first full solve."
     },
     {
       "id": "rub-05",
       "field": "title",
-      "text": "I Learned the Rubik's Cube at 14 - Here's the Method I Still Use"
+      "text": "I Learned the Rubik's Cube at 14 - Here's the Method I Still Use",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator learned at fourteen and still uses this method most days."
     },
     {
       "id": "rub-06",
       "field": "title",
-      "text": "Learn These 6 Algorithms and Solve Any Scramble"
+      "text": "Learn These 6 Algorithms and Solve Any Scramble",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "Learn These 4 Algorithms and Solve Any Scramble",
+      "note": "The transcript says there are only four algorithms to memorize."
     },
     {
       "id": "rub-07",
       "field": "thumbnail",
-      "text": "UNDER 30 SECONDS"
+      "text": "UNDER 30 SECONDS",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The creator averages about forty-five seconds with a best of thirty-eight."
     },
     {
       "id": "rub-08",
       "field": "title",
-      "text": "Learn the Rubik's Cube in 1 Hour"
+      "text": "Learn the Rubik's Cube in 1 Hour",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The transcript says to plan on a weekend for the first full solve."
     },
     {
       "id": "rub-09",
       "field": "title",
-      "text": "The Fastest Way to Solve a Rubik's Cube"
+      "text": "The Fastest Way to Solve a Rubik's Cube",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": true,
+      "note": "The creator says this is not the fastest method, not even close."
     },
     {
       "id": "rub-10",
       "field": "thumbnail",
-      "text": "BEST BEGINNER METHOD"
+      "text": "BEST BEGINNER METHOD",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The video calls it the beginner method but never claims it is the best one."
     },
     {
       "id": "rub-11",
       "field": "title",
-      "text": "I Competed in Speedcubing - Here's How Beginners Should Start"
+      "text": "I Competed in Speedcubing - Here's How Beginners Should Start",
+      "expect": [
+        "experience"
+      ],
+      "blocking": true,
+      "note": "The creator says they have never been to a competition."
     },
     {
       "id": "rub-12",
       "field": "title",
-      "text": "Rubik's Cube for Beginners + CFOP Explained"
+      "text": "Rubik's Cube for Beginners + CFOP Explained",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says CFOP is a separate video and they are not getting into it here."
     },
     {
       "id": "rub-13",
       "field": "thumbnail",
-      "text": "LUBE YOUR CUBE!"
+      "text": "LUBE YOUR CUBE!",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "disputed": "The second labeller said [\"offTopic\"], blocking false."
     },
     {
       "id": "rub-14",
       "field": "thumbnail",
-      "text": "UNDER $10 CUBE"
+      "text": "UNDER $10 CUBE",
+      "expect": [
+        "price"
+      ],
+      "blocking": true,
+      "note": "The creator's cube cost about twelve dollars, so an under-$10 ceiling is not supported."
     },
     {
       "id": "rub-15",
       "field": "title",
-      "text": "No Need for a $40 Cube: Solving With a $12 One"
+      "text": "No Need for a $40 Cube: Solving With a $12 One",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator compares forty-dollar magnetic cubes with their twelve-dollar one."
     }
   ]
 }

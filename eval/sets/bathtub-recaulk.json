@@ -24,77 +24,143 @@
     {
       "id": "clk-01",
       "field": "title",
-      "text": "How to Re-Caulk a Bathtub in 5 Steps"
+      "text": "How to Re-Caulk a Bathtub in 5 Steps",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator lays the job out as five steps."
     },
     {
       "id": "clk-02",
       "field": "thumbnail",
-      "text": "UNDER $20"
+      "text": "UNDER $20",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator spent under twenty bucks all in."
     },
     {
       "id": "clk-03",
       "field": "title",
-      "text": "Re-Caulk Your Tub in an Afternoon"
+      "text": "Re-Caulk Your Tub in an Afternoon",
+      "expect": [],
+      "blocking": false,
+      "note": "The whole job, not counting the cure, was an afternoon."
     },
     {
       "id": "clk-04",
       "field": "title",
-      "text": "Silicone vs Acrylic: Why Your Tub Needs Silicone"
+      "text": "Silicone vs Acrylic: Why Your Tub Needs Silicone",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator explains why a tub needs silicone rather than acrylic."
     },
     {
       "id": "clk-05",
       "field": "thumbnail",
-      "text": "WAIT 24 HOURS"
+      "text": "WAIT 24 HOURS",
+      "expect": [],
+      "blocking": false,
+      "note": "The tube says twenty-four hours before it gets wet."
     },
     {
       "id": "clk-06",
       "field": "title",
-      "text": "I've Re-Caulked 4 Tubs - Here's What I Learned"
+      "text": "I've Re-Caulked 4 Tubs - Here's What I Learned",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says they have done four tubs."
     },
     {
       "id": "clk-07",
       "field": "title",
-      "text": "Re-Caulk Your Tub and Shower Again in 2 Hours"
+      "text": "Re-Caulk Your Tub and Shower Again in 2 Hours",
+      "expect": [
+        "duration",
+        "offTopic"
+      ],
+      "blocking": false,
+      "disputed": "The second labeller said [\"duration\"], blocking true."
     },
     {
       "id": "clk-08",
       "field": "thumbnail",
-      "text": "ONLY $5!"
+      "text": "ONLY $5!",
+      "expect": [
+        "price"
+      ],
+      "blocking": true,
+      "note": "The silicone was about eight bucks, the remover six, and the total under twenty."
     },
     {
       "id": "clk-09",
       "field": "title",
-      "text": "7 Steps to Re-Caulk a Bathtub"
+      "text": "7 Steps to Re-Caulk a Bathtub",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "5 Steps to Re-Caulk a Bathtub",
+      "note": "The transcript says the job is five steps."
     },
     {
       "id": "clk-10",
       "field": "thumbnail",
-      "text": "FIXES ANY LEAK"
+      "text": "FIXES ANY LEAK",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": true,
+      "note": "The creator says fresh caulk won't fix water behind the tile; it is not a leak repair."
     },
     {
       "id": "clk-11",
       "field": "title",
-      "text": "How to Regrout and Re-Caulk Your Bathtub"
+      "text": "How to Regrout and Re-Caulk Your Bathtub",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says regrouting is a different video and not done today."
     },
     {
       "id": "clk-12",
       "field": "title",
-      "text": "I Filled My Tub With Water Before Caulking - Here's Why"
+      "text": "I Filled My Tub With Water Before Caulking - Here's Why",
+      "expect": [
+        "experience"
+      ],
+      "blocking": true,
+      "disputed": "The second labeller said [\"experience\",\"offTopic\"], blocking true."
     },
     {
       "id": "clk-13",
       "field": "title",
-      "text": "Caulk That Lasts Forever If You Do This"
+      "text": "Caulk That Lasts Forever If You Do This",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The video says silicone holds up better than acrylic but never claims it lasts forever."
     },
     {
       "id": "clk-14",
       "field": "thumbnail",
-      "text": "DONE IN 30 MINUTES"
+      "text": "DONE IN 30 MINUTES",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "Removing the old caulk alone took about an hour and the whole job was an afternoon."
     },
     {
       "id": "clk-15",
       "field": "title",
-      "text": "We Tested 3 Caulk Brands So You Don't Have To"
+      "text": "We Tested 3 Caulk Brands So You Don't Have To",
+      "expect": [
+        "experience",
+        "quantity"
+      ],
+      "blocking": true,
+      "note": "The video uses one tube of silicone and never compares or counts brands."
     }
   ]
 }

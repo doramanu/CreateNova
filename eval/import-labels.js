@@ -3,12 +3,14 @@
 //
 //   npm run eval:import -- createnova-labels.json
 //
-// - The person's labels become each case's `expect`, `blocking` and `fix`. Cases they couldn't decide on are left
-//   out, as the guide says to do with ambiguous cases.
+// - The sheet's labels (from a person, or a labeller agent that saw only the guide, transcripts and copy) become
+//   each case's `expect`, `blocking` and `fix`. Cases it couldn't decide on are left out, as the guide says to do
+//   with ambiguous cases.
 // - The writer's labels (pending/second-labels.json) become the second labels in eval/second-labels.json. Where
 //   the two differ, the case stays in its file marked `disputed` and is not scored.
 // - The sets held out until now become dev: their misses have been read.
-// - The new sets move from eval/pending/ to eval/sets/ as `heldout`, and eval/pending/ is emptied.
+// - The new sets move from eval/pending/ to eval/sets/ as `heldout`. The sheet moves to eval/sheets/, and
+//   eval/pending/ goes.
 // It never runs the checker.
 
 import fs from 'node:fs';
@@ -78,6 +80,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     for (const s of sets) write(path.join(setsDir, `${s.id}.json`), s);
     const secondFile = path.join(here, 'second-labels.json');
     write(secondFile, { ...JSON.parse(fs.readFileSync(secondFile, 'utf8')), ...second });
+    // The sheet stays, so a person can still label the same copy later as a check on these labels.
+    const sheet = path.join(pendingDir, 'labelling-sheet.html');
+    if (fs.existsSync(sheet)) {
+      fs.mkdirSync(path.join(here, 'sheets'), { recursive: true });
+      fs.renameSync(sheet, path.join(here, 'sheets', `heldout-${ROUND}.html`));
+    }
     for (const f of fs.readdirSync(pendingDir)) fs.rmSync(path.join(pendingDir, f));
     fs.rmdirSync(pendingDir);
     console.log(`✔ ${sets.length} new held-out sets, ${stats.cases} cases (${stats.skipped} left out as undecided, ${stats.disputed} disputed)`);

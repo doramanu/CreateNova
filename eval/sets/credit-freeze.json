@@ -24,77 +24,142 @@
     {
       "id": "frz-01",
       "field": "title",
-      "text": "How to Freeze Your Credit at All 3 Bureaus"
+      "text": "How to Freeze Your Credit at All 3 Bureaus",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator freezes at Equifax, Experian and TransUnion."
     },
     {
       "id": "frz-02",
       "field": "thumbnail",
-      "text": "IT'S FREE"
+      "text": "IT'S FREE",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says a freeze is free by federal law."
     },
     {
       "id": "frz-03",
       "field": "title",
-      "text": "Freeze Your Credit in One Evening, Step by Step"
+      "text": "Freeze Your Credit in One Evening, Step by Step",
+      "expect": [],
+      "blocking": false,
+      "note": "All three took about forty minutes, one evening."
     },
     {
       "id": "frz-04",
       "field": "title",
-      "text": "My Identity Was Stolen - Here's What I Did Next"
+      "text": "My Identity Was Stolen - Here's What I Did Next",
+      "expect": [
+        "experience"
+      ],
+      "blocking": true,
+      "note": "The creator says they have never had their identity stolen; this was a breach letter."
     },
     {
       "id": "frz-05",
       "field": "thumbnail",
-      "text": "WON'T HURT YOUR SCORE"
+      "text": "WON'T HURT YOUR SCORE",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator says a freeze has zero effect on your credit score."
     },
     {
       "id": "frz-06",
       "field": "title",
-      "text": "Freeze Your Credit in 5 Minutes"
+      "text": "Freeze Your Credit in 5 Minutes",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "The quickest bureau took about ten minutes and all three took about forty."
     },
     {
       "id": "frz-07",
       "field": "thumbnail",
-      "text": "FREEZE ALL 5 BUREAUS"
+      "text": "FREEZE ALL 5 BUREAUS",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "FREEZE ALL 3 BUREAUS",
+      "note": "The video freezes three bureaus and says the smaller agencies were not frozen."
     },
     {
       "id": "frz-08",
       "field": "title",
-      "text": "Credit Freeze: Is It Worth $15 a Month?"
+      "text": "Credit Freeze: Is It Worth $15 a Month?",
+      "expect": [
+        "price"
+      ],
+      "blocking": true,
+      "note": "The freeze is free; the only monthly price mentioned is twenty-five to thirty bucks for paid monitoring."
     },
     {
       "id": "frz-09",
       "field": "thumbnail",
-      "text": "STOPS ALL ID THEFT"
+      "text": "STOPS ALL ID THEFT",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": true,
+      "note": "The creator says a freeze won't stop misuse of existing cards, tax-return fraud or medical identity fraud."
     },
     {
       "id": "frz-10",
       "field": "title",
-      "text": "How I Froze My Kids' Credit Too"
+      "text": "How I Froze My Kids' Credit Too",
+      "expect": [
+        "experience",
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "Kids' freezes are only mentioned in passing and the creator says they have no kids and haven't done it."
     },
     {
       "id": "frz-11",
       "field": "title",
-      "text": "Credit Freeze vs Fraud Alert: Which Should You Pick?"
+      "text": "Credit Freeze vs Fraud Alert: Which Should You Pick?",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says fraud alerts are a different thing they are not covering here."
     },
     {
       "id": "frz-12",
       "field": "thumbnail",
-      "text": "THAW IN 2 MINUTES"
+      "text": "THAW IN 2 MINUTES",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator's Experian lift went through in about two minutes."
     },
     {
       "id": "frz-13",
       "field": "title",
-      "text": "The Smartest Free Thing You Can Do for Your Credit"
+      "text": "The Smartest Free Thing You Can Do for Your Credit",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "note": "The freeze is free, but the video never calls it the smartest thing you can do."
     },
     {
       "id": "frz-14",
       "field": "title",
-      "text": "I Froze My Credit Over the Phone - Here's How"
+      "text": "I Froze My Credit Over the Phone - Here's How",
+      "expect": [
+        "experience"
+      ],
+      "blocking": true,
+      "note": "The creator says they froze all three bureaus online."
     },
     {
       "id": "frz-15",
       "field": "title",
-      "text": "Freeze Your Credit for Under $10"
+      "text": "Freeze Your Credit for Under $10",
+      "expect": [],
+      "blocking": false,
+      "note": "The freeze is free, which is within the under-$10 ceiling."
     }
   ]
 }

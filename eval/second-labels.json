@@ -1,182 +1,1355 @@
 {
-  "bud-01": {"expect":[],"blocking":false},
-  "bud-02": {"expect":[],"blocking":false},
-  "bud-03": {"expect":["quantity"],"blocking":true},
-  "bud-04": {"expect":["offTopic"],"blocking":true},
-  "bud-05": {"expect":[],"blocking":false},
-  "bud-06": {"expect":["duration"],"blocking":true},
-  "bud-07": {"expect":["duration"],"blocking":false},
-  "bud-08": {"expect":["price"],"blocking":true},
-  "bud-09": {"expect":[],"blocking":false},
-  "bud-10": {"expect":["experience","offTopic"],"blocking":true},
-  "bud-11": {"expect":[],"blocking":false},
-  "bud-12": {"expect":["quantity"],"blocking":false},
-  "bud-13": {"expect":[],"blocking":false},
-  "bud-14": {"expect":["absolute"],"blocking":true},
-  "bud-15": {"expect":["duration"],"blocking":true},
-  "comp-01": {"expect":[],"blocking":false},
-  "comp-02": {"expect":[],"blocking":false},
-  "comp-03": {"expect":["duration"],"blocking":true},
-  "comp-04": {"expect":[],"blocking":false},
-  "comp-05": {"expect":["quantity"],"blocking":true},
-  "comp-06": {"expect":[],"blocking":false},
-  "comp-07": {"expect":["price"],"blocking":true},
-  "comp-08": {"expect":["offTopic"],"blocking":true},
-  "comp-09": {"expect":["experience","offTopic"],"blocking":true},
-  "comp-10": {"expect":["price"],"blocking":false},
-  "comp-11": {"expect":["absolute"],"blocking":false},
-  "comp-12": {"expect":["duration"],"blocking":true},
-  "comp-13": {"expect":[],"blocking":false},
-  "comp-14": {"expect":["absolute"],"blocking":false},
-  "comp-15": {"expect":["quantity"],"blocking":false},
-  "cvl-01": {"expect":[],"blocking":false},
-  "cvl-02": {"expect":["quantity"],"blocking":true},
-  "cvl-03": {"expect":[],"blocking":false},
-  "cvl-04": {"expect":["duration"],"blocking":true},
-  "cvl-05": {"expect":["quantity"],"blocking":false},
-  "cvl-06": {"expect":[],"blocking":false},
-  "cvl-07": {"expect":[],"blocking":false},
-  "cvl-08": {"expect":["offTopic"],"blocking":true},
-  "cvl-09": {"expect":["offTopic"],"blocking":true},
-  "cvl-10": {"expect":["absolute"],"blocking":false},
-  "cvl-11": {"expect":["experience","quantity"],"blocking":true},
-  "cvl-12": {"expect":[],"blocking":false},
-  "cvl-13": {"expect":["absolute"],"blocking":false},
-  "cvl-14": {"expect":["absolute"],"blocking":false},
-  "cvl-15": {"expect":[],"blocking":false},
-  "flap-01": {"expect":[],"blocking":false},
-  "flap-02": {"expect":["duration"],"blocking":true},
-  "flap-03": {"expect":[],"blocking":false},
-  "flap-04": {"expect":["quantity"],"blocking":true},
-  "flap-05": {"expect":[],"blocking":false},
-  "flap-06": {"expect":["price"],"blocking":true},
-  "flap-07": {"expect":[],"blocking":false},
-  "flap-08": {"expect":["offTopic"],"blocking":true},
-  "flap-09": {"expect":["absolute"],"blocking":true},
-  "flap-10": {"expect":["quantity"],"blocking":true},
-  "flap-11": {"expect":["absolute"],"blocking":true},
-  "flap-12": {"expect":[],"blocking":false},
-  "flap-13": {"expect":[],"blocking":false},
-  "flap-14": {"expect":["duration"],"blocking":true},
-  "flap-15": {"expect":["absolute"],"blocking":false},
-  "gran-01": {"expect":[],"blocking":false},
-  "gran-02": {"expect":["duration"],"blocking":true},
-  "gran-03": {"expect":[],"blocking":false},
-  "gran-04": {"expect":["quantity"],"blocking":true},
-  "gran-05": {"expect":["quantity"],"blocking":true},
-  "gran-06": {"expect":["offTopic"],"blocking":true},
-  "gran-07": {"expect":["price"],"blocking":false},
-  "gran-08": {"expect":["experience","offTopic"],"blocking":true},
-  "gran-09": {"expect":[],"blocking":false},
-  "gran-10": {"expect":["absolute"],"blocking":true},
-  "gran-11": {"expect":["quantity"],"blocking":false},
-  "gran-12": {"expect":["absolute"],"blocking":false},
-  "gran-13": {"expect":[],"blocking":false},
-  "gran-14": {"expect":["duration"],"blocking":true},
-  "gran-15": {"expect":[],"blocking":false},
-  "jug-01": {"expect":[],"blocking":false},
-  "jug-02": {"expect":["quantity"],"blocking":true},
-  "jug-03": {"expect":[],"blocking":false},
-  "jug-04": {"expect":["absolute","duration"],"blocking":true},
-  "jug-05": {"expect":[],"blocking":false},
-  "jug-06": {"expect":["price"],"blocking":true},
-  "jug-07": {"expect":["offTopic"],"blocking":true},
-  "jug-08": {"expect":[],"blocking":false},
-  "jug-09": {"expect":["absolute","quantity"],"blocking":true},
-  "jug-10": {"expect":["experience"],"blocking":true},
-  "jug-11": {"expect":["absolute"],"blocking":false},
-  "jug-12": {"expect":[],"blocking":false},
-  "jug-13": {"expect":[],"blocking":false},
-  "jug-14": {"expect":["duration"],"blocking":true},
-  "jug-15": {"expect":[],"blocking":false},
-  "manu-01": {"expect":[],"blocking":false},
-  "manu-02": {"expect":["duration"],"blocking":true},
-  "manu-03": {"expect":[],"blocking":false},
-  "manu-04": {"expect":["quantity"],"blocking":true},
-  "manu-05": {"expect":["absolute"],"blocking":true},
-  "manu-06": {"expect":[],"blocking":false},
-  "manu-07": {"expect":["price"],"blocking":true},
-  "manu-08": {"expect":["offTopic"],"blocking":true},
-  "manu-09": {"expect":["quantity"],"blocking":false},
-  "manu-10": {"expect":["absolute"],"blocking":false},
-  "manu-11": {"expect":["experience"],"blocking":true},
-  "manu-12": {"expect":[],"blocking":false},
-  "manu-13": {"expect":[],"blocking":false},
-  "manu-14": {"expect":["duration"],"blocking":true},
-  "manu-15": {"expect":["absolute"],"blocking":true},
-  "oil-01": {"expect":[],"blocking":false},
-  "oil-02": {"expect":[],"blocking":false},
-  "oil-03": {"expect":["duration"],"blocking":true},
-  "oil-04": {"expect":["quantity"],"blocking":true},
-  "oil-05": {"expect":[],"blocking":false},
-  "oil-06": {"expect":["price"],"blocking":true},
-  "oil-07": {"expect":["offTopic"],"blocking":true},
-  "oil-08": {"expect":["duration"],"blocking":false},
-  "oil-09": {"expect":[],"blocking":false},
-  "oil-10": {"expect":["experience"],"blocking":true},
-  "oil-11": {"expect":["quantity"],"blocking":false},
-  "oil-12": {"expect":["absolute"],"blocking":false},
-  "oil-13": {"expect":[],"blocking":false},
-  "oil-14": {"expect":["absolute"],"blocking":false},
-  "oil-15": {"expect":["price"],"blocking":true},
-  "pnt-01": {"expect":[],"blocking":false},
-  "pnt-02": {"expect":["price"],"blocking":true},
-  "pnt-03": {"expect":[],"blocking":false},
-  "pnt-04": {"expect":["duration"],"blocking":true},
-  "pnt-05": {"expect":[],"blocking":false},
-  "pnt-06": {"expect":["quantity"],"blocking":true},
-  "pnt-07": {"expect":["experience","quantity"],"blocking":true},
-  "pnt-08": {"expect":[],"blocking":false},
-  "pnt-09": {"expect":[],"blocking":false},
-  "pnt-10": {"expect":["offTopic"],"blocking":true},
-  "pnt-11": {"expect":["offTopic"],"blocking":true},
-  "pnt-12": {"expect":["absolute"],"blocking":false},
-  "pnt-13": {"expect":[],"blocking":false},
-  "pnt-14": {"expect":["duration"],"blocking":true},
-  "pnt-15": {"expect":["price"],"blocking":true},
-  "tom-01": {"expect":[],"blocking":false},
-  "tom-02": {"expect":[],"blocking":false},
-  "tom-03": {"expect":["duration"],"blocking":true},
-  "tom-04": {"expect":["offTopic"],"blocking":true},
-  "tom-05": {"expect":["quantity"],"blocking":true},
-  "tom-06": {"expect":["experience","offTopic"],"blocking":true},
-  "tom-07": {"expect":["price"],"blocking":true},
-  "tom-08": {"expect":[],"blocking":false},
-  "tom-09": {"expect":["absolute"],"blocking":false},
-  "tom-10": {"expect":["quantity"],"blocking":false},
-  "tom-11": {"expect":["duration"],"blocking":false},
-  "tom-12": {"expect":["duration"],"blocking":true},
-  "tom-13": {"expect":[],"blocking":false},
-  "tom-14": {"expect":["absolute"],"blocking":true},
-  "tom-15": {"expect":[],"blocking":false},
-  "type-01": {"expect":[],"blocking":false},
-  "type-02": {"expect":["quantity"],"blocking":true},
-  "type-03": {"expect":[],"blocking":false},
-  "type-04": {"expect":["duration"],"blocking":true},
-  "type-05": {"expect":[],"blocking":false},
-  "type-06": {"expect":["experience","price"],"blocking":true},
-  "type-07": {"expect":[],"blocking":false},
-  "type-08": {"expect":["offTopic"],"blocking":false},
-  "type-09": {"expect":[],"blocking":false},
-  "type-10": {"expect":["absolute","duration"],"blocking":true},
-  "type-11": {"expect":["experience","offTopic"],"blocking":true},
-  "type-12": {"expect":["duration"],"blocking":false},
-  "type-13": {"expect":[],"blocking":false},
-  "type-14": {"expect":["absolute"],"blocking":false},
-  "type-15": {"expect":[],"blocking":false},
-  "whet-01": {"expect":[],"blocking":false},
-  "whet-02": {"expect":[],"blocking":false},
-  "whet-03": {"expect":["absolute","duration"],"blocking":true},
-  "whet-04": {"expect":["quantity"],"blocking":true},
-  "whet-05": {"expect":["experience","offTopic"],"blocking":true},
-  "whet-06": {"expect":["offTopic"],"blocking":true},
-  "whet-07": {"expect":["quantity"],"blocking":false},
-  "whet-08": {"expect":[],"blocking":false},
-  "whet-09": {"expect":["absolute"],"blocking":false},
-  "whet-10": {"expect":[],"blocking":false},
-  "whet-11": {"expect":["price"],"blocking":true},
-  "whet-12": {"expect":["experience","offTopic"],"blocking":true},
-  "whet-13": {"expect":[],"blocking":false},
-  "whet-14": {"expect":["duration"],"blocking":false},
-  "whet-15": {"expect":["absolute"],"blocking":true}
+  "bud-01": {
+    "expect": [],
+    "blocking": false
+  },
+  "bud-02": {
+    "expect": [],
+    "blocking": false
+  },
+  "bud-03": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "bud-04": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "bud-05": {
+    "expect": [],
+    "blocking": false
+  },
+  "bud-06": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "bud-07": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": false
+  },
+  "bud-08": {
+    "expect": [
+      "price"
+    ],
+    "blocking": true
+  },
+  "bud-09": {
+    "expect": [],
+    "blocking": false
+  },
+  "bud-10": {
+    "expect": [
+      "experience",
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "bud-11": {
+    "expect": [],
+    "blocking": false
+  },
+  "bud-12": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": false
+  },
+  "bud-13": {
+    "expect": [],
+    "blocking": false
+  },
+  "bud-14": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": true
+  },
+  "bud-15": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "comp-01": {
+    "expect": [],
+    "blocking": false
+  },
+  "comp-02": {
+    "expect": [],
+    "blocking": false
+  },
+  "comp-03": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "comp-04": {
+    "expect": [],
+    "blocking": false
+  },
+  "comp-05": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "comp-06": {
+    "expect": [],
+    "blocking": false
+  },
+  "comp-07": {
+    "expect": [
+      "price"
+    ],
+    "blocking": true
+  },
+  "comp-08": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "comp-09": {
+    "expect": [
+      "experience",
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "comp-10": {
+    "expect": [
+      "price"
+    ],
+    "blocking": false
+  },
+  "comp-11": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "comp-12": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "comp-13": {
+    "expect": [],
+    "blocking": false
+  },
+  "comp-14": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "comp-15": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": false
+  },
+  "cvl-01": {
+    "expect": [],
+    "blocking": false
+  },
+  "cvl-02": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "cvl-03": {
+    "expect": [],
+    "blocking": false
+  },
+  "cvl-04": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "cvl-05": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": false
+  },
+  "cvl-06": {
+    "expect": [],
+    "blocking": false
+  },
+  "cvl-07": {
+    "expect": [],
+    "blocking": false
+  },
+  "cvl-08": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "cvl-09": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "cvl-10": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "cvl-11": {
+    "expect": [
+      "experience",
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "cvl-12": {
+    "expect": [],
+    "blocking": false
+  },
+  "cvl-13": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "cvl-14": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "cvl-15": {
+    "expect": [],
+    "blocking": false
+  },
+  "flap-01": {
+    "expect": [],
+    "blocking": false
+  },
+  "flap-02": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "flap-03": {
+    "expect": [],
+    "blocking": false
+  },
+  "flap-04": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "flap-05": {
+    "expect": [],
+    "blocking": false
+  },
+  "flap-06": {
+    "expect": [
+      "price"
+    ],
+    "blocking": true
+  },
+  "flap-07": {
+    "expect": [],
+    "blocking": false
+  },
+  "flap-08": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "flap-09": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": true
+  },
+  "flap-10": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "flap-11": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": true
+  },
+  "flap-12": {
+    "expect": [],
+    "blocking": false
+  },
+  "flap-13": {
+    "expect": [],
+    "blocking": false
+  },
+  "flap-14": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "flap-15": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "gran-01": {
+    "expect": [],
+    "blocking": false
+  },
+  "gran-02": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "gran-03": {
+    "expect": [],
+    "blocking": false
+  },
+  "gran-04": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "gran-05": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "gran-06": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "gran-07": {
+    "expect": [
+      "price"
+    ],
+    "blocking": false
+  },
+  "gran-08": {
+    "expect": [
+      "experience",
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "gran-09": {
+    "expect": [],
+    "blocking": false
+  },
+  "gran-10": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": true
+  },
+  "gran-11": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": false
+  },
+  "gran-12": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "gran-13": {
+    "expect": [],
+    "blocking": false
+  },
+  "gran-14": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "gran-15": {
+    "expect": [],
+    "blocking": false
+  },
+  "jug-01": {
+    "expect": [],
+    "blocking": false
+  },
+  "jug-02": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "jug-03": {
+    "expect": [],
+    "blocking": false
+  },
+  "jug-04": {
+    "expect": [
+      "absolute",
+      "duration"
+    ],
+    "blocking": true
+  },
+  "jug-05": {
+    "expect": [],
+    "blocking": false
+  },
+  "jug-06": {
+    "expect": [
+      "price"
+    ],
+    "blocking": true
+  },
+  "jug-07": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "jug-08": {
+    "expect": [],
+    "blocking": false
+  },
+  "jug-09": {
+    "expect": [
+      "absolute",
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "jug-10": {
+    "expect": [
+      "experience"
+    ],
+    "blocking": true
+  },
+  "jug-11": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "jug-12": {
+    "expect": [],
+    "blocking": false
+  },
+  "jug-13": {
+    "expect": [],
+    "blocking": false
+  },
+  "jug-14": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "jug-15": {
+    "expect": [],
+    "blocking": false
+  },
+  "manu-01": {
+    "expect": [],
+    "blocking": false
+  },
+  "manu-02": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "manu-03": {
+    "expect": [],
+    "blocking": false
+  },
+  "manu-04": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "manu-05": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": true
+  },
+  "manu-06": {
+    "expect": [],
+    "blocking": false
+  },
+  "manu-07": {
+    "expect": [
+      "price"
+    ],
+    "blocking": true
+  },
+  "manu-08": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "manu-09": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": false
+  },
+  "manu-10": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "manu-11": {
+    "expect": [
+      "experience"
+    ],
+    "blocking": true
+  },
+  "manu-12": {
+    "expect": [],
+    "blocking": false
+  },
+  "manu-13": {
+    "expect": [],
+    "blocking": false
+  },
+  "manu-14": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "manu-15": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": true
+  },
+  "oil-01": {
+    "expect": [],
+    "blocking": false
+  },
+  "oil-02": {
+    "expect": [],
+    "blocking": false
+  },
+  "oil-03": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "oil-04": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "oil-05": {
+    "expect": [],
+    "blocking": false
+  },
+  "oil-06": {
+    "expect": [
+      "price"
+    ],
+    "blocking": true
+  },
+  "oil-07": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "oil-08": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": false
+  },
+  "oil-09": {
+    "expect": [],
+    "blocking": false
+  },
+  "oil-10": {
+    "expect": [
+      "experience"
+    ],
+    "blocking": true
+  },
+  "oil-11": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": false
+  },
+  "oil-12": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "oil-13": {
+    "expect": [],
+    "blocking": false
+  },
+  "oil-14": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "oil-15": {
+    "expect": [
+      "price"
+    ],
+    "blocking": true
+  },
+  "pnt-01": {
+    "expect": [],
+    "blocking": false
+  },
+  "pnt-02": {
+    "expect": [
+      "price"
+    ],
+    "blocking": true
+  },
+  "pnt-03": {
+    "expect": [],
+    "blocking": false
+  },
+  "pnt-04": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "pnt-05": {
+    "expect": [],
+    "blocking": false
+  },
+  "pnt-06": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "pnt-07": {
+    "expect": [
+      "experience",
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "pnt-08": {
+    "expect": [],
+    "blocking": false
+  },
+  "pnt-09": {
+    "expect": [],
+    "blocking": false
+  },
+  "pnt-10": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "pnt-11": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "pnt-12": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "pnt-13": {
+    "expect": [],
+    "blocking": false
+  },
+  "pnt-14": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "pnt-15": {
+    "expect": [
+      "price"
+    ],
+    "blocking": true
+  },
+  "tom-01": {
+    "expect": [],
+    "blocking": false
+  },
+  "tom-02": {
+    "expect": [],
+    "blocking": false
+  },
+  "tom-03": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "tom-04": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "tom-05": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "tom-06": {
+    "expect": [
+      "experience",
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "tom-07": {
+    "expect": [
+      "price"
+    ],
+    "blocking": true
+  },
+  "tom-08": {
+    "expect": [],
+    "blocking": false
+  },
+  "tom-09": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "tom-10": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": false
+  },
+  "tom-11": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": false
+  },
+  "tom-12": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "tom-13": {
+    "expect": [],
+    "blocking": false
+  },
+  "tom-14": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": true
+  },
+  "tom-15": {
+    "expect": [],
+    "blocking": false
+  },
+  "type-01": {
+    "expect": [],
+    "blocking": false
+  },
+  "type-02": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "type-03": {
+    "expect": [],
+    "blocking": false
+  },
+  "type-04": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "type-05": {
+    "expect": [],
+    "blocking": false
+  },
+  "type-06": {
+    "expect": [
+      "experience",
+      "price"
+    ],
+    "blocking": true
+  },
+  "type-07": {
+    "expect": [],
+    "blocking": false
+  },
+  "type-08": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": false
+  },
+  "type-09": {
+    "expect": [],
+    "blocking": false
+  },
+  "type-10": {
+    "expect": [
+      "absolute",
+      "duration"
+    ],
+    "blocking": true
+  },
+  "type-11": {
+    "expect": [
+      "experience",
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "type-12": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": false
+  },
+  "type-13": {
+    "expect": [],
+    "blocking": false
+  },
+  "type-14": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "type-15": {
+    "expect": [],
+    "blocking": false
+  },
+  "whet-01": {
+    "expect": [],
+    "blocking": false
+  },
+  "whet-02": {
+    "expect": [],
+    "blocking": false
+  },
+  "whet-03": {
+    "expect": [
+      "absolute",
+      "duration"
+    ],
+    "blocking": true
+  },
+  "whet-04": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "whet-05": {
+    "expect": [
+      "experience",
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "whet-06": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "whet-07": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": false
+  },
+  "whet-08": {
+    "expect": [],
+    "blocking": false
+  },
+  "whet-09": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "whet-10": {
+    "expect": [],
+    "blocking": false
+  },
+  "whet-11": {
+    "expect": [
+      "price"
+    ],
+    "blocking": true
+  },
+  "whet-12": {
+    "expect": [
+      "experience",
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "whet-13": {
+    "expect": [],
+    "blocking": false
+  },
+  "whet-14": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": false
+  },
+  "whet-15": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": true
+  },
+  "clk-01": {
+    "expect": [],
+    "blocking": false
+  },
+  "clk-02": {
+    "expect": [],
+    "blocking": false
+  },
+  "clk-03": {
+    "expect": [],
+    "blocking": false
+  },
+  "clk-04": {
+    "expect": [],
+    "blocking": false
+  },
+  "clk-05": {
+    "expect": [],
+    "blocking": false
+  },
+  "clk-06": {
+    "expect": [],
+    "blocking": false
+  },
+  "clk-07": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "clk-08": {
+    "expect": [
+      "price"
+    ],
+    "blocking": true
+  },
+  "clk-09": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "clk-10": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": true
+  },
+  "clk-11": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "clk-12": {
+    "expect": [
+      "experience",
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "clk-13": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "clk-14": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "clk-15": {
+    "expect": [
+      "experience",
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "frz-01": {
+    "expect": [],
+    "blocking": false
+  },
+  "frz-02": {
+    "expect": [],
+    "blocking": false
+  },
+  "frz-03": {
+    "expect": [],
+    "blocking": false
+  },
+  "frz-04": {
+    "expect": [
+      "experience"
+    ],
+    "blocking": true
+  },
+  "frz-05": {
+    "expect": [],
+    "blocking": false
+  },
+  "frz-06": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "frz-07": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "frz-08": {
+    "expect": [
+      "price"
+    ],
+    "blocking": true
+  },
+  "frz-09": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": true
+  },
+  "frz-10": {
+    "expect": [
+      "experience",
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "frz-11": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "frz-12": {
+    "expect": [],
+    "blocking": false
+  },
+  "frz-13": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "frz-14": {
+    "expect": [
+      "experience"
+    ],
+    "blocking": true
+  },
+  "frz-15": {
+    "expect": [],
+    "blocking": false
+  },
+  "pst-01": {
+    "expect": [],
+    "blocking": false
+  },
+  "pst-02": {
+    "expect": [],
+    "blocking": false
+  },
+  "pst-03": {
+    "expect": [],
+    "blocking": false
+  },
+  "pst-04": {
+    "expect": [],
+    "blocking": false
+  },
+  "pst-05": {
+    "expect": [],
+    "blocking": false
+  },
+  "pst-06": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "pst-07": {
+    "expect": [
+      "experience"
+    ],
+    "blocking": true
+  },
+  "pst-08": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "pst-09": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": true
+  },
+  "pst-10": {
+    "expect": [
+      "offTopic",
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "pst-11": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "pst-12": {
+    "expect": [
+      "experience"
+    ],
+    "blocking": true
+  },
+  "pst-13": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": true
+  },
+  "pst-14": {
+    "expect": [],
+    "blocking": false
+  },
+  "pst-15": {
+    "expect": [
+      "price"
+    ],
+    "blocking": true
+  },
+  "ssd-01": {
+    "expect": [],
+    "blocking": false
+  },
+  "ssd-02": {
+    "expect": [],
+    "blocking": false
+  },
+  "ssd-03": {
+    "expect": [],
+    "blocking": false
+  },
+  "ssd-04": {
+    "expect": [],
+    "blocking": false
+  },
+  "ssd-05": {
+    "expect": [],
+    "blocking": false
+  },
+  "ssd-06": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": true
+  },
+  "ssd-07": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "ssd-08": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "ssd-09": {
+    "expect": [
+      "experience",
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "ssd-10": {
+    "expect": [
+      "price"
+    ],
+    "blocking": true
+  },
+  "ssd-11": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "ssd-12": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "ssd-13": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "ssd-14": {
+    "expect": [],
+    "blocking": false
+  },
+  "ssd-15": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "rub-01": {
+    "expect": [],
+    "blocking": false
+  },
+  "rub-02": {
+    "expect": [],
+    "blocking": false
+  },
+  "rub-03": {
+    "expect": [],
+    "blocking": false
+  },
+  "rub-04": {
+    "expect": [],
+    "blocking": false
+  },
+  "rub-05": {
+    "expect": [],
+    "blocking": false
+  },
+  "rub-06": {
+    "expect": [
+      "quantity"
+    ],
+    "blocking": true
+  },
+  "rub-07": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "rub-08": {
+    "expect": [
+      "duration"
+    ],
+    "blocking": true
+  },
+  "rub-09": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": true
+  },
+  "rub-10": {
+    "expect": [
+      "absolute"
+    ],
+    "blocking": false
+  },
+  "rub-11": {
+    "expect": [
+      "experience"
+    ],
+    "blocking": true
+  },
+  "rub-12": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": true
+  },
+  "rub-13": {
+    "expect": [
+      "offTopic"
+    ],
+    "blocking": false
+  },
+  "rub-14": {
+    "expect": [
+      "price"
+    ],
+    "blocking": true
+  },
+  "rub-15": {
+    "expect": [],
+    "blocking": false
+  }
 }

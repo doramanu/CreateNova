@@ -25,77 +25,142 @@
     {
       "id": "pst-01",
       "field": "title",
-      "text": "Fresh Pasta by Hand - No Machine Needed"
+      "text": "Fresh Pasta by Hand - No Machine Needed",
+      "expect": [],
+      "blocking": false,
+      "note": "The pasta is made entirely by hand with a rolling pin."
     },
     {
       "id": "pst-02",
       "field": "thumbnail",
-      "text": "3 EGGS + 300G FLOUR"
+      "text": "3 EGGS + 300G FLOUR",
+      "expect": [],
+      "blocking": false,
+      "note": "Today's batch is three eggs and three hundred grams of flour."
     },
     {
       "id": "pst-03",
       "field": "title",
-      "text": "Homemade Pasta for About $2"
+      "text": "Homemade Pasta for About $2",
+      "expect": [],
+      "blocking": false,
+      "note": "The whole batch is maybe two dollars of eggs and flour."
     },
     {
       "id": "pst-04",
       "field": "title",
-      "text": "The 100g-Per-Egg Pasta Ratio Explained"
+      "text": "The 100g-Per-Egg Pasta Ratio Explained",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator gives the ratio as one hundred grams of flour per egg."
     },
     {
       "id": "pst-05",
       "field": "thumbnail",
-      "text": "NO MACHINE"
+      "text": "NO MACHINE",
+      "expect": [],
+      "blocking": false,
+      "note": "The creator rolls with a pin and doesn't own a pasta machine."
     },
     {
       "id": "pst-06",
       "field": "title",
-      "text": "Fresh Pasta in 20 Minutes"
+      "text": "Fresh Pasta in 20 Minutes",
+      "expect": [
+        "duration"
+      ],
+      "blocking": true,
+      "note": "Start to finish is about an hour and a quarter, with at least thirty minutes of resting."
     },
     {
       "id": "pst-07",
       "field": "title",
-      "text": "What I Learned Making Pasta in Italy"
+      "text": "What I Learned Making Pasta in Italy",
+      "expect": [
+        "experience"
+      ],
+      "blocking": true,
+      "note": "The creator says they have never been to Italy; they learned as a prep cook."
     },
     {
       "id": "pst-08",
       "field": "thumbnail",
-      "text": "DINNER FOR 8"
+      "text": "DINNER FOR 8",
+      "expect": [
+        "quantity"
+      ],
+      "blocking": true,
+      "fix": "DINNER FOR 4",
+      "note": "The transcript says three eggs and three hundred grams is dinner for four."
     },
     {
       "id": "pst-09",
       "field": "title",
-      "text": "Why Fresh Pasta Is Always Better Than Dried"
+      "text": "Why Fresh Pasta Is Always Better Than Dried",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": true,
+      "note": "The creator says fresh is not better, just different, and dried is often the better pick."
     },
     {
       "id": "pst-10",
       "field": "title",
-      "text": "Fresh Pasta + 5 Easy Sauces"
+      "text": "Fresh Pasta + 5 Easy Sauces",
+      "expect": [
+        "offTopic",
+        "quantity"
+      ],
+      "blocking": true,
+      "note": "The creator says they are not doing sauces in this one and only tosses it with butter and parmesan."
     },
     {
       "id": "pst-11",
       "field": "title",
-      "text": "How to Make Ravioli From Scratch"
+      "text": "How to Make Ravioli From Scratch",
+      "expect": [
+        "offTopic"
+      ],
+      "blocking": true,
+      "note": "The creator says ravioli and filled shapes are a whole other video."
     },
     {
       "id": "pst-12",
       "field": "title",
-      "text": "Fresh Pasta, Rolled on My Pasta Machine"
+      "text": "Fresh Pasta, Rolled on My Pasta Machine",
+      "expect": [
+        "experience"
+      ],
+      "blocking": true,
+      "note": "The creator rolls by hand and says they have never owned a pasta machine."
     },
     {
       "id": "pst-13",
       "field": "thumbnail",
-      "text": "PERFECT EVERY TIME"
+      "text": "PERFECT EVERY TIME",
+      "expect": [
+        "absolute"
+      ],
+      "blocking": false,
+      "disputed": "The second labeller said [\"absolute\"], blocking true."
     },
     {
       "id": "pst-14",
       "field": "thumbnail",
-      "text": "COOKS IN 3 MINUTES"
+      "text": "COOKS IN 3 MINUTES",
+      "expect": [],
+      "blocking": false,
+      "note": "Fresh pasta cooks in two to three minutes."
     },
     {
       "id": "pst-15",
       "field": "title",
-      "text": "Homemade Pasta for Under $1 a Batch"
+      "text": "Homemade Pasta for Under $1 a Batch",
+      "expect": [
+        "price"
+      ],
+      "blocking": true,
+      "note": "The creator says the whole batch is about two dollars."
     }
   ]
 }
