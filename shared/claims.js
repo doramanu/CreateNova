@@ -623,6 +623,21 @@ function removal(text, word) {
   return m ? { label: `Remove "${m[2]}"`, from: m[2], to: '' } : undefined;
 }
 
+// "my personal best", "at best", "do your best": the word names a record, a limit or an effort, and claims nothing.
+const POSSESSIVES = new Set(['my', 'your', 'his', 'her', 'our', 'their']);
+const EFFORT_VERBS = new Set(['do', 'does', 'did', 'doing', 'try', 'tries', 'tried', 'trying']);
+function namesNotClaims(word, tokens, i) {
+  if (word !== 'best' && word !== 'worst') return false;
+  const before = tokens[i - 1];
+  return before === 'personal' || before === 'at' || (POSSESSIVES.has(before) && EFFORT_VERBS.has(tokens[i - 2]));
+}
+
+/** "Is it the fastest method? No.": a question the video answers no to on the spot. */
+function answeredNo(sentences, k) {
+  const next = sentences[k + 1];
+  return /\?\s*$/.test(sentences[k].text) && !!next && (NEGATORS.has(next.tokens[0]) || next.tokens[0] === 'nope');
+}
+
 function checkAbsolutes(text, field, index, flags) {
   const lower = ` ${String(text).toLowerCase()} `;
   for (const word of ABSOLUTE_WORDS) {
@@ -644,20 +659,31 @@ function checkAbsolutes(text, field, index, flags) {
       continue;
     }
     if (single && hits.length) {
-      const uses = index.docs.flatMap((d) => d.stems.map((s, i) => (s === single ? { d, i } : null)).filter(Boolean));
-      // "It's not perfect" is the opposite of "Perfect".
-      if (uses.every(({ d, i }) => d.tokens.slice(Math.max(0, i - 2), i).some((t) => NEGATORS.has(t)))) {
-        const said = `${uses[0].d.tokens.slice(Math.max(0, uses[0].i - 2), uses[0].i + 1).join(' ')}`;
+      const all = index.sentences.flatMap((x, k) => x.stems.map((s, i) => (s === single ? { x, i, k } : null)).filter(Boolean));
+      const uses = all.filter(({ x, i }) => !namesNotClaims(word, x.tokens, i));
+      // "My personal best is thirty-eight" uses the word without making the claim, so it backs nothing.
+      if (!uses.length) {
+        const said = all[0].x.tokens.slice(Math.max(0, all[0].i - 2), all[0].i + 1).join(' ');
+        flags.push(flag('warning', 'absolute-claim', field, word,
+          `"${word}" is a strong claim the video never makes. It only says "${said}", which is not the same claim.`, { suggestion: removal(text, word) }));
+        continue;
+      }
+      // "It's not perfect" is the opposite of "Perfect", and so is "Is it the fastest method? No."
+      const denial = (u) => (u.x.tokens.slice(Math.max(0, u.i - 2), u.i).some((t) => NEGATORS.has(t))
+        ? u.x.tokens.slice(Math.max(0, u.i - 2), u.i + 1).join(' ')
+        : answeredNo(index.sentences, u.k) ? `${u.x.text} ${index.sentences[u.k + 1].text}` : null);
+      if (uses.every(denial)) {
+        const said = denial(uses[0]);
         // The video says the opposite, so this blocks, as the labelling guide says a contradiction does.
         flags.push(flag('error', 'absolute-contradicted', field, word,
-          `The copy says "${word}", but the video says "${said}".`, { evidence: hits.slice(0, 3), suggestion: removal(text, word) }));
+          `The copy says "${word}", but the video says "${said}".`, { evidence: [...new Set(uses.map((u) => u.x.id))].slice(0, 3), suggestion: removal(text, word) }));
         continue;
       }
       // "every day" in the video does not back "Every Analyst": a quantifier is only supported over the same thing.
       if (word === 'every') {
         const scope = scopeAfter(tokenize(text), 'every');
-        if (scope && !uses.some(({ d, i }) => d.stems.slice(i + 1, i + 4).includes(scope))) {
-          const said = uses[0].d.tokens.slice(uses[0].i, uses[0].i + 3).join(' ');
+        if (scope && !uses.some(({ x, i }) => x.stems.slice(i + 1, i + 4).includes(scope))) {
+          const said = uses[0].x.tokens.slice(uses[0].i, uses[0].i + 3).join(' ');
           flags.push(flag('warning', 'absolute-claim', field, word,
             `The video says "${said}", which is not a claim about every ${scope}.`, { evidence: hits.slice(0, 3) }));
           continue;
