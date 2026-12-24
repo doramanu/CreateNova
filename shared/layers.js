@@ -5,6 +5,11 @@ export const THUMB_W = 1280;
 export const THUMB_H = 720;
 export const MAX_LAYERS = 12;
 export const MAX_LAYER_TEXT = 80;
+// An outline and a glow around a cut-out photo: the look of most creator thumbnails.
+export const MAX_OUTLINE = 40;
+export const MAX_GLOW = 80;
+export const OUTLINE_WIDTHS = { none: 0, thin: 6, medium: 12, thick: 20 };
+export const GLOW_SIZES = { none: 0, soft: 24, strong: 48 };
 const HEX = /^#[0-9a-f]{6}$/i;
 const ASSET_SRC = /^\/assets\/[a-z0-9-]+\.(png|jpe?g|webp)$/i;
 
@@ -151,6 +156,8 @@ export function validateLayerDoc(doc) {
       if (typeof l.src !== 'string' || !ASSET_SRC.test(l.src)) errors.push(`${at}: image must point at an uploaded asset`);
       for (const k of ['w', 'h']) if (!Number.isFinite(l[k]) || l[k] < 20 || l[k] > THUMB_W * 2) errors.push(`${at}: ${k} out of range`);
       if (l.opacity !== undefined && !(l.opacity >= 0 && l.opacity <= 1)) errors.push(`${at}: opacity must be 0-1`);
+      if (l.outline !== undefined && !(HEX.test(l.outline?.color) && l.outline.width >= 0 && l.outline.width <= MAX_OUTLINE)) errors.push(`${at}: outline needs a hex colour and a width of 0-${MAX_OUTLINE}`);
+      if (l.glow !== undefined && !(HEX.test(l.glow?.color) && l.glow.size >= 0 && l.glow.size <= MAX_GLOW)) errors.push(`${at}: glow needs a hex colour and a size of 0-${MAX_GLOW}`);
     } else {
       errors.push(`${at}: type must be text or image`);
     }

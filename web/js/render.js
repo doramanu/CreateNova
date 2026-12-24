@@ -54,11 +54,57 @@ function readyImage(src, onImageLoad) {
   return null;
 }
 
+// Outlines are rebuilt only when the image, its size or the outline changes; a drag re-renders many times a second.
+const silhouettes = new Map();
+const SILHOUETTE_CACHE = 24;
+
+/**
+ * The image's shape, grown by `width` and filled with `color`, on a canvas `width` larger on every side.
+ * Copies of the image stamped in rings around the original add up to the grown shape; this follows the
+ * transparent edge of a cut-out, where a rectangle stroke would not.
+ */
+function silhouette(img, w, h, width, color) {
+  const key = `${img.src}|${w}|${h}|${width}|${color}`;
+  if (silhouettes.has(key)) return silhouettes.get(key);
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(w + 2 * width);
+  c.height = Math.ceil(h + 2 * width);
+  const g = c.getContext('2d');
+  const rings = Math.max(1, Math.ceil(width / 6));
+  for (let ring = 1; ring <= rings; ring++) {
+    const r = (width * ring) / rings;
+    const steps = Math.max(12, Math.ceil(2 * Math.PI * r / 3));
+    for (let i = 0; i < steps; i++) {
+      const a = (i / steps) * 2 * Math.PI;
+      g.drawImage(img, width + Math.cos(a) * r, width + Math.sin(a) * r, w, h);
+    }
+  }
+  g.drawImage(img, width, width, w, h);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = color;
+  g.fillRect(0, 0, c.width, c.height);
+  if (silhouettes.size >= SILHOUETTE_CACHE) silhouettes.delete(silhouettes.keys().next().value);
+  silhouettes.set(key, c);
+  return c;
+}
+
 function drawImageLayer(ctx, layer, onImageLoad) {
   const img = readyImage(layer.src, onImageLoad);
   ctx.save();
   ctx.globalAlpha = layer.opacity ?? 1;
   if (img) {
+    const width = layer.outline?.width || 0;
+    const edge = width ? silhouette(img, layer.w, layer.h, width, layer.outline.color) : null;
+    if (layer.glow?.size) {
+      // Canvas shadows ignore the transform, so scale the blur to match small previews.
+      ctx.shadowColor = layer.glow.color;
+      ctx.shadowBlur = layer.glow.size * ctx.getTransform().a;
+      if (edge) ctx.drawImage(edge, layer.x - width, layer.y - width);
+      else ctx.drawImage(img, layer.x, layer.y, layer.w, layer.h);
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+    }
+    if (edge) ctx.drawImage(edge, layer.x - width, layer.y - width);
     ctx.drawImage(img, layer.x, layer.y, layer.w, layer.h);
   } else {
     ctx.fillStyle = 'rgba(255,255,255,0.15)';
