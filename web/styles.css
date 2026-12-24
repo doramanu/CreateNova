@@ -332,6 +332,14 @@ dialog.wide { width: min(760px, 94vw); }
 .pick-tile { display: grid; place-items: center; gap: 4px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; }
 .pick-tile:hover, .pick-tile:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
 .pick-tile canvas { width: 96px; height: 64px; }
+dialog:has(.template-grid) { width: min(920px, 94vw); }
+.template-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; max-height: 64vh; overflow: auto; padding: 2px; }
+.template-tile { display: grid; gap: 4px; text-align: left; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.template-tile canvas { width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; background: var(--paper); }
+.template-tile:hover:not(:disabled), .template-tile:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
+.template-tile:disabled { cursor: not-allowed; }
+.template-tile:disabled canvas { opacity: .35; }
+.editor-add { margin-top: -4px; }
 .pick-emoji { font-size: 30px; line-height: 1; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
 .editor-body { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 12px; }
 @media (max-width: 1180px) { .editor-body { grid-template-columns: 1fr; } .brand-layout { grid-template-columns: 1fr; } }

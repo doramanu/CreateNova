@@ -268,6 +268,7 @@ export function validateLayerDoc(doc) {
       if (!HEX.test(l.color)) errors.push(`${at}: color must be a hex colour`);
       if (!(Number.isFinite(l.line) && l.line >= 1 && l.line <= MAX_SHAPE_LINE)) errors.push(`${at}: line must be 1-${MAX_SHAPE_LINE}`);
       if (typeof l.fill !== 'boolean') errors.push(`${at}: fill must be true or false`);
+      if (l.opacity !== undefined && !(l.opacity >= 0 && l.opacity <= 1)) errors.push(`${at}: opacity must be 0-1`);
       if (l.outline !== undefined && !(HEX.test(l.outline?.color) && l.outline.width >= 0 && l.outline.width <= MAX_OUTLINE)) errors.push(`${at}: outline needs a hex colour and a width of 0-${MAX_OUTLINE}`);
     } else if (l?.type === 'sticker') {
       if (!STICKERS.includes(l.emoji)) errors.push(`${at}: sticker must be one of the built-in stickers`);
