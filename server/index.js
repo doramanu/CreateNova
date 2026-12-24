@@ -54,8 +54,9 @@ export function createServer(config, overrides = {}) {
   const store = new Store(db);
   const interrupted = store.interruptStaleJobs();
   if (interrupted) log.warn('marked interrupted jobs', { count: interrupted });
-  // Accounts get their own demo project when they sign up; the local user gets one on first start.
-  if (config.seedDemo && !config.auth && store.listProjects(LOCAL_USER_ID).length === 0) createDemoProject(store, LOCAL_USER_ID, { assetsDir: path.join(config.dataDir, 'assets') });
+  // Accounts get their own demo project when they sign up; the local user gets one on first start only, so a
+  // creator who deleted everything doesn't find the demo back after a restart.
+  if (config.seedDemo && !config.auth && db.created && store.listProjects(LOCAL_USER_ID).length === 0) createDemoProject(store, LOCAL_USER_ID, { assetsDir: path.join(config.dataDir, 'assets') });
   const expired = store.deleteExpiredSessions();
   if (expired) log.info('expired sessions removed', { count: expired });
 

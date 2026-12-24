@@ -9,7 +9,10 @@ import { lessonDialog } from './insights.js';
 
 export const SOURCE_LABEL = { 'youtube-api': 'YouTube Data API', fixture: 'Demo data', manual: 'Entered by hand' };
 
-const date = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '');
+// A bare day ("2026-03-01", a lesson's date or a hand-entered publish date) is a calendar day, not midnight UTC:
+// shown in UTC so it doesn't slip to the day before west of Greenwich. Timestamps show in local time.
+const date = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric',
+  ...(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? { timeZone: 'UTC' } : {}) }) : '');
 const NOT_LINKED = '__none';
 
 // YouTube's rules let CreateNova keep what the API said about a video for 30 days unless it is refreshed.

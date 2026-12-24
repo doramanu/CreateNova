@@ -606,7 +606,11 @@ try {
   await waitFor(`[...document.querySelectorAll('.cal-item')].some(a => a.textContent.startsWith('Idea from: Dynamic vs Condenser'))`, 'calendar item');
   await waitFor(`document.querySelector('.main')?.textContent.includes('in 3 days')`, 'coming up');
   await shot('09-calendar');
-  ok('calendar places the project on its publish date and lists it as coming up');
+  // Moving month by keyboard redraws the header; the focus stays on the button that was pressed.
+  const calFocus = await ev(`(() => { const b = document.querySelector('[aria-label="Next month"]'); b.focus(); b.click();
+    const after = document.activeElement?.getAttribute('aria-label'); document.querySelector('[aria-label="Previous month"]').click(); return after; })()`);
+  if (calFocus !== 'Next month') throw new Error(`focus after redrawing the calendar: ${calFocus}`);
+  ok('calendar places the project on its publish date and lists it as coming up; month buttons keep the focus');
 
   await ev(`location.hash = '#/insights'`);
   await waitFor(`document.querySelector('table.data') && document.querySelector('.main')?.textContent.includes('1 test recorded: 1 with a winner')`, 'insights');
@@ -735,7 +739,7 @@ try {
   await ev(`location.hash = '#/p/${editP.id}/package'`);
   await waitFor(`document.querySelectorAll('.option textarea').length === 3 && document.querySelector('.crumbs [aria-current=page]').textContent === ${JSON.stringify(editP.title)}`, 'B package');
   await sleep(1500); // A's reply lands now
-  const editedTitle = await ev(`(() => { const t = document.querySelector('.option[aria-selected=true] textarea') || document.querySelector('.option textarea'); t.value = t.value.replace(/\\s*$/, '') + ' Now'; t.dispatchEvent(new Event('input')); return t.value; })()`);
+  const editedTitle = await ev(`(() => { const t = document.querySelector('.option[aria-current] textarea') || document.querySelector('.option textarea'); t.value = t.value.replace(/\\s*$/, '') + ' Now'; t.dispatchEvent(new Event('input')); return t.value; })()`);
   await waitFor(`document.querySelector('[data-save]').textContent.startsWith('Saved ·')`, 'B title saved after A finished late');
   const onScreen = await ev(`document.querySelector('.crumbs [aria-current=page]').textContent`);
   const savedB = await ev(`(async () => (await (await fetch('/api/projects/${editP.id}')).json()).variants.map((v) => v.title))()`);

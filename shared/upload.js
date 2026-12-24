@@ -180,6 +180,7 @@ export function validateChapters(chapters, duration = null) {
   chapters.forEach((c, k) => {
     if (!String(c.title || '').trim()) problems.push(`Chapter ${k + 1} needs a title.`);
     if (String(c.title || '').length > LIMITS.chapterTitle) problems.push(`Chapter ${k + 1}'s title is over ${LIMITS.chapterTitle} characters.`);
+    if (/[\r\n]/.test(String(c.title || ''))) problems.push(`Chapter ${k + 1}'s title has a line break; YouTube would read the next line as a chapter of its own.`);
     const next = chapters[k + 1]?.start ?? duration;
     if (next != null && next - c.start < LIMITS.minChapterSeconds) {
       problems.push(next <= c.start && k + 1 < chapters.length
@@ -190,9 +191,9 @@ export function validateChapters(chapters, duration = null) {
   return problems;
 }
 
-/** The lines YouTube reads as chapters: "0:00 Intro". */
+/** The lines YouTube reads as chapters: "0:00 Intro". A title is always one line. */
 export function chaptersText(chapters) {
-  return (chapters || []).map((c) => `${formatTimestamp(c.start)} ${String(c.title).trim()}`).join('\n');
+  return (chapters || []).map((c) => `${formatTimestamp(c.start)} ${String(c.title).replace(/\s+/g, ' ').trim()}`).join('\n');
 }
 
 /**
@@ -259,7 +260,8 @@ export function suggestTags(segments, { topic = '', title = '' } = {}, limit = 1
 
 /** Up to three hashtags from the tags: "#BudgetMicrophones". YouTube shows the first three above the title. */
 export function hashtags(tags, n = 3) {
-  return tags.slice(0, n).map((t) => `#${t.split(/[\s-]+/).map((w) => w.replace(/[^A-Za-z0-9]/g, '')).filter(Boolean)
+  // Letters in any script count (#CrèmeBrûlée, not #CrmeBrle); YouTube hashtags take them.
+  return tags.slice(0, n).map((t) => `#${t.split(/[\s-]+/).map((w) => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean)
     .map((w) => w[0].toUpperCase() + w.slice(1)).join('')}`).filter((h) => h.length > 2);
 }
 
@@ -338,8 +340,8 @@ export function validateUploadKit(kit) {
   }
   if (kit.chapters !== undefined) {
     if (!Array.isArray(kit.chapters) || kit.chapters.length > LIMITS.chapters
-      || !kit.chapters.every((c) => c && Number.isInteger(c.start) && c.start >= 0 && c.start < 360000 && typeof c.title === 'string' && c.title.length <= LIMITS.chapterTitle)) {
-      problems.push(`chapters must be up to ${LIMITS.chapters} items of { start: whole seconds, title: up to ${LIMITS.chapterTitle} characters }.`);
+      || !kit.chapters.every((c) => c && Number.isInteger(c.start) && c.start >= 0 && c.start < 360000 && typeof c.title === 'string' && c.title.length <= LIMITS.chapterTitle && !/[\r\n]/.test(c.title))) {
+      problems.push(`chapters must be up to ${LIMITS.chapters} items of { start: whole seconds, title: one line of up to ${LIMITS.chapterTitle} characters }.`);
     } else out.chapters = kit.chapters.map((c) => ({ start: c.start, title: c.title }));
   }
   if (kit.tags !== undefined) {

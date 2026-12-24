@@ -62,7 +62,9 @@ export async function render(ctx) {
   // ---------- DOM skeleton ----------
   const jobArea = h('div', { 'aria-live': 'polite' });
   const generateBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => generateAll() });
-  const optionsGrid = h('div', { class: 'grid-3', role: 'listbox', 'aria-label': 'Packaging options' });
+  // The cards hold text fields and buttons, so they are labelled groups rather than listbox options (which can't
+  // contain controls). The card being edited is aria-current; focusing its title or clicking it selects it.
+  const optionsGrid = h('div', { class: 'grid-3', role: 'group', 'aria-label': 'Packaging options' });
   const editorCard = h('section', { class: 'card editor', 'aria-label': 'Thumbnail editor' });
 
   const headerEl = h('div', null, ctx.projectHeader('package'));
@@ -299,9 +301,8 @@ export async function render(ctx) {
       title.addEventListener('focus', () => select(v.id));
 
       return h('div', {
-        class: 'card option', role: 'option', 'aria-selected': String(v.id === selectedId), tabindex: 0,
-        dataset: { card: v.id }, onclick: () => select(v.id),
-        onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); select(v.id); } }
+        class: 'card option', role: 'group', 'aria-label': `Option ${slot + 1}`, 'aria-current': v.id === selectedId ? 'true' : null,
+        dataset: { card: v.id }, onclick: () => select(v.id)
       },
       head, canvas,
       h('div', { class: 'title-edit' }, title, icon('edit', 'ico title-pencil')),
@@ -334,7 +335,9 @@ export async function render(ctx) {
     if (id === selectedId) return;
     selectedId = id;
     focusSegments = [];
-    for (const card of optionsGrid.querySelectorAll('[data-card]')) card.setAttribute('aria-selected', String(card.dataset.card === id));
+    for (const card of optionsGrid.querySelectorAll('[data-card]')) {
+      if (card.dataset.card === id) card.setAttribute('aria-current', 'true'); else card.removeAttribute('aria-current');
+    }
     renderEditor();
     renderInspector();
   }

@@ -183,7 +183,7 @@ test('upgrading a version 6 database keeps every row and link, owned by the loca
 
   const db = openDb(file);
   try {
-    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 18);
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 19);
     assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys, 1, 'foreign keys back on');
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
     const store = new Store(db);

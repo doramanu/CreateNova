@@ -335,10 +335,10 @@ The held-out changes come from one case each:
 
 ### Generation groundedness (fixture provider)
 
-Since v0.7 there are 60 generations, over 10 transcripts. On the new sets the offline generator scores worse:
-85.0% have no warnings, against 94.4% before. The cause is a real limit of that generator. It builds titles from
-the brief's topic ("Bike Repair", "Houseplant Care") even when the speaker never uses those words, and the
-checker rightly flags them. The table below is from v0.4, on six transcripts.
+The current run scores 132 generations, over 22 transcripts (3 angles × 2 rounds each): all are valid and none is
+blocked, and 92.4% have no warnings at all. The warnings that remain come from a real limit of the offline
+generator. It builds titles from the brief's topic ("Bike Repair", "Houseplant Care") even when the speaker never
+uses those words, and the checker rightly flags them. The table below is from v0.4, on six transcripts.
 
 36 generations (6 transcripts × 3 angles × 2 rounds), scored by the current checker:
 

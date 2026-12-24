@@ -189,12 +189,32 @@ read. Reads go to `view_samples` (owner, video, time, views, source) under `trac
 
 `shared/claims.js` indexes the transcript once (tokens and stems per passage, plus a copy with prices stripped so "$39 mic" is not read as 39 mics), then runs ordered rules over the copy:
 
-1. Prices are compared with the amounts in the transcript, treating "under" as a ceiling.
-2. Durations ("in 2 hours", "5-minute", "10 minutes a day") must be said in the transcript. A shorter time than the transcript states for the same subject ("it takes about two days") is an error. Rates must match as rates.
-3. Quantities ("10 microphones") are matched against counts and ordinals near the same noun ("three microphones", "the third mic", "four sets of stretch and folds"). Numbers on units ("5 MIN", "250°C") are checked as measurements, and a singular "one" is not a count. An overstated number gets a rewrite that swaps exactly that word.
-4. First-person claims ("I tested") need a first-person statement with the matching verb, not just the verb ("built into VS Code" doesn't count).
-5. Absolute words are warnings, or notes with evidence if the creator says them too. A negated use ("not perfect") contradicts the claim, and "every" must quantify over the same thing.
-6. Coverage measures how many of the title's subject words appear in the video. Packaging and evaluative words ("guide", "winner") are left out.
+Numbers are read the way people say them: "two hundred", "twenty-five hundred", "100,000", "9.5", "$5k" and "10%"
+are each one number, and curly apostrophes count as straight ones.
+
+1. **Prices** are compared with the amounts in the transcript. "Under" is a ceiling and "over", "more than" or a
+   trailing "+" a floor. A price the copy rules out ("You Don't Need a $2,000 Camera") isn't a claim. A mismatch is
+   an error, with a rewrite to a price the video supports.
+2. **Durations** ("in 2 hours", "10-Minute", "10 Minute", "under 10 minutes", "in an hour", "2-3 hours", "10 minutes
+   a day") must be said in the transcript. A shorter time than the transcript states for the same subject ("the
+   whole oil change took me about 45 minutes") is an error, with a rewrite in the copy's own form. A ceiling or range
+   is met by a shorter stated time. Rates must match as rates.
+3. **How long something keeps** ("Lasts 2 Weeks") is an error when the video says it keeps for less.
+4. **Quantities** ("10 microphones") are matched against counts and ordinals near the same noun ("three
+   microphones", "the third mic", "four sets of stretch and folds"). Numbers on units ("5 MIN", "250°C") are checked
+   as measurements, a singular "one" is not a count, and a version after a name ("Python 3", "Blender 4") is not a
+   count either. An overstated number is an error, with a rewrite that swaps exactly that word.
+5. **First-person claims** ("I tested", "We tested", "I've tested") need a first-person statement with the matching
+   verb, not just the verb ("built into VS Code" doesn't count). When the video refuses it ("I couldn't test the
+   Shure", "I've never used one of those"), it is an error.
+6. **Absolute words** ("guaranteed", "perfect", "every") are warnings, or notes with evidence if the creator says
+   them too. They are errors when the video contradicts them: a negated use ("not perfect") or a refusal ("I'm not
+   going to promise you'll lose weight"). "Every" must quantify over the same thing.
+7. **Set-aside topics.** A title word the video explicitly sets aside ("I won't cover flash") is an error.
+8. **Coverage** measures how many of the title's subject words appear in the video: a warning when most are
+   missing, a note otherwise. Packaging and evaluative words ("guide", "winner") are left out.
+
+Errors block export until they are fixed or acknowledged; warnings and notes never do.
 
 Evidence is ranked by IDF-weighted term overlap.
 

@@ -36,11 +36,11 @@ version (`POLICY_VERSION` in `server/privacy.js`) sees only an agreement screen,
 **Limits per account.** Besides its share of the YouTube budget, an account holds at most 500 projects (demos
 count) and a project at most 100 exports. `GET /api/metrics` shows each account its own jobs and exports only.
 
-**With Docker.** CI builds the image, starts it and checks `/api/health` on every push.
+**With Docker.** CI builds the image, starts it, checks `/api/health` and takes a backup inside it on every push.
 
 ```bash
 docker build -t createnova .
-docker run -d --name createnova -p 127.0.0.1:3000:3000 -v createnova-data:/data \
+docker run -d --name createnova -p 127.0.0.1:3000:3000 -v createnova-data:/data -v createnova-backups:/backups \
   -e AUTH=on -e INVITE_CODE="$(openssl rand -base64 18)" -e TRUST_PROXY=1 createnova
 ```
 
@@ -136,6 +136,17 @@ npm run backup -- --out /mnt/bk --keep 14
 npm run backup -- --max-age-days 0      # keep every backup (see below)
 npm run backup -- --verify backups/createnova-20270101-030000Z
 ```
+
+`BACKUP_DIR` sets where backups go when `--out` isn't given. In the Docker image it is `/backups`, a volume
+of its own, so a container is backed up with `docker exec`:
+
+```bash
+docker exec createnova npm run backup                 # -> the createnova-backups volume
+docker exec createnova npm run pilot-report
+```
+
+Keep a copy of that volume off the machine too (for example `docker run --rm -v createnova-backups:/b -v "$PWD":/out
+alpine tar czf /out/createnova-backups.tgz -C /b .`).
 
 You can run it while the server is up. It works in four steps:
 

@@ -58,6 +58,9 @@ export function flagLifecycle(versions, exportedVersions, index) {
   return tally;
 }
 
+/** The report reads flag verdicts and quiet rules, which arrived in schema 9. */
+export const PILOT_MIN_SCHEMA = 9;
+
 export function pilotReport(db, { includeLocal = true, now = new Date() } = {}) {
   const accountsTotal = db.prepare('SELECT COUNT(*) AS n FROM users WHERE is_local = 0').get().n;
   const people = db.prepare('SELECT id, is_local FROM users WHERE pilot_opt_in = 1 OR (is_local = 1 AND ?) ORDER BY is_local DESC, created_at')

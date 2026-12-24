@@ -2,6 +2,7 @@
 import { api } from '../api.js';
 import { h, mount, toast, timeAgo, icon } from '../dom.js';
 import { projectMenuButton, closeProjectMenu } from './projects.js';
+import { localToday } from '/shared/calendar.js';
 
 const STAGE = {
   brief: ['Brief', ''], 'ready to generate': ['Ready to generate', ''], packaging: ['Packaging', 'angle'],
@@ -54,7 +55,7 @@ export async function render(ctx) {
     ondrop: (e) => { e.preventDefault(); drop.classList.remove('over'); fromFile(e.dataTransfer.files[0]); } },
   icon('upload', 'ico big'), h('strong', null, 'Drop a transcript here, or choose a file (.txt, .srt, .vtt)'));
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localToday(); // the creator's own date, as the calendar uses
   const soon = ctx.projects.filter((p) => p.plannedFor && p.plannedFor >= today && !['exported', 'tested'].includes(p.stage))
     .sort((a, b) => a.plannedFor.localeCompare(b.plannedFor)).slice(0, 3);
   const recent = ctx.projects.slice(0, 6);
