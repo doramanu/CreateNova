@@ -427,7 +427,12 @@ try {
   const photoLayer = (await editorLayers('presenter saved')).find((l) => l.src === presenterSrc);
   if (!photoLayer) throw new Error('presenter layer not added');
   await click('button', 'Remove background');
-  await waitFor(`[...document.querySelectorAll('.status')].some((s) => s.textContent.startsWith('Background removed'))`, 'cut-out done', 60000);
+  try {
+    await waitFor(`[...document.querySelectorAll('.status')].some((s) => s.textContent.startsWith('Background removed'))`, 'cut-out done', 60000);
+  } catch (err) {
+    const where = await ev(`[...document.querySelectorAll('.status.small, .toast')].map((s) => s.textContent).filter(Boolean).join(' | ')`);
+    throw new Error(`${err.message}; the page said: ${where || 'nothing'}`);
+  }
   const cut = (await editorLayers('cut-out saved')).find((l) => l.id === photoLayer.id);
   const inside = cut.x >= photoLayer.x && cut.y >= photoLayer.y && cut.x + cut.w <= photoLayer.x + photoLayer.w + 1 && cut.y + cut.h <= photoLayer.y + photoLayer.h + 1;
   if (!cut.src.endsWith('.png') || cut.outline?.width !== 12 || !inside) throw new Error(`cut-out not placed: ${JSON.stringify({ photoLayer, cut })}`);

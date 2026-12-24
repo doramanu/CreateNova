@@ -10,6 +10,15 @@ const MODEL = '/models/selfie_multiclass_256x256.tflite';
 
 export class CutoutError extends Error {}
 
+// The runtime also posts usage statistics to Google (odml.pa.googleapis.com) once a minute, with no way to turn
+// that off. CreateNova sends nothing about its users anywhere, so those requests are answered here and never
+// leave the browser. The Content-Security-Policy blocks that host too, in case this ever misses one.
+const TELEMETRY = 'https://odml.pa.googleapis.com/';
+const realFetch = globalThis.fetch.bind(globalThis);
+globalThis.fetch = (input, init) => (String(input?.url ?? input).startsWith(TELEMETRY)
+  ? Promise.resolve(new Response(null, { status: 204 }))
+  : realFetch(input, init));
+
 let segmenter = null;
 
 // The runtime writes start-up notes ("INFO: Created TensorFlow Lite XNNPACK delegate for CPU.") to console.error.
@@ -43,15 +52,16 @@ function loadSegmenter() {
   return segmenter;
 }
 
-/** True once the model has been loaded in this tab, so the caller can say whether a wait is coming. */
-export const cutoutReady = () => segmenter !== null;
+/** True once the model has started loading in this tab. */
+const cutoutReady = () => segmenter !== null;
 
 /**
  * Cuts the people out of the image at `src`. Resolves to a transparent PNG cropped to them, and the crop as
  * fractions of the photo (so the cut-out can be put back exactly where the person was).
+ * `onStage` hears 'loading', 'finding' and 'cleaning' as the work moves on.
  * @returns {Promise<{blob: Blob, crop: {x:number,y:number,w:number,h:number}}>}
  */
-export async function cutOut(src) {
+export async function cutOut(src, { onStage = () => {} } = {}) {
   const img = await loadImage(src);
   if (!img) throw new CutoutError('The photo could not be loaded. Check your connection and try again.');
   const scale = Math.min(1, CUTOUT_MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
@@ -63,7 +73,9 @@ export async function cutOut(src) {
   const ctx = photo.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(img, 0, 0, width, height);
 
+  if (!cutoutReady()) onStage('loading');
   const model = await loadSegmenter();
+  onStage('finding');
   const result = await quietly(() => model.segment(photo));
   let background;
   try {
@@ -75,6 +87,7 @@ export async function cutOut(src) {
     result.close?.();
   }
 
+  onStage('cleaning');
   const alpha = keepMainSubjects(alphaFromBackground(background), width, height, { edge: Math.max(2, Math.round(Math.max(width, height) / 300)) });
   if (subjectShare(alpha) < MIN_SUBJECT_SHARE) {
     throw new CutoutError('No person was found in this photo. The cut-out works on people: try a photo where you fill more of the frame.');

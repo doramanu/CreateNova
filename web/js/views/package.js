@@ -10,7 +10,7 @@ import { formatTimestamp } from '/shared/transcript.js';
 import { ANGLES } from '/shared/angles.js';
 import { FONT_STYLES, OUTLINE_WIDTHS, GLOW_SIZES } from '/shared/layers.js';
 import { placeCutout } from '/shared/cutout.js';
-import { cutOut, cutoutReady } from '../cutout.js';
+import { cutOut } from '../cutout.js';
 import { pickAsset } from '../assets.js';
 import { flagKey, REASONS, QUIETABLE, QUIET_AFTER } from '/shared/feedback.js';
 
@@ -472,9 +472,10 @@ export async function render(ctx) {
       const layer = editor.selected;
       if (layer?.type !== 'image') return;
       cutoutBtn.disabled = true;
-      cutoutStatus.textContent = cutoutReady() ? 'Finding the person…' : 'Loading the cut-out model (about 30 MB, only the first time)…';
+      const stages = { loading: 'Loading the cut-out model (about 30 MB, only the first time)…', finding: 'Finding the person…', cleaning: 'Cleaning up the edges…' };
+      cutoutStatus.textContent = 'Getting the photo ready…';
       try {
-        const { blob, crop } = await cutOut(layer.src);
+        const { blob, crop } = await cutOut(layer.src, { onStage: (stage) => { cutoutStatus.textContent = stages[stage]; } });
         cutoutStatus.textContent = 'Saving the cut-out…';
         const original = ctx.bundle.assets.find((a) => a.id === layer.assetId);
         const name = `${(original?.name || 'Photo').replace(/\.[a-z0-9]+$/i, '').slice(0, 60)} cut out.png`;
