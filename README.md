@@ -24,13 +24,12 @@
 
 ## Screenshots
 
-| Aurora (dark) | Dreamscape (light) |
+| | |
 | --- | --- |
-| ![Home: a drop zone for a transcript, recent projects and shortcuts, under an aurora with mountains below.](docs/screenshots/home-dark.png) | ![Home in the light theme, over a lavender sky with clouds and a glass ring.](docs/screenshots/home-light.png) |
-| ![Results: the Studio verdict and watch-time share per option beside the published video, whose first 30 hours read 1.5× the channel's usual, drawn against the usual curve.](docs/screenshots/results-dark.png) | ![Brand kit: palette, text and outline colours, lettering and face photo, with live previews of all three thumbnails.](docs/screenshots/brand-light.png) |
-| ![Export: a phone-feed preview of the thumbnails, the size and format checklist, and the files ready to download.](docs/screenshots/export-dark.png) | ![Package: three options, each with its thumbnail, an editable title and its check result, above the thumbnail editor.](docs/screenshots/package-light.png) |
-| ![Search competition: the phrase "budget microphone" reads as an opening, with two small channels marked as keeping up in the table of top results.](docs/screenshots/search-dark.png) | ![Search competition in the light theme: "pivot tables" reads as crowded, all seven results from channels over 100K subscribers.](docs/screenshots/search-light.png) |
-| ![Projects: every project in a table with its stage, last update and an actions menu, plus search and a stage filter.](docs/screenshots/projects-dark.png) | ![Calendar: a month grid with each project on its publish date, and the next two weeks listed beside it.](docs/screenshots/calendar-light.png) |
+| ![Home: a drop zone for a transcript, recent projects and shortcuts, under an aurora with mountains below.](docs/screenshots/home-dark.png) | ![Brand kit: palette, text and outline colours and lettering, with live previews of all three thumbnails.](docs/screenshots/brand-dark.png) |
+| ![Results: the Studio verdict and watch-time share per option beside the published video, whose first 30 hours read 1.5× the channel's usual, drawn against the usual curve.](docs/screenshots/results-dark.png) | ![Export: a phone-feed preview of the thumbnails, the size and format checklist, and the files ready to download.](docs/screenshots/export-dark.png) |
+| ![Search competition: the phrase "budget microphone" reads as an opening, with two small channels marked as keeping up in the table of top results.](docs/screenshots/search-dark.png) | ![Insights: wins per framing and title pattern next to what chance alone would give, with a warning that one test is an anecdote.](docs/screenshots/insights-dark.png) |
+| ![Projects: every project in a table with its stage, last update and an actions menu, plus search and a stage filter.](docs/screenshots/projects-dark.png) | ![Calendar: a month grid with each project on its publish date, the next two weeks and the unscheduled projects beside it.](docs/screenshots/calendar-dark.png) |
 
 The screenshots show the built-in demo project. Its presenter is a generated person, not a real creator. They are taken by the browser test on every CI run.
 

@@ -35,13 +35,14 @@ export function loadImage(src) {
 }
 
 /**
- * Waits for the background and every image layer, so an export never captures a half-loaded frame.
+ * Waits for the background, every image layer and the fonts the text uses, so an export never captures a
+ * half-loaded frame or a fallback font.
  * Throws when one can't be loaded: an export with a grey box where the photo should be is worse than none.
  */
 export async function whenReady(doc) {
   const srcs = doc.layers.filter((l) => l.type === 'image').map((l) => l.src);
   if (doc.background?.type === 'image') srcs.push(doc.background.src);
-  const loaded = await Promise.all(srcs.map(loadImage));
+  const [loaded] = await Promise.all([Promise.all(srcs.map(loadImage)), Promise.all(doc.layers.filter((l) => l.type === 'text').map(loadFont))]);
   if (loaded.some((img) => !img)) {
     throw new Error('An image in this thumbnail could not be loaded. Check your connection and try again, or replace the image in the editor.');
   }
@@ -173,48 +174,136 @@ function drawBackground(ctx, bg, w, h, onImageLoad) {
 export function layoutText(ctx, layer) {
   const style = fontOf(layer);
   ctx.font = `${layer.weight || style.weight} ${layer.fontSize}px ${style.stack}`;
-  const lines = [];
+  // Words keep their number in the whole text (as textWords() counts them), so a highlight follows its word
+  // whichever line it wraps onto.
+  const rows = [];
+  let index = 0;
   for (const paragraph of String(layer.text).split('\n')) {
-    let line = '';
+    let row = [];
     for (const word of paragraph.split(/\s+/).filter(Boolean)) {
-      const test = line ? `${line} ${word}` : word;
-      if (line && ctx.measureText(test).width > layer.w) { lines.push(line); line = word; } else line = test;
+      if (row.length && ctx.measureText([...row.map((w) => w.word), word].join(' ')).width > layer.w) { rows.push(row); row = []; }
+      row.push({ word, index: index++ });
     }
-    lines.push(line);
+    rows.push(row);
   }
+  const lines = rows.map((row) => row.map((w) => w.word).join(' '));
   const lineHeight = layer.fontSize * 1.04;
   const widths = lines.map((l) => ctx.measureText(l).width);
-  return { lines, widths, lineHeight, height: Math.max(lineHeight, lines.length * lineHeight) };
+  return { lines, rows, widths, lineHeight, height: Math.max(lineHeight, lines.length * lineHeight) };
 }
 
-/** Bounding box of a layer in document coordinates. */
+/** Bounding box of a layer in document coordinates (before any tilt). */
 export function layerBox(ctx, layer) {
   if (layer.type === 'image') return { x: layer.x, y: layer.y, w: layer.w, h: layer.h };
   const { height } = layoutText(ctx, layer);
   return { x: layer.x, y: layer.y, w: layer.w, h: height };
 }
 
+// Fonts CreateNova serves load on first use. Until then a preview draws with the fallback and draws again once
+// the font is in; an export waits for it (see whenReady).
+const fontLoads = new Map();
+function fontSpec(layer) {
+  const style = FONT_STYLES[layer.font];
+  return style?.family ? `${layer.weight || style.weight} 40px "${style.family}"` : null;
+}
+function loadFont(layer) {
+  const spec = fontSpec(layer);
+  if (!spec || typeof document === 'undefined' || !document.fonts) return Promise.resolve();
+  const key = `${spec}|${layer.text}`; // the text picks which character subsets load
+  if (!fontLoads.has(key)) fontLoads.set(key, document.fonts.load(spec, layer.text || 'A').catch(() => []));
+  return fontLoads.get(key);
+}
+function fontReady(layer, onLoad) {
+  const spec = fontSpec(layer);
+  if (!spec || typeof document === 'undefined' || !document.fonts || document.fonts.check(spec, layer.text || 'A')) return;
+  loadFont(layer).then(() => onLoad?.());
+}
+
+function drawBox(ctx, layer, layout, startX) {
+  const { rows, widths, lineHeight, height } = layout;
+  const pad = layer.fontSize * 0.16;
+  const radius = layer.fontSize * 0.1;
+  ctx.fillStyle = layer.box.color;
+  const rect = (x, y, w, h) => {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, radius); else ctx.rect(x, y, w, h);
+    ctx.fill();
+  };
+  if (layer.box.style === 'lines') {
+    rows.forEach((row, i) => { if (row.length) rect(startX(i) - pad, layer.y + i * lineHeight - pad * 0.35, widths[i] + 2 * pad, lineHeight + pad * 0.4); });
+  } else {
+    const shown = widths.map((w, i) => [startX(i), startX(i) + w]).filter(([a, b]) => b > a);
+    if (!shown.length) return;
+    const left = Math.min(...shown.map(([a]) => a));
+    const right = Math.max(...shown.map(([, b]) => b));
+    rect(left - pad, layer.y - pad * 0.5, right - left + 2 * pad, height + pad);
+  }
+}
+
 function drawText(ctx, layer) {
-  const { lines, lineHeight } = layoutText(ctx, layer);
+  const layout = layoutText(ctx, layer);
+  const { rows, lines, widths, lineHeight, height } = layout;
+  // Canvas shadows ignore the transform, so they are scaled by hand to look the same in small previews.
+  const scale = ctx.getTransform().a;
+  ctx.save();
+  if (layer.tilt) {
+    const cx = layer.x + layer.w / 2;
+    const cy = layer.y + height / 2;
+    ctx.translate(cx, cy);
+    ctx.rotate((layer.tilt * Math.PI) / 180);
+    ctx.translate(-cx, -cy);
+  }
   ctx.textBaseline = 'top';
-  ctx.textAlign = layer.align;
-  const x = layer.align === 'center' ? layer.x + layer.w / 2 : layer.align === 'right' ? layer.x + layer.w : layer.x;
-  lines.forEach((line, i) => {
-    const y = layer.y + i * lineHeight;
-    if (layer.stroke?.width) {
-      ctx.lineJoin = 'round';
-      ctx.miterLimit = 2;
-      ctx.lineWidth = layer.stroke.width * 2;
-      ctx.strokeStyle = layer.stroke.color;
-      ctx.strokeText(line, x, y);
-    }
+  ctx.textAlign = 'left';
+  ctx.lineJoin = 'round';
+  ctx.miterLimit = 2;
+  const startX = (i) => (layer.align === 'center' ? layer.x + (layer.w - widths[i]) / 2 : layer.align === 'right' ? layer.x + layer.w - widths[i] : layer.x);
+  const lineY = (i) => layer.y + i * lineHeight;
+  if (layer.box) drawBox(ctx, layer, layout, startX);
+
+  const effect = layer.effect || 'soft';
+  const stroke = layer.stroke?.width ? layer.stroke : null;
+  const strokeLines = (dx = 0, dy = 0) => {
+    if (!stroke) return;
+    ctx.lineWidth = stroke.width * 2;
+    lines.forEach((line, i) => ctx.strokeText(line, startX(i) + dx, lineY(i) + dy));
+  };
+  if (effect === 'hard') {
+    // A solid offset copy behind the text, the 3D sticker look.
+    const d = layer.fontSize * 0.07;
+    const color = layer.effectColor || '#000000';
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    strokeLines(d, d);
+    lines.forEach((line, i) => ctx.fillText(line, startX(i) + d, lineY(i) + d));
+  }
+  if (effect === 'glow') {
+    ctx.shadowColor = layer.effectColor || '#ffd60a';
+    ctx.shadowBlur = layer.fontSize * 0.3 * scale;
+  }
+  ctx.strokeStyle = stroke?.color || '#000000';
+  strokeLines();
+  if (effect === 'glow' && !stroke) lines.forEach((line, i) => { ctx.fillStyle = layer.color; ctx.fillText(line, startX(i), lineY(i)); });
+  if (effect === 'soft') {
     ctx.shadowColor = 'rgba(0,0,0,0.35)';
-    ctx.shadowBlur = layer.fontSize * 0.08;
-    ctx.shadowOffsetY = layer.fontSize * 0.03;
-    ctx.fillStyle = layer.color;
-    ctx.fillText(line, x, y);
+    ctx.shadowBlur = layer.fontSize * 0.08 * scale;
+    ctx.shadowOffsetY = layer.fontSize * 0.03 * scale;
+  } else {
     ctx.shadowColor = 'transparent';
+  }
+  // Word by word, so a highlighted word gets its own colour.
+  const highlighted = new Set(layer.highlight?.words || []);
+  rows.forEach((row, i) => {
+    let x = startX(i);
+    const y = lineY(i);
+    row.forEach(({ word, index }, k) => {
+      if (k) x += ctx.measureText(' ').width;
+      ctx.fillStyle = highlighted.has(index) ? layer.highlight.color : layer.color;
+      ctx.fillText(word, x, y);
+      x += ctx.measureText(word).width;
+    });
   });
+  ctx.restore();
 }
 
 /**
@@ -230,7 +319,7 @@ export function renderDoc(canvas, doc, { selectedId = null, onImageLoad } = {}) 
   const boxes = {};
   for (const layer of doc.layers) {
     if (layer.type === 'image') drawImageLayer(ctx, layer, onImageLoad);
-    else if (layer.type === 'text') drawText(ctx, layer);
+    else if (layer.type === 'text') { fontReady(layer, onImageLoad); drawText(ctx, layer); }
     else continue;
     boxes[layer.id] = layerBox(ctx, layer);
   }

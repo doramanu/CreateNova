@@ -206,9 +206,17 @@ textarea.transcript { font-family: var(--mono); font-size: 12.5px; min-height: 3
 .layer-props label > span { font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 3px; }
 .layer-props input[type="color"] { width: 44px; height: 34px; padding: 2px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); }
 .layer-props input[type="range"] { width: 100%; }
-.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; }
+.seg { display: inline-flex; flex-shrink: 0; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; }
 .seg button { border: 0; background: var(--surface); padding: 6px 9px; cursor: pointer; font-size: 12px; }
 .seg button[aria-pressed="true"] { background: var(--solid); color: var(--on-solid); }
+.text-fx { display: grid; grid-template-columns: minmax(0, 2fr) auto auto minmax(140px, 1fr); gap: 10px 16px; align-items: start; margin-top: 12px; }
+.text-fx input[type="color"] { width: 44px; height: 34px; padding: 2px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); }
+.text-fx input[type="color"]:disabled { opacity: .4; }
+.text-fx input[type="range"] { width: 100%; }
+.word-picks { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.word-pick { border: 1px solid var(--line-strong); background: var(--surface); color: inherit; border-radius: 6px; padding: 5px 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.word-pick[aria-pressed="true"] { background: #ffd60a; border-color: #ffd60a; color: #111; }
+.tilt-value { min-width: 34px; text-align: right; }
 
 /* ---------- inspector ---------- */
 .flag { border-left: 3px solid var(--info); padding: 8px 10px; background: var(--info-soft); border-radius: 0 6px 6px 0; }
@@ -272,6 +280,8 @@ dialog .dlg-foot { padding: 12px 18px; background: var(--paper); display: flex; 
 @media (max-width: 1180px) {
   :root { --inspector: 300px; }
   .layer-props { grid-template-columns: 1fr 1fr; }
+  .text-fx { grid-template-columns: 1fr 1fr; }
+  .text-fx-words { grid-column: 1 / -1; }
 }
 @media (max-width: 960px) {
   .app, .app.no-inspector { grid-template-columns: 1fr; height: auto; }
@@ -480,6 +490,16 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 .project-card:hover { border-color: var(--accent-ink); transform: translateY(-1px); }
 .option[aria-current] { box-shadow: 0 0 0 1px var(--accent), 0 16px 36px -18px var(--accent); }
 .notice { border-radius: 10px; }
+
+/* ---------- thumbnail fonts (SIL Open Font License, licences in web/fonts) ---------- */
+@font-face { font-family: "Anton"; font-weight: 400; src: url(/fonts/anton-latin-400-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Anton"; font-weight: 400; src: url(/fonts/anton-latin-ext-400-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Bebas Neue"; font-weight: 400; src: url(/fonts/bebas-neue-latin-400-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Bebas Neue"; font-weight: 400; src: url(/fonts/bebas-neue-latin-ext-400-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Montserrat"; font-weight: 900; src: url(/fonts/montserrat-latin-900-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Montserrat"; font-weight: 900; src: url(/fonts/montserrat-latin-ext-900-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Bangers"; font-weight: 400; src: url(/fonts/bangers-latin-400-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Bangers"; font-weight: 400; src: url(/fonts/bangers-latin-ext-400-normal.woff2) format("woff2"); font-display: swap; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 
 /* ---------- dark theme: night sky, aurora and mountains behind frosted-glass panels ---------- */
 @font-face { font-family: "DM Serif Display"; src: url(/fonts/DMSerifDisplay-Regular.ttf) format("truetype"); font-display: swap; }

@@ -20,12 +20,46 @@ export const DEFAULT_PALETTES = {
   custom: ['#1f2937', '#4b5563', '#e5e7eb']
 };
 
-/** Font styles are named, not free-form, so every export renders with fonts the machine is known to have. */
+/**
+ * Font styles are named, not free-form, so every export renders with a font that is there: either one the machine
+ * is known to have, or one CreateNova serves itself (`family`, from web/fonts, all SIL Open Font License).
+ */
 export const FONT_STYLES = {
   display: { label: 'Heavy', stack: '"Arial Black", "Segoe UI Black", Impact, system-ui, sans-serif', weight: 900 },
   condensed: { label: 'Condensed', stack: 'Impact, Haettenschweiler, "Arial Narrow Bold", "Arial Narrow", sans-serif', weight: 400 },
-  rounded: { label: 'Friendly', stack: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif', weight: 800 }
+  rounded: { label: 'Friendly', stack: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif', weight: 800 },
+  anton: { label: 'Anton', family: 'Anton', stack: 'Anton, Impact, "Arial Narrow Bold", sans-serif', weight: 400 },
+  bebas: { label: 'Bebas Neue', family: 'Bebas Neue', stack: '"Bebas Neue", Impact, "Arial Narrow Bold", sans-serif', weight: 400 },
+  montserrat: { label: 'Montserrat Black', family: 'Montserrat', stack: 'Montserrat, "Arial Black", system-ui, sans-serif', weight: 900 },
+  bangers: { label: 'Bangers', family: 'Bangers', stack: 'Bangers, Impact, "Comic Sans MS", sans-serif', weight: 400 }
 };
+
+// Text that pops: highlighted words, a box behind the text, a shadow or glow, and a slight tilt.
+export const TEXT_EFFECTS = ['soft', 'hard', 'glow', 'none']; // no effect field means 'soft', the original look
+export const BOX_STYLES = ['block', 'lines'];
+export const MAX_TILT = 20;
+const MAX_WORDS = 40;
+
+/** The words of a text layer, numbered the way `highlight.words` counts them. */
+export const textWords = (text) => String(text).split(/\s+/).filter(Boolean);
+
+/**
+ * Keeps the same words highlighted after the text is edited: a word still in its place keeps its highlight, and
+ * a highlighted word that moved is found again. Words that are gone lose theirs.
+ */
+export function remapHighlight(before, after, indexes) {
+  const oldWords = textWords(before);
+  const newWords = textWords(after);
+  const keep = new Set();
+  for (const i of indexes) {
+    const word = oldWords[i];
+    if (word === undefined) continue;
+    if (newWords[i] === word && !keep.has(i)) { keep.add(i); continue; }
+    const moved = newWords.findIndex((w, j) => w === word && !keep.has(j));
+    if (moved !== -1) keep.add(moved);
+  }
+  return [...keep].sort((a, b) => a - b);
+}
 
 export function proceduralBackground(seed, palette) {
   return { type: 'procedural', seed: seed >>> 0, palette: palette.slice(0, 3), baseColor: palette[0] };
@@ -152,6 +186,13 @@ export function validateLayerDoc(doc) {
       if (l.stroke && (!HEX.test(l.stroke.color) || !(l.stroke.width >= 0 && l.stroke.width <= 40))) errors.push(`${at}: invalid stroke`);
       if (!['left', 'center', 'right'].includes(l.align)) errors.push(`${at}: align must be left, center or right`);
       if (l.font !== undefined && !(l.font in FONT_STYLES)) errors.push(`${at}: unknown font style`);
+      const words = l.highlight?.words;
+      if (l.highlight !== undefined && !(HEX.test(l.highlight?.color) && Array.isArray(words) && words.length <= MAX_WORDS
+        && words.every((i) => Number.isInteger(i) && i >= 0 && i < MAX_WORDS))) errors.push(`${at}: highlight needs a hex colour and word numbers`);
+      if (l.box !== undefined && !(BOX_STYLES.includes(l.box?.style) && HEX.test(l.box.color))) errors.push(`${at}: box needs a style (${BOX_STYLES.join(' or ')}) and a hex colour`);
+      if (l.effect !== undefined && !TEXT_EFFECTS.includes(l.effect)) errors.push(`${at}: effect must be one of ${TEXT_EFFECTS.join(', ')}`);
+      if (l.effectColor !== undefined && !HEX.test(l.effectColor)) errors.push(`${at}: effectColor must be a hex colour`);
+      if (l.tilt !== undefined && !(Number.isFinite(l.tilt) && Math.abs(l.tilt) <= MAX_TILT)) errors.push(`${at}: tilt must be -${MAX_TILT} to ${MAX_TILT} degrees`);
     } else if (l?.type === 'image') {
       if (typeof l.src !== 'string' || !ASSET_SRC.test(l.src)) errors.push(`${at}: image must point at an uploaded asset`);
       for (const k of ['w', 'h']) if (!Number.isFinite(l[k]) || l[k] < 20 || l[k] > THUMB_W * 2) errors.push(`${at}: ${k} out of range`);

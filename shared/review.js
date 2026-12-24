@@ -33,10 +33,12 @@ function packagingFlags(variant) {
     if (layer.type !== 'text' || !layer.text.trim()) continue;
     const phonePx = layer.fontSize * (PHONE_THUMB_WIDTH / (doc.width || 1280));
     if (phonePx < 11) flags.push({ severity: 'warning', code: 'text-too-small', field: 'thumbnail', match: layer.text, message: `"${layer.text}" renders about ${phonePx.toFixed(0)}px tall on a phone and is hard to read.`, evidence: [], layerId: layer.id });
-    const base = doc.background?.baseColor;
+    // Text on a box is read against the box, not the background.
+    const behind = layer.box?.color || doc.background?.baseColor;
     const hasStroke = layer.stroke && layer.stroke.width >= 4;
-    if (base && !hasStroke && contrastRatio(layer.color, base) < 3) {
-      flags.push({ severity: 'warning', code: 'low-contrast', field: 'thumbnail', match: layer.text, message: `"${layer.text}" has low contrast against the background (${contrastRatio(layer.color, base).toFixed(1)}:1). Add an outline or change the colour.`, evidence: [], layerId: layer.id });
+    if (behind && !hasStroke && contrastRatio(layer.color, behind) < 3) {
+      const against = layer.box ? 'its box' : 'the background';
+      flags.push({ severity: 'warning', code: 'low-contrast', field: 'thumbnail', match: layer.text, message: `"${layer.text}" has low contrast against ${against} (${contrastRatio(layer.color, behind).toFixed(1)}:1). Add an outline or change the colour.`, evidence: [], layerId: layer.id });
     }
   }
   return flags;
