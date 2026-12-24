@@ -886,6 +886,30 @@ try {
   await ev(`document.getElementById('theme-toggle').click(); localStorage.removeItem('cn-theme')`); // back to dark, the default
   ok(`both themes: ${tourPages.length} pages each photographed and audited with the full demo data`);
 
+  // The thumbnail studio on the demo project, for the README: option 3's template gallery, then "Big number"
+  // applied (its "3" comes from the option's own text). Undo leaves the demo as it was.
+  await ev(`location.hash = '#/p/${tested.project.id}/package'`);
+  await waitFor(`document.querySelectorAll('.card.option').length === 3 && document.querySelector('.editor canvas')`, 'demo package');
+  await ev(`document.querySelectorAll('.card.option')[2].click()`);
+  await waitFor(`document.querySelector('.editor h2')?.textContent === 'Option 3 thumbnail'`, 'option 3 in the editor');
+  await click('.editor-tools button', 'Templates');
+  await waitFor(`document.querySelectorAll('dialog[open] .template-tile').length === 7`, 'demo template gallery');
+  await sleep(800); // the previews draw the face photo as it loads
+  await ev(`document.querySelectorAll('.toast').forEach((t) => t.remove())`);
+  await shot('D-templates');
+  await ev(`[...document.querySelectorAll('dialog[open] .template-tile')].find((b) => b.querySelector('strong').textContent === 'Big number').click()`);
+  await sleep(900);
+  await waitFor(`document.querySelector('[data-save]').textContent.startsWith('Saved ·')`, 'demo template saved');
+  const demoStage = await ev(`(() => { const r = document.querySelector('.editor canvas').getBoundingClientRect(); return { x: r.x, y: r.y }; })()`);
+  for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: demoStage.x + 4, y: demoStage.y + 4, button: 'left', clickCount: 1 }); // deselect
+  await ev(`document.querySelector('.editor').scrollIntoView({ block: 'start' }); document.querySelectorAll('.toast').forEach((t) => t.remove())`);
+  await sleep(500);
+  await shot('D-studio');
+  await click('.editor-tools button', 'Undo');
+  await sleep(900);
+  await waitFor(`document.querySelector('[data-save]').textContent.startsWith('Saved ·')`, 'demo template undone');
+  ok('thumbnail studio on the demo project: template gallery and "Big number" applied, photographed for the README, then undone');
+
   // ---------- client state: slow replies, failed saves and pages that finish late ----------
   // A fetch wrapper in the page lets each step slow down or fail one kind of request, as a flaky network would.
   await ev(`(() => {
@@ -905,7 +929,7 @@ try {
     for (const p of list) p.errors = Object.values(await (await fetch('/api/projects/' + p.id + '/review')).json()).reduce((n, r) => n + r.counts.error, 0);
     return list;
   })()`);
-  const editP = generated.find((p) => p.errors === 0);
+  const editP = generated.find((p) => p.errors === 0 && p.id !== tested.project.id); // the demo project has exports already, and the studio step above just saved it
   const slowP = generated.find((p) => p !== editP && p.id !== editP?.id);
   if (!slowP || !editP) throw new Error(`need two generated projects, one without errors: ${JSON.stringify(generated.map((p) => [p.title, p.errors]))}`);
 
@@ -977,7 +1001,7 @@ try {
   await click('.main button.primary', 'Export');
   await waitFor(`document.querySelector('dialog[open]')?.textContent.includes('E2E: a problem only the server saw')`, 'server flags shown');
   await click('dialog[open] button', 'Export anyway');
-  await waitFor(`document.querySelector('a[href$="bundle.zip"]')`, 'export after acknowledging', 20000);
+  await waitFor(`window.__exports >= 2 && document.querySelector('a[href$="bundle.zip"]')`, 'export after acknowledging', 20000);
   const exportPosts = await ev(`window.__exports`);
   if (exportPosts !== 2) throw new Error(`expected 2 export requests, made ${exportPosts}`);
   await ev(`window.fetch = window.__realFetch; delete window.__hooks`);
