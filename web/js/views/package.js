@@ -11,6 +11,7 @@ import { ANGLES } from '/shared/angles.js';
 import { FONT_STYLES, OUTLINE_WIDTHS, GLOW_SIZES, MAX_TILT, MAX_SHAPE_LINE, SHAPES, STICKERS, ADJUSTMENTS, ADJUST_RANGE, shapeLayer, textWords, remapHighlight } from '/shared/layers.js';
 import { placeCutout } from '/shared/cutout.js';
 import { TEMPLATES, applyTemplate } from '/shared/templates.js';
+import { peopleIn, defaultImagePrompt, MAX_IMAGE_PROMPT } from '/shared/imagePrompt.js';
 import { cutOut } from '../cutout.js';
 import { pickAsset } from '../assets.js';
 import { flagKey, REASONS, QUIETABLE, QUIET_AFTER } from '/shared/feedback.js';
@@ -724,17 +725,99 @@ export async function render(ctx) {
       const asset = await pickAsset({ projectId, assets: ctx.bundle.assets, title: 'Add an image layer' });
       if (asset && !editor.addImage(asset)) toast('That is the maximum number of layers.');
     };
+    // The background: one of your photos, one generated from a description (scenes only, never people), your photo
+    // widened to 16:9, or back to the drawn colours.
     const background = async () => {
-      const hasPhoto = editor.doc.background.type === 'image';
+      const bg = editor.doc.background;
+      const hasPhoto = bg.type === 'image';
+      const photoAsset = hasPhoto ? ctx.bundle.assets.find((a) => a.id === bg.assetId) : null;
+      const wide = photoAsset && Math.abs(photoAsset.width / photoAsset.height - 16 / 9) < 0.03;
+      const canGenerate = Boolean(ctx.health?.imageGeneration);
+      const pick = (key, label, note, { disabled = false } = {}) => h('button', {
+        type: 'button', class: 'choice-tile', disabled, onclick: (e) => e.currentTarget.closest('dialog').close(key)
+      }, h('strong', null, label), h('span', { class: 'small muted' }, note));
       const choice = await choose({
         title: 'Background',
-        body: h('p', null, hasPhoto ? 'Use a different photo, or go back to the generated background.' : 'Replace the generated background with one of your images. You can switch back any time.'),
-        actions: [{ key: 'cancel', label: 'Cancel' }, ...(hasPhoto && editor.doc.background.previous ? [{ key: 'generated', label: 'Use generated' }] : []), { key: 'photo', label: 'Choose a photo…', primary: true }]
+        body: h('div', { class: 'stack-sm' },
+          pick('photo', 'Choose a photo…', 'One of your images. Wide (16:9) photos fill it best.'),
+          pick('generate', 'Generate one…', canGenerate
+            ? 'Describe a scene and the image service draws it. Scenes only: never people, so the face is always your own photo.'
+            : 'Off on this copy. Set IMAGE_PROVIDER=pollinations (free) or IMAGE_PROVIDER=openai (your key) to turn it on.', { disabled: !canGenerate }),
+          hasPhoto ? pick('extend', 'Extend this photo to 16:9', wide ? 'It is already 16:9.' : 'Keeps the whole photo and fills the sides with a soft, blurred copy of it.', { disabled: wide || !photoAsset }) : null,
+          hasPhoto && bg.previous ? pick('generated', 'Use generated colours', 'Back to the drawn background this option started with.') : null),
+        actions: [{ key: 'cancel', label: 'Cancel' }]
       });
       if (choice === 'generated') editor.clearBackgroundImage();
       if (choice === 'photo') {
         const asset = await pickAsset({ projectId, assets: ctx.bundle.assets, title: 'Choose a background', hint: 'Fills the whole thumbnail; wide (16:9) photos work best.' });
         if (asset) editor.setBackgroundImage(asset);
+      }
+      if (choice === 'generate') await generateBackground();
+      if (choice === 'extend') await extendBackground(photoAsset);
+    };
+
+    const generateBackground = async () => {
+      const current = view(ctx.bundle.variants.find((x) => x.id === v.id)) || v;
+      const project = ctx.bundle.project;
+      const area = h('textarea', { class: 'input', rows: 3, maxlength: MAX_IMAGE_PROMPT, 'aria-label': 'Describe the background' });
+      area.value = current.imagePrompt || defaultImagePrompt({ topic: project.topic, title: project.title, angleLabel: current.angleLabel });
+      const warn = h('p', { class: 'status small err', 'aria-live': 'polite' });
+      const check = () => { const p = peopleIn(area.value); warn.textContent = p ? `"${p}" asks for a person. Generated backgrounds are scenes only: describe a place or objects.` : ''; return !p; };
+      area.addEventListener('input', check);
+      const slow = /pollinations/.test(ctx.health?.imageProvider || '') ? ' The free service makes one image every 45 seconds, so it can take a minute.' : '';
+      for (;;) {
+        const go = await choose({
+          title: 'Generate a background',
+          body: h('div', { class: 'stack-sm' },
+            h('p', { class: 'muted small' }, `Written from the transcript for this option; change it as you like. No people or faces: add your own photo as a layer.${slow}`),
+            area, warn),
+          actions: [{ key: 'cancel', label: 'Cancel' }, { key: 'go', label: 'Generate', primary: true }]
+        });
+        if (go !== 'go') return;
+        if (check() && area.value.trim().length >= 3) break;
+        toast(warn.textContent || 'Describe the background first.', { error: true });
+      }
+      const ed = editor;
+      toast(`Generating the background…${slow}`);
+      try {
+        const asset = await api.generateBackground(projectId, area.value.trim());
+        ctx.bundle.assets.unshift(asset);
+        if (editor !== ed) { toast('The background is in your images; you switched options while it was being made.'); return; }
+        ed.setBackgroundImage(asset);
+        toast('Background generated. Undo puts the previous one back.');
+      } catch (err) {
+        toast(err.message, { error: true });
+      }
+    };
+
+    // Widens a photo to 16:9 without cropping it: the photo in the middle, a blurred, darkened copy filling the sides.
+    const extendBackground = async (asset) => {
+      const ed = editor;
+      try {
+        const img = new Image();
+        img.src = asset.src;
+        await img.decode();
+        const W = Math.max(1280, Math.min(1920, Math.round(img.naturalHeight * 16 / 9)));
+        const H = Math.round(W * 9 / 16);
+        const c = document.createElement('canvas');
+        c.width = W;
+        c.height = H;
+        const g = c.getContext('2d');
+        const cover = Math.max(W / img.naturalWidth, H / img.naturalHeight) * 1.08;
+        g.filter = 'blur(32px) brightness(0.7)';
+        g.drawImage(img, (W - img.naturalWidth * cover) / 2, (H - img.naturalHeight * cover) / 2, img.naturalWidth * cover, img.naturalHeight * cover);
+        g.filter = 'none';
+        const fit = Math.min(W / img.naturalWidth, H / img.naturalHeight);
+        g.drawImage(img, (W - img.naturalWidth * fit) / 2, (H - img.naturalHeight * fit) / 2, img.naturalWidth * fit, img.naturalHeight * fit);
+        const blob = await new Promise((resolve) => c.toBlob(resolve, 'image/jpeg', 0.9));
+        const name = `${(asset.name || 'Photo').replace(/\.[a-z0-9]+$/i, '').slice(0, 60)} 16x9.jpg`;
+        const wide = await api.uploadAsset(projectId, new File([blob], name, { type: 'image/jpeg' }));
+        ctx.bundle.assets.unshift(wide);
+        if (editor !== ed) { toast('The widened photo is in your images; you switched options while it was being made.'); return; }
+        ed.setBackgroundImage(wide);
+        toast('Photo extended to 16:9. Undo puts the original back.');
+      } catch (err) {
+        toast(err.message || 'The photo could not be extended.', { error: true });
       }
     };
 

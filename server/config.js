@@ -9,6 +9,14 @@ export function loadConfig(env = process.env) {
     // Demo mode is the default: deterministic fixtures, no keys, no network.
     textProvider: env.TEXT_PROVIDER || (hasOpenAI ? 'openai' : 'fixture'),
     imageProvider: env.IMAGE_PROVIDER || 'fixture',
+    // IMAGE_PROVIDER=openai: backgrounds from OpenAI's image API with OPENAI_API_KEY (billed to that key).
+    openaiImage: {
+      model: env.OPENAI_IMAGE_MODEL || 'gpt-image-2',
+      size: env.OPENAI_IMAGE_SIZE || '1536x1024',
+      quality: env.OPENAI_IMAGE_QUALITY || 'medium'
+    },
+    // IMAGE_PROVIDER=pollinations: the free tier allows one image every 45 seconds per network.
+    pollinationsIntervalMs: env.POLLINATIONS_INTERVAL_MS != null && env.POLLINATIONS_INTERVAL_MS !== '' ? Math.max(0, Number(env.POLLINATIONS_INTERVAL_MS) || 0) : 46_000,
     openai: {
       apiKey: env.OPENAI_API_KEY || '',
       model: env.OPENAI_MODEL || 'gpt-4o-mini',

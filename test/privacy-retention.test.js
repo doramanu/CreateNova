@@ -123,7 +123,7 @@ test('projects made before this rule lose the YouTube text they copied, in their
 test('generated backgrounds go with their project and their account; stray ones are swept', async () => {
   const dir = tempDir();
   const assets = path.join(dir, 'assets');
-  const image = createPollinationsImageProvider({ assetsDir: assets, fetchImpl: async () => ({ ok: true, status: 200, arrayBuffer: async () => makePng(64, 36) }) });
+  const image = createPollinationsImageProvider({ assetsDir: assets, minIntervalMs: 0, fetchImpl: async () => ({ ok: true, status: 200, arrayBuffer: async () => makePng(64, 36) }) });
   const srv = await startTestServer({ dataDir: dir, providers: { image }, env: { AUTH: 'on', SIGNUP: 'open' } });
   const files = () => (fs.existsSync(assets) ? fs.readdirSync(assets) : []);
   try {

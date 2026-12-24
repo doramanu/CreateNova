@@ -9,7 +9,7 @@ import { createDemoProject } from './demo.js';
 import { LOCAL_USER_ID } from './db.js';
 import { createFixtureTextProvider } from './providers/fixtureText.js';
 import { createOpenAITextProvider } from './providers/openaiText.js';
-import { createFixtureImageProvider, createPollinationsImageProvider } from './providers/images.js';
+import { createFixtureImageProvider, createPollinationsImageProvider, createOpenAIImageProvider } from './providers/images.js';
 import { createYouTubeDataProvider, createFixtureYouTubeProvider } from './providers/youtube.js';
 import { YouTubeService } from './youtube.js';
 import { EarlyTracker } from './early.js';
@@ -22,9 +22,12 @@ export function createProviders(config) {
   const text = config.textProvider === 'openai'
     ? createOpenAITextProvider(config.openai)
     : createFixtureTextProvider({ failSlots: config.fixtureFailSlots });
+  const assetsDir = path.join(config.dataDir, 'assets');
   const image = config.imageProvider === 'pollinations'
-    ? createPollinationsImageProvider({ assetsDir: path.join(config.dataDir, 'assets') })
-    : createFixtureImageProvider();
+    ? createPollinationsImageProvider({ assetsDir, minIntervalMs: config.pollinationsIntervalMs })
+    : config.imageProvider === 'openai'
+      ? createOpenAIImageProvider({ apiKey: config.openai.apiKey, baseUrl: config.openai.baseUrl, ...config.openaiImage, assetsDir })
+      : createFixtureImageProvider();
   const youtube = config.youtubeProvider === 'youtube' ? createYouTubeDataProvider(config.youtube) : createFixtureYouTubeProvider();
   return { text, image, youtube };
 }
@@ -33,6 +36,8 @@ export function createProviders(config) {
 /** Settings that would leave a shared deployment open are refused at startup, not discovered later. */
 export function checkConfig(config) {
   const problems = [];
+  if (!['fixture', 'pollinations', 'openai'].includes(config.imageProvider)) problems.push(`IMAGE_PROVIDER=${config.imageProvider} is not one of fixture, pollinations, openai`);
+  if (config.imageProvider === 'openai' && !config.openai?.apiKey) problems.push('IMAGE_PROVIDER=openai needs OPENAI_API_KEY');
   if (config.auth && config.signup === 'invite' && config.inviteCode.length < 12) problems.push('AUTH=on with SIGNUP=invite needs an INVITE_CODE of at least 12 characters');
   if (!config.auth && !['127.0.0.1', 'localhost', '::1'].includes(config.host) && !config.allowedHosts.length && config.checkHost) {
     problems.push(`HOST=${config.host} without AUTH=on: other machines would be refused anyway. Set AUTH=on for a shared deployment, or ALLOWED_HOSTS for a trusted network`);
