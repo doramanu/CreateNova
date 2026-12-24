@@ -371,13 +371,16 @@ window.addEventListener('beforeunload', (e) => {
   } catch (err) {
     mount(els.badge, 'Server unreachable');
   }
-  if (ctx.health?.auth) {
-    try {
-      const me = await api.me();
+  // Asked even when the health check failed: /auth/me says by itself whether accounts are on, so a passing hiccup at
+  // boot still shows the sign-in screen rather than a workspace where every request says "Sign in to continue".
+  try {
+    const me = await api.me();
+    if (me.auth) {
+      ctx.health ??= { auth: true, signup: me.signup };
       ctx.user = me.user; // null when not signed in: route() then shows sign-in
       ctx.policyVersion = me.policyVersion;
-    } catch { /* unreachable server: the badge already says so */ }
-  }
+    }
+  } catch { /* unreachable server: the badge already says so */ }
   if (!ctx.signedOutNow && !ctx.needsAgreement) await ctx.refreshProjects();
   route();
 })();

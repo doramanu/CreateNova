@@ -37,9 +37,37 @@ export function icon(name, cls = 'ico') {
   return svg;
 }
 
+// What makes a control "the same one" after a re-render: its id, or its kind and its name as a person hears it.
+const FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
+function focusSignature(e) {
+  if (e.id) return `#${e.id}`;
+  const label = e.getAttribute('aria-label') || (FIELDS.has(e.tagName) ? e.name || '' : e.textContent.trim().slice(0, 80));
+  return [e.tagName, e.type || '', e.getAttribute('role') || '', label].join('|');
+}
+const focusables = (el) => el.querySelectorAll('button, a[href], input, textarea, select, summary, [tabindex]');
+
+/**
+ * Replaces el's children. When the keyboard focus was inside, it goes back to the same control in the new
+ * children (by id, else by kind, name and position), so redrawing a calendar or a checklist after a key press
+ * doesn't drop focus to the page.
+ */
 export function mount(el, ...children) {
+  const active = document.activeElement;
+  let restore = null;
+  if (active && active !== el && el.contains(active)) {
+    const sig = focusSignature(active);
+    restore = { sig, index: [...focusables(el)].filter((x) => focusSignature(x) === sig).indexOf(active) };
+    try { restore.caret = [active.selectionStart, active.selectionEnd]; } catch { /* not a text field */ }
+  }
   el.replaceChildren();
   append(el, children);
+  if (restore && !el.contains(document.activeElement)) {
+    const same = [...focusables(el)].filter((x) => focusSignature(x) === restore.sig && !x.disabled);
+    // A removed row's button hands focus to the one that took its place (or the last one).
+    const next = same[Math.min(Math.max(restore.index, 0), same.length - 1)];
+    next?.focus({ preventScroll: true });
+    if (next && restore.caret?.[0] != null) { try { next.setSelectionRange(...restore.caret); } catch { /* not a text field */ } }
+  }
   return el;
 }
 

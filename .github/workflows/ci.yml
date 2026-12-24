@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [22.x, 24.x]
+        node: [22.x, 24.x, 26.x]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -82,5 +82,10 @@ jobs:
       - name: Smoke test the container
         run: |
           docker run -d --name cn -p 3000:3000 createnova
-          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/api/health && exit 0; sleep 1; done
-          docker logs cn; exit 1
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/api/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:3000/api/health || { docker logs cn; exit 1; }
+      - name: Back up and report from inside the container
+        run: |
+          docker exec cn npm run backup
+          docker exec cn sh -c 'npm run backup -- --verify /backups/$(ls /backups | tail -1)'
+          docker exec cn npm run pilot-report

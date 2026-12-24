@@ -11,6 +11,8 @@ import { isDay } from '../../shared/experiments.js';
 
 const MAX_PERIOD = 40;
 const today = () => new Date().toISOString().slice(0, 10);
+// The latest date it is anywhere on Earth (UTC+14): a creator east of UTC may already be on tomorrow's date.
+const latestDay = () => new Date(Date.now() + 14 * 3_600_000).toISOString().slice(0, 10);
 
 function periodOf(value) {
   const p = String(value ?? '').trim().replace(/\s+/g, ' ');
@@ -21,7 +23,7 @@ function periodOf(value) {
 function dayOf(value) {
   if (value == null || value === '') return today();
   if (!isDay(value)) throw badRequest('capturedOn must be a date (YYYY-MM-DD)');
-  if (value > today()) throw badRequest('capturedOn cannot be in the future');
+  if (value > latestDay()) throw badRequest('capturedOn cannot be in the future');
   return value;
 }
 

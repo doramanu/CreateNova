@@ -101,6 +101,10 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
         "connect-src 'self' https://en.wikipedia.org",        // keyword tool fallback
         "img-src 'self' data: blob: https://i.ytimg.com", // reference thumbnails from the YouTube Data API
         "style-src 'self'",
+        // An injected <base> or <form> could otherwise send relative URLs or a form post to another site.
+        "base-uri 'none'",
+        "form-action 'self'",
+        "object-src 'none'",
         "frame-ancestors 'none'"
       ].join('; '),
       ...(config.secureCookies ? { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' } : {})
@@ -493,6 +497,9 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
     if (err.type === 'entity.parse.failed') return res.status(400).json({ error: { code: 'bad_json', message: 'Request body is not valid JSON.' } });
     if (err instanceof HttpError) return res.status(err.status).json({ error: { code: err.code, message: err.message, details: err.details } });
     if (err.status === 404) return res.status(404).json({ error: { code: 'not_found', message: 'Not found' } });
+    // Static file serving refuses some paths itself (403 for a path outside the folder, 400 for a malformed one).
+    // That is the request's fault, not the server's: say so, and don't log it as a crash.
+    if (err.status >= 400 && err.status < 500) return res.status(err.status).json({ error: { code: 'bad_request', message: 'That path can\'t be served.' } });
     log.error('unhandled error', { path: req.path, error: err.message });
     res.status(500).json({ error: { code: 'internal', message: 'Something went wrong on our side.' } });
   });

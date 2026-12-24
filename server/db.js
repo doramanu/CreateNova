@@ -361,7 +361,12 @@ const MIGRATIONS = [
      owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
      units INTEGER NOT NULL DEFAULT 0,
      PRIMARY KEY (day, api, owner_id)
-   );`
+   );`,
+  // 19: indexes for foreign keys that were searched without one: a project's exports (counted on every project in
+  // the list), and the ideas and lessons a deleted project or test leaves behind.
+  `CREATE INDEX exports_project ON exports(project_id, created_at);
+   CREATE INDEX ideas_project ON ideas(project_id);
+   CREATE INDEX lessons_experiment ON lessons(experiment_id);`
 ];
 
 // `upTo` stops at an older schema version; only the migration tests use it.
@@ -370,6 +375,8 @@ export function openDb(file, { upTo = MIGRATIONS.length } = {}) {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;');
   const current = db.prepare('PRAGMA user_version').get().user_version;
+  // A database made just now, as opposed to one that is merely empty: the demo is seeded only into a new one.
+  Object.defineProperty(db, 'created', { value: current === 0 });
   for (let v = current; v < upTo; v++) {
     const m = typeof MIGRATIONS[v] === 'string' ? { sql: MIGRATIONS[v] } : MIGRATIONS[v];
     // Rebuilding a table means dropping it, which would cascade into its children with foreign keys on.

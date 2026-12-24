@@ -34,8 +34,8 @@ In the editor, change a title to **I Tested 10 Budget Microphones Under $20**.
 > "Ten mics, under twenty dollars. The video tests three, and the cheapest one is twenty-five. Both
 > flags quote the transcript lines that contradict them."
 
-Click **Apply: … 3 Budget Microphones …** and the count is rewritten. The price flag stays: the checker
-only rewrites counts, so change "$20" to "$50" yourself, and it clears. Then mention:
+Click **Apply: Use 3** and the count is rewritten. The price flag has its own fix: **Apply: Use $30**, since the
+cheapest mic in the video is $25. Click it and the title clears. Then mention:
 - The same checker code runs live in the browser and again on the server at export, so the browser
   can't skip it.
 - It was measured on 326 labelled cases. Quote the held-out number, from copy written by someone who

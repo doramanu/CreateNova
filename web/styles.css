@@ -85,6 +85,8 @@ a { color: var(--accent-ink); }
 button, input, textarea, select { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* A hidden file input takes the keyboard focus; the label button in front of it shows the ring. */
+label.btn:has(+ input[type="file"].sr-only:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 .muted { color: var(--muted); }
 .faint { color: var(--faint); }
 .small { font-size: 12px; }
@@ -188,7 +190,7 @@ textarea.transcript { font-family: var(--mono); font-size: 12.5px; min-height: 3
 
 /* ---------- packaging ---------- */
 .option { padding: 10px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; }
-.option[aria-selected="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.option[aria-current] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .option canvas { width: 100%; aspect-ratio: 16 / 9; border-radius: 5px; display: block; background: var(--sunken); }
 .option textarea { font-weight: 600; min-height: 46px; resize: none; }
 .option .failed { aspect-ratio: 16 / 9; border-radius: 5px; background: var(--err-soft); color: var(--err); display: grid; place-items: center; text-align: center; padding: 12px; font-size: 13px; }
@@ -476,7 +478,7 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 .input:focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent); }
 .project-card { transition: border-color .15s, transform .15s; }
 .project-card:hover { border-color: var(--accent-ink); transform: translateY(-1px); }
-.option[aria-selected="true"] { box-shadow: 0 0 0 1px var(--accent), 0 16px 36px -18px var(--accent); }
+.option[aria-current] { box-shadow: 0 0 0 1px var(--accent), 0 16px 36px -18px var(--accent); }
 .notice { border-radius: 10px; }
 
 /* ---------- dark theme: night sky, aurora and mountains behind frosted-glass panels ---------- */
@@ -666,7 +668,7 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 .option .opt-head { min-height: 24px; }
 .opt-label { font-weight: 700; font-size: 15px; color: var(--ink); letter-spacing: .01em; }
 .opt-tick { width: 20px; height: 20px; color: var(--accent-ink); stroke-width: 2.4; visibility: hidden; }
-.option[aria-selected="true"] .opt-tick { visibility: visible; }
+.option[aria-current] .opt-tick { visibility: visible; }
 .title-edit { position: relative; }
 :root[data-theme] .title-edit textarea { display: block; width: 100%; padding-right: 38px; font-size: 14px; line-height: 1.4; overflow: hidden; }
 .title-pencil { position: absolute; top: 11px; right: 11px; width: 16px; height: 16px; color: var(--muted); pointer-events: none; }

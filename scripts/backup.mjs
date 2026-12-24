@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// npm run backup                      -> backups/createnova-<UTC time>/ (DATA_DIR from the environment, default data/)
+// npm run backup                      -> backups/createnova-<UTC time>/ (DATA_DIR from the environment, default data/;
+//                                        BACKUP_DIR sets where backups go, /backups in the Docker image)
 // npm run backup -- --out D:/bk --keep 14
 // npm run backup -- --max-age-days 0     (keeps everything; by default backups older than 30 days are removed)
 // npm run backup -- --verify backups/createnova-20270101-030000Z
@@ -23,7 +24,7 @@ try {
     const keep = Number(opt('keep') || 0);
     const maxAgeDays = opt('max-age-days') === undefined ? BACKUP_MAX_AGE_DAYS : Number(opt('max-age-days'));
     if (![keep, maxAgeDays].every((n) => Number.isInteger(n) && n >= 0)) throw new Error('--keep and --max-age-days take a whole number, 0 or more');
-    const { dir, manifest: m, pruned } = backup({ dataDir, outRoot: path.resolve(opt('out') || 'backups'), keep, maxAgeDays });
+    const { dir, manifest: m, pruned } = backup({ dataDir, outRoot: path.resolve(opt('out') || process.env.BACKUP_DIR || 'backups'), keep, maxAgeDays });
     const rel = path.relative(process.cwd(), dir);
     console.log(`✔ ${rel && !rel.startsWith('..') ? rel : dir}`);
     console.log(`  database: schema v${m.database.schemaVersion}, ${mb(m.database.bytes)}, ${Object.entries(m.database.rows).map(([t, n]) => `${n} ${t}`).join(', ')}`);
