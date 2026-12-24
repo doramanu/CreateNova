@@ -10,7 +10,14 @@
 
 ## Features
 
-- **Three framings per video.** *Outcome*, *Problem* and *Proof*, each with a title and an editable thumbnail: text and image layers, your face photo, backgrounds, undo/redo and full version history.
+- **Three framings per video.** *Outcome*, *Problem* and *Proof*, each with a title and a thumbnail you can edit, with undo/redo and full version history.
+- **Thumbnail studio.**
+  - **Templates:** seven proven layouts (face + 3 words, big number, before/after, versus, arrow reveal, headline bar, shock), filled with the option's own words, your brand and your face.
+  - **Cut-out:** remove the background from your photo in the browser, then add an outline or a glow.
+  - **Text that pops:** bold display fonts, highlighted words, a box or bars behind the text, hard shadow or glow, and tilt.
+  - **Shapes and stickers:** arrows, circles, boxes and emoji stickers.
+  - **Layer tools:** rotate, flip, hide, lock, duplicate and snapping guides, plus brightness, contrast and saturation for photos.
+- **Backgrounds.** Your own photo, a photo extended to 16:9, or one generated from a description written from the transcript (Pollinations for free, or OpenAI with your key). Generated backgrounds are scenes only: CreateNova never generates people, so the face in a thumbnail is always your own photo.
 - **Promise checking.** Every title and thumbnail is checked against the transcript as you type: counts, prices, durations, first-person claims, absolute words, and titles too close to a reference. Each flag shows its evidence, and most come with a one-click fix.
 - **Brand kit.** Colours, text style and your photo, applied to new options automatically or to existing ones in one click.
 - **Export.** A phone-feed preview and a checklist (1280×720, PNG or JPEG, under 2 MB), then a ZIP with the images, `titles.txt` and a manifest that pins each file to the exact version exported.
@@ -26,6 +33,7 @@
 
 | | |
 | --- | --- |
+| ![Templates: seven layouts drawn with option 3's own words and face; the big number 3 comes from its text, and Versus is greyed out because the option has no "A vs B".](docs/screenshots/templates-dark.png) | ![The thumbnail editor with the Big number template applied: a huge 3, "MICS TESTED" on bars, the presenter cut-out on the right, and the layer list beside it.](docs/screenshots/studio-dark.png) |
 | ![Home: a drop zone for a transcript, recent projects and shortcuts, under an aurora with mountains below.](docs/screenshots/home-dark.png) | ![Brand kit: palette, text and outline colours and lettering, with live previews of all three thumbnails.](docs/screenshots/brand-dark.png) |
 | ![Results: the Studio verdict and watch-time share per option beside the published video, whose first 30 hours read 1.5× the channel's usual, drawn against the usual curve.](docs/screenshots/results-dark.png) | ![Export: a phone-feed preview of the thumbnails, the size and format checklist, and the files ready to download.](docs/screenshots/export-dark.png) |
 | ![Search competition: the phrase "budget microphone" reads as an opening, with two small channels marked as keeping up in the table of top results.](docs/screenshots/search-dark.png) | ![Insights: wins per framing and title pattern next to what chance alone would give, with a warning that one test is an anecdote.](docs/screenshots/insights-dark.png) |
@@ -58,7 +66,8 @@ All settings are optional and go in `.env`; see [.env.example](.env.example).
 | Variable | Effect |
 | --- | --- |
 | `OPENAI_API_KEY` | Live text generation instead of the offline generator |
-| `IMAGE_PROVIDER=pollinations` | Generated background images |
+| `IMAGE_PROVIDER=pollinations` | Generated backgrounds from Pollinations' free service: one image every 45 seconds, with a small watermark |
+| `IMAGE_PROVIDER=openai` | Generated backgrounds from OpenAI's image API with `OPENAI_API_KEY`, billed to that key (`OPENAI_IMAGE_MODEL`, `OPENAI_IMAGE_SIZE`, `OPENAI_IMAGE_QUALITY`) |
 | `YOUTUBE_API_KEY` | Real public YouTube data on the research board, radar and search competition (otherwise fictional demo channels). A search phrase costs 102 units of the daily budget (`YOUTUBE_DAILY_UNITS`, 2,000 by default) and is cached for a day. With accounts on, each account may spend a quarter of it (`YOUTUBE_ACCOUNT_UNITS`) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY` | The YouTube Analytics connection on Insights (read-only). Off without them; setup in [OPERATIONS.md](docs/OPERATIONS.md#connecting-youtube-analytics) |
 | `AUTH=on` | Accounts, for sharing one server; put HTTPS in front ([OPERATIONS.md](docs/OPERATIONS.md)) |
@@ -75,7 +84,7 @@ npm run eval     # promise-checker accuracy on labelled cases
 ```
 
 CI runs on every push and pull request:
-- **Tests** on Node 22 and 24.
+- **Tests** on Node 22, 24 and 26.
 - **Browser end-to-end run.** It covers every stage and both themes, with an accessibility audit (WCAG AA contrast, headings, names, keyboard focus) on every screen.
 - **Checker eval.** It fails if accuracy drops below [`eval/baseline.json`](eval/baseline.json).
 - **Docker build and health check.**
@@ -85,14 +94,14 @@ CI runs on every push and pull request:
 ```mermaid
 flowchart LR
   subgraph Browser
-    UI["Workspace UI<br/>vanilla ES modules"] --> Canvas["Canvas thumbnail editor"]
+    UI["Workspace UI<br/>vanilla ES modules"] --> Canvas["Canvas thumbnail editor<br/>templates, cut-out model"]
     UI --> SharedB["shared/: transcript parser,<br/>promise checker"]
   end
   subgraph Server["Node + Express"]
     API["REST API"] --> Store[("SQLite")]
     API --> Jobs["Job runner<br/>retries, partial results"]
     Jobs --> Text["Text provider<br/>offline or OpenAI"]
-    Jobs --> Img["Image provider<br/>offline or Pollinations"]
+    Jobs --> Img["Image provider<br/>offline, Pollinations or OpenAI"]
     API --> YT["YouTube service<br/>quota, cache"] --> YTP["Video metadata<br/>demo or Data API"]
     API --> GA["Analytics connection<br/>Google sign-in, read-only"]
     API --> SharedS["shared/: same checker,<br/>re-run at export"]
@@ -135,4 +144,5 @@ docs/       Architecture, operations, roadmap
 - **No search volumes.** The search competition read describes the results YouTube returns for a phrase. It can't say how many people search for it, because YouTube doesn't publish that.
 - **Impressions and CTR come from the CSV.** The YouTube Analytics API doesn't provide them, so even with the connection, those two numbers come from a Studio export.
 - **Public numbers are kept 30 days.** YouTube's policies allow no longer, so without the Analytics connection, early performance compares against the last month's uploads only.
+- **The cut-out finds people.** The in-browser model separates a person from the background; it won't cut out a product or an object.
 - **Single-user by default.** CreateNova is a local app that only answers on localhost; turn on accounts to share a server.
