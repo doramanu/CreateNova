@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { h, mount, toast, choose, highlight, timeAgo, icon } from '../dom.js';
-import { renderDoc } from '../render.js';
+import { renderDoc, drawShape } from '../render.js';
 import { ThumbnailEditor } from '../editor.js';
 import { reviewPackage } from '/shared/review.js';
 import { visualSignature } from '/shared/visual.js';
@@ -8,7 +8,7 @@ import { SOURCE_LABEL } from './research.js';
 import { applySuggestion } from '/shared/rewrite.js';
 import { formatTimestamp } from '/shared/transcript.js';
 import { ANGLES } from '/shared/angles.js';
-import { FONT_STYLES, OUTLINE_WIDTHS, GLOW_SIZES, MAX_TILT, textWords, remapHighlight } from '/shared/layers.js';
+import { FONT_STYLES, OUTLINE_WIDTHS, GLOW_SIZES, MAX_TILT, MAX_SHAPE_LINE, SHAPES, STICKERS, ADJUSTMENTS, ADJUST_RANGE, shapeLayer, textWords, remapHighlight } from '/shared/layers.js';
 import { placeCutout } from '/shared/cutout.js';
 import { cutOut } from '../cutout.js';
 import { pickAsset } from '../assets.js';
@@ -413,29 +413,69 @@ export async function render(ctx) {
     const edgeGlow = h('select', { class: 'input', 'aria-label': 'Image glow' },
       Object.keys(GLOW_SIZES).map((k) => h('option', { value: k }, sizeLabel(k))));
     const edgeGlowColor = h('input', { type: 'color', value: '#ffd60a', 'aria-label': 'Image glow colour' });
+    // Brightness, contrast and saturation of the photo, each 100% when untouched.
+    const adjustInputs = Object.fromEntries(Object.entries(ADJUSTMENTS).map(([key, label]) => [key,
+      h('input', { type: 'range', min: ADJUST_RANGE[0], max: ADJUST_RANGE[1], step: 1, value: 100, 'aria-label': label })]));
+    const adjustValues = Object.fromEntries(Object.keys(ADJUSTMENTS).map((key) => [key, h('span', { class: 'small muted tilt-value', 'aria-hidden': 'true' })]));
+    const adjustReset = h('button', { class: 'btn small ghost', type: 'button' }, 'Reset');
     const imageProps = h('div', { class: 'stack-sm hidden', style: { marginTop: '12px' } },
       h('div', { class: 'row wrap', style: { gap: '16px', alignItems: 'flex-start' } },
         h('div', null, caption('Cut-out'), h('div', { class: 'row' }, cutoutBtn)),
         h('div', null, caption('Outline'), h('div', { class: 'row' }, edgeOutline, edgeOutlineColor)),
         h('div', null, caption('Glow'), h('div', { class: 'row' }, edgeGlow, edgeGlowColor)),
         h('label', { style: { minWidth: '200px' } }, caption('Opacity'), opacityInput)),
+      h('div', { class: 'adjust-row' },
+        Object.entries(ADJUSTMENTS).map(([key, label]) => h('label', null, caption(label), h('div', { class: 'row' }, adjustInputs[key], adjustValues[key]))),
+        h('div', null, caption('\u00a0'), adjustReset)),
       cutoutStatus,
       imageInfoText);
 
+    // Shapes: colour, line, filled or not, and an outline that sets them off the picture.
+    const shapeColor = h('input', { type: 'color', value: '#ff2d2d', 'aria-label': 'Shape colour' });
+    const shapeLine = h('input', { type: 'range', min: 2, max: MAX_SHAPE_LINE, step: 1, 'aria-label': 'Line thickness' });
+    const shapeLineWrap = h('label', null, caption('Line'), shapeLine);
+    const shapeFill = h('button', { type: 'button', 'aria-pressed': 'false' }, 'Filled');
+    const shapeFillWrap = h('div', null, caption('Fill'), h('div', { class: 'seg' }, shapeFill));
+    const shapeOutline = h('select', { class: 'input', 'aria-label': 'Shape outline' },
+      Object.keys(OUTLINE_WIDTHS).map((k) => h('option', { value: k }, sizeLabel(k))));
+    const shapeOutlineColor = h('input', { type: 'color', value: '#ffffff', 'aria-label': 'Shape outline colour' });
+    const shapeProps = h('div', { class: 'row wrap shape-props hidden' },
+      h('label', null, caption('Colour'), shapeColor),
+      shapeLineWrap, shapeFillWrap,
+      h('div', null, caption('Outline'), h('div', { class: 'row' }, shapeOutline, shapeOutlineColor)));
+
+    // Turning and mirroring, for everything but text (text has its tilt).
+    const rotateInput = h('input', { type: 'range', min: -180, max: 180, step: 1, 'aria-label': 'Rotation in degrees' });
+    const rotateValue = h('span', { class: 'small muted tilt-value', 'aria-hidden': 'true' });
+    const flipBtn = h('button', { type: 'button', 'aria-pressed': 'false' }, 'Flip');
+    const turnProps = h('div', { class: 'row wrap turn-props hidden' },
+      h('label', null, caption('Rotate'), h('div', { class: 'row' }, rotateInput, rotateValue)),
+      h('div', null, caption('Mirror'), h('div', { class: 'seg' }, flipBtn)));
+
     const forwardBtn = h('button', { class: 'btn small', type: 'button', title: 'Bring forward', onclick: () => editor.moveSelected(1) }, '↑ Forward');
     const backBtn = h('button', { class: 'btn small', type: 'button', title: 'Send backward', onclick: () => editor.moveSelected(-1) }, '↓ Back');
+    const duplicateBtn = h('button', { class: 'btn small', type: 'button', title: 'Duplicate (Ctrl+D)', onclick: () => { if (!editor.duplicateSelected()) toast('That is the maximum number of layers.'); } }, 'Duplicate');
+    const removeBtn = h('button', { class: 'btn small ghost danger', type: 'button', onclick: () => editor.removeSelected() }, 'Remove');
     const layerList = h('ul', { class: 'layer-list', 'aria-label': 'Layers, front to back' });
+    const kindOf = (l) => (l.type === 'image' ? (l.role === 'face' ? 'Face' : 'Image') : l.type === 'shape' ? SHAPES[l.shape] : l.type === 'sticker' ? 'Sticker' : 'Text');
+    const nameOf = (l) => (l.type === 'text' ? (l.text || '(empty)').slice(0, 22) : l.type === 'sticker' ? l.emoji : `${l.w}×${l.h}`);
     const renderLayers = () => {
       const doc = editor.doc;
-      mount(layerList, [...doc.layers].reverse().map((l) => h('li', null, h('button', {
-        type: 'button', 'aria-pressed': String(l.id === editor.selectedId), onclick: () => editor.select(l.id)
-      }, h('span', { class: 'kind' }, l.type === 'image' ? (l.role === 'face' ? 'Face' : 'Image') : 'Text'),
-      h('span', null, l.type === 'text' ? (l.text || '(empty)').slice(0, 22) : `${l.w}×${l.h}`)))),
+      mount(layerList, [...doc.layers].reverse().map((l) => h('li', { class: `layer-row${l.hidden ? ' is-hidden' : ''}` },
+        h('button', { type: 'button', class: 'layer-pick', 'aria-pressed': String(l.id === editor.selectedId), onclick: () => editor.select(l.id) },
+          h('span', { class: 'kind' }, kindOf(l)), h('span', { class: 'layer-name' }, nameOf(l))),
+        h('button', { type: 'button', class: 'layer-toggle', 'aria-pressed': String(Boolean(l.hidden)), title: l.hidden ? 'Show' : 'Hide',
+          'aria-label': `${l.hidden ? 'Show' : 'Hide'} ${kindOf(l)} ${nameOf(l)}`, onclick: () => editor.toggle(l.id, 'hidden') }, icon(l.hidden ? 'eye-off' : 'eye')),
+        h('button', { type: 'button', class: 'layer-toggle', 'aria-pressed': String(Boolean(l.locked)), title: l.locked ? 'Unlock' : 'Lock',
+          'aria-label': `${l.locked ? 'Unlock' : 'Lock'} ${kindOf(l)} ${nameOf(l)}`, onclick: () => editor.toggle(l.id, 'locked') }, icon(l.locked ? 'lock' : 'unlock')))),
       h('li', null, h('div', { class: 'muted small', style: { padding: '4px 8px' } },
         `Background: ${doc.background.type === 'image' ? 'photo' : 'generated'}`)));
       const i = doc.layers.findIndex((l) => l.id === editor.selectedId);
       forwardBtn.disabled = i < 0 || i === doc.layers.length - 1;
       backBtn.disabled = i <= 0;
+      duplicateBtn.disabled = i < 0;
+      removeBtn.disabled = i < 0 || Boolean(doc.layers[i]?.locked);
+      removeBtn.title = doc.layers[i]?.locked ? 'Unlock the layer to remove it' : '';
     };
 
     const syncButtons = () => { undoBtn.disabled = !editor.canUndo; redoBtn.disabled = !editor.canRedo; renderLayers(); };
@@ -450,7 +490,28 @@ export async function render(ctx) {
       onSelect: (layer) => {
         props.classList.toggle('hidden', layer?.type !== 'text');
         imageProps.classList.toggle('hidden', layer?.type !== 'image');
+        shapeProps.classList.toggle('hidden', layer?.type !== 'shape');
+        turnProps.classList.toggle('hidden', !layer || layer.type === 'text');
+        if (layer && layer.type !== 'text') {
+          rotateInput.value = layer.rotation || 0;
+          rotateValue.textContent = `${layer.rotation || 0}°`;
+          flipBtn.setAttribute('aria-pressed', String(Boolean(layer.flip)));
+        }
+        if (layer?.type === 'shape') {
+          shapeColor.value = layer.color;
+          shapeLine.value = layer.line;
+          shapeLineWrap.classList.toggle('hidden', layer.shape === 'arrow' || layer.fill);
+          shapeFillWrap.classList.toggle('hidden', layer.shape === 'arrow');
+          shapeFill.setAttribute('aria-pressed', String(layer.fill));
+          shapeOutline.value = nearestKey(OUTLINE_WIDTHS, layer.outline?.width || 0);
+          if (layer.outline) shapeOutlineColor.value = layer.outline.color;
+        }
         if (layer?.type === 'image') {
+          for (const key of Object.keys(ADJUSTMENTS)) {
+            const value = layer.adjust?.[key] ?? 100;
+            adjustInputs[key].value = value;
+            adjustValues[key].textContent = `${value}%`;
+          }
           opacityInput.value = Math.round((layer.opacity ?? 1) * 100);
           edgeOutline.value = nearestKey(OUTLINE_WIDTHS, layer.outline?.width || 0);
           edgeGlow.value = nearestKey(GLOW_SIZES, layer.glow?.size || 0);
@@ -535,6 +596,64 @@ export async function render(ctx) {
     edgeGlow.addEventListener('change', setGlow);
     edgeGlowColor.addEventListener('change', setGlow);
 
+    // Sliders make one undo step per drag.
+    const slider = (input, apply) => {
+      let checkpoint = true;
+      input.addEventListener('pointerdown', () => { checkpoint = true; });
+      input.addEventListener('keydown', () => { checkpoint = true; });
+      input.addEventListener('input', () => { if (editor.selected && apply(editor.selected, Number(input.value), checkpoint) !== false) checkpoint = false; });
+      input.addEventListener('change', () => { checkpoint = true; });
+    };
+    for (const key of Object.keys(ADJUSTMENTS)) {
+      slider(adjustInputs[key], (l, value, checkpoint) => {
+        if (l.type !== 'image') return false;
+        adjustValues[key].textContent = `${value}%`;
+        const adjust = { ...l.adjust, [key]: value };
+        if (value === 100) delete adjust[key];
+        editor.update(l.id, { adjust: Object.keys(adjust).length ? adjust : undefined }, { checkpoint });
+      });
+    }
+    adjustReset.addEventListener('click', () => { const l = editor.selected; if (l?.type === 'image' && l.adjust) editor.update(l.id, { adjust: undefined }); });
+    slider(rotateInput, (l, value, checkpoint) => {
+      if (l.type === 'text') return false;
+      rotateValue.textContent = `${value}°`;
+      editor.update(l.id, { rotation: value || undefined }, { checkpoint });
+    });
+    flipBtn.addEventListener('click', () => { const l = editor.selected; if (l && l.type !== 'text') editor.update(l.id, { flip: l.flip ? undefined : true }); });
+    shapeColor.addEventListener('change', () => { const l = editor.selected; if (l?.type === 'shape') editor.update(l.id, { color: shapeColor.value }); });
+    slider(shapeLine, (l, value, checkpoint) => { if (l.type !== 'shape') return false; editor.update(l.id, { line: value }, { checkpoint }); });
+    shapeFill.addEventListener('click', () => { const l = editor.selected; if (l?.type === 'shape' && l.shape !== 'arrow') editor.update(l.id, { fill: !l.fill }); });
+    const setShapeOutline = () => { const l = editor.selected; if (l?.type === 'shape') editor.update(l.id, { outline: { color: shapeOutlineColor.value, width: OUTLINE_WIDTHS[shapeOutline.value] } }); };
+    shapeOutline.addEventListener('change', setShapeOutline);
+    shapeOutlineColor.addEventListener('change', setShapeOutline);
+
+    // One picker for both: tiles that add the shape or sticker and close the dialog.
+    const addShapeOrSticker = async () => {
+      const tile = (key, label, content) => h('button', { type: 'button', class: 'pick-tile', 'aria-label': label, title: label,
+        onclick: (e) => e.currentTarget.closest('dialog').close(key) }, content);
+      const shapeIcon = (shape) => {
+        const c = h('canvas', { width: 96, height: 64, 'aria-hidden': 'true' });
+        const g = c.getContext('2d');
+        g.scale(96 / 300, 64 / 200);
+        const box = shape === 'circle' ? { x: 80, y: 30, w: 140, h: 140 } : { x: 30, y: 40, w: 240, h: 120 };
+        drawShape(g, { ...shapeLayer('preview', shape), ...box });
+        return c;
+      };
+      const picked = await choose({
+        title: 'Add a shape or sticker',
+        body: h('div', { class: 'stack-sm' },
+          h('h3', null, 'Shapes'),
+          h('div', { class: 'pick-grid shapes' }, Object.entries(SHAPES).map(([key, label]) => tile(`shape:${key}`, label, [shapeIcon(key), h('span', { class: 'small' }, label)]))),
+          h('h3', null, 'Stickers'),
+          h('div', { class: 'pick-grid' }, STICKERS.map((emoji) => tile(`sticker:${emoji}`, `Sticker ${emoji}`, h('span', { class: 'pick-emoji' }, emoji))))),
+        actions: [{ key: 'cancel', label: 'Cancel' }]
+      });
+      if (!picked) return;
+      const [kind, value] = [picked.slice(0, picked.indexOf(':')), picked.slice(picked.indexOf(':') + 1)];
+      const ok = kind === 'shape' ? editor.addShape(value) : editor.addSticker(value);
+      if (!ok) toast('That is the maximum number of layers.');
+    };
+
     // Cuts the person out of the selected photo, saves the cut-out as a new image, and puts it exactly where
     // the person was. The original photo stays in the library, and Undo brings it back.
     cutoutBtn.addEventListener('click', async () => {
@@ -590,17 +709,17 @@ export async function render(ctx) {
         undoBtn, redoBtn,
         h('button', { class: 'btn small', type: 'button', onclick: () => { if (!editor.addText({ font: ctx.bundle.project.brand?.font || 'display', color: ctx.bundle.project.brand?.textColor || '#ffffff' })) toast('That is the maximum number of layers.'); } }, 'Add text'),
         h('button', { class: 'btn small', type: 'button', onclick: addImage }, 'Add image'),
+        h('button', { class: 'btn small', type: 'button', onclick: addShapeOrSticker }, 'Shapes & stickers'),
         h('button', { class: 'btn small', type: 'button', onclick: background }, 'Background'),
         h('button', { class: 'btn small', type: 'button', onclick: () => showHistory(v.id) }, 'History')),
       h('div', { class: 'editor-body' },
         h('div', null,
           h('div', { class: 'editor-stage' }, canvas),
-          h('p', { class: 'faint small', style: { marginTop: '6px' } }, 'Drag a layer to move it, drag the blue corner to resize. Arrow keys nudge (Shift for bigger steps), Delete removes.')),
+          h('p', { class: 'faint small', style: { marginTop: '6px' } }, 'Drag a layer to move it; it snaps to the edges, the centre and other layers (hold Alt to drag freely). Drag the blue corner to resize. Arrow keys nudge (Shift for bigger steps), Ctrl+D duplicates, Delete removes.')),
         h('div', { class: 'stack-sm' },
           h('h3', null, 'Layers'), layerList,
-          h('div', { class: 'row wrap' }, forwardBtn, backBtn,
-            h('button', { class: 'btn small ghost danger', type: 'button', onclick: () => editor.removeSelected() }, 'Remove')))),
-      props, textFx, imageProps);
+          h('div', { class: 'row wrap' }, forwardBtn, backBtn, duplicateBtn, removeBtn))),
+      props, textFx, shapeProps, turnProps, imageProps);
     editor.load(v.layers);
   }
 

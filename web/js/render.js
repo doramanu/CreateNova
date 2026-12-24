@@ -1,7 +1,7 @@
 // Renders a layer document to a canvas. The same code draws card previews, the editor,
 // the phone preview and the full-size export, so what you see is what you export.
 
-import { FONT_STYLES } from '/shared/layers.js';
+import { FONT_STYLES, angleOf, adjustFilter } from '/shared/layers.js';
 
 const images = new Map();
 const fontOf = (layer) => FONT_STYLES[layer.font] || FONT_STYLES.display;
@@ -40,9 +40,10 @@ export function loadImage(src) {
  * Throws when one can't be loaded: an export with a grey box where the photo should be is worse than none.
  */
 export async function whenReady(doc) {
-  const srcs = doc.layers.filter((l) => l.type === 'image').map((l) => l.src);
+  const shown = doc.layers.filter((l) => !l.hidden);
+  const srcs = shown.filter((l) => l.type === 'image').map((l) => l.src);
   if (doc.background?.type === 'image') srcs.push(doc.background.src);
-  const [loaded] = await Promise.all([Promise.all(srcs.map(loadImage)), Promise.all(doc.layers.filter((l) => l.type === 'text').map(loadFont))]);
+  const [loaded] = await Promise.all([Promise.all(srcs.map(loadImage)), Promise.all(shown.filter((l) => l.type === 'text').map(loadFont))]);
   if (loaded.some((img) => !img)) {
     throw new Error('An image in this thumbnail could not be loaded. Check your connection and try again, or replace the image in the editor.');
   }
@@ -89,9 +90,22 @@ function silhouette(img, w, h, width, color) {
   return c;
 }
 
+/** Turns the canvas so the layer draws rotated about its centre, and mirrored when flipped. */
+function orient(ctx, layer, box) {
+  const angle = angleOf(layer);
+  if (!angle && !layer.flip) return;
+  const cx = box.x + box.w / 2;
+  const cy = box.y + box.h / 2;
+  ctx.translate(cx, cy);
+  if (angle) ctx.rotate((angle * Math.PI) / 180);
+  if (layer.flip) ctx.scale(-1, 1);
+  ctx.translate(-cx, -cy);
+}
+
 function drawImageLayer(ctx, layer, onImageLoad) {
   const img = readyImage(layer.src, onImageLoad);
   ctx.save();
+  orient(ctx, layer, layer);
   ctx.globalAlpha = layer.opacity ?? 1;
   if (img) {
     const width = layer.outline?.width || 0;
@@ -106,11 +120,79 @@ function drawImageLayer(ctx, layer, onImageLoad) {
       ctx.shadowBlur = 0;
     }
     if (edge) ctx.drawImage(edge, layer.x - width, layer.y - width);
+    ctx.filter = adjustFilter(layer.adjust); // the photo only, not its outline
     ctx.drawImage(img, layer.x, layer.y, layer.w, layer.h);
+    ctx.filter = 'none';
   } else {
     ctx.fillStyle = 'rgba(255,255,255,0.15)';
     ctx.fillRect(layer.x, layer.y, layer.w, layer.h);
   }
+  ctx.restore();
+}
+
+/** The path of a shape inside its box. Rings are inset by half their line so the line stays inside the box. */
+function shapePath(ctx, layer) {
+  const { x, y, w, h } = layer;
+  ctx.beginPath();
+  if (layer.shape === 'arrow') {
+    // Pointing right; rotate the layer to point it anywhere.
+    const head = Math.min(w * 0.45, h * 0.9);
+    const shaft = h * 0.42;
+    const mid = y + h / 2;
+    ctx.moveTo(x, mid - shaft / 2);
+    ctx.lineTo(x + w - head, mid - shaft / 2);
+    ctx.lineTo(x + w - head, y);
+    ctx.lineTo(x + w, mid);
+    ctx.lineTo(x + w - head, y + h);
+    ctx.lineTo(x + w - head, mid + shaft / 2);
+    ctx.lineTo(x, mid + shaft / 2);
+    ctx.closePath();
+    return;
+  }
+  const inset = layer.fill ? 0 : layer.line / 2;
+  const iw = Math.max(1, w - 2 * inset);
+  const ih = Math.max(1, h - 2 * inset);
+  if (layer.shape === 'circle') ctx.ellipse(x + w / 2, y + h / 2, iw / 2, ih / 2, 0, 0, 2 * Math.PI);
+  else if (ctx.roundRect) ctx.roundRect(x + inset, y + inset, iw, ih, Math.min(w, h) * 0.06);
+  else ctx.rect(x + inset, y + inset, iw, ih);
+}
+
+export function drawShape(ctx, layer) {
+  ctx.save();
+  orient(ctx, layer, layer);
+  ctx.lineJoin = 'round';
+  const solid = layer.shape === 'arrow' || layer.fill;
+  const edge = layer.outline?.width ? layer.outline : null;
+  shapePath(ctx, layer);
+  if (edge) {
+    // The outline sits behind the shape and shows round its edge.
+    ctx.strokeStyle = edge.color;
+    ctx.lineWidth = (solid ? 0 : layer.line) + 2 * edge.width;
+    ctx.stroke();
+  }
+  if (solid) {
+    ctx.fillStyle = layer.color;
+    ctx.fill();
+  } else {
+    ctx.strokeStyle = layer.color;
+    ctx.lineWidth = layer.line;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+const EMOJI_FONT = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+
+function drawSticker(ctx, layer) {
+  ctx.save();
+  orient(ctx, layer, layer);
+  ctx.font = `${Math.round(layer.h * 0.82)}px ${EMOJI_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  // Centred on the glyph's own ink, since emoji fonts sit at different heights.
+  const m = ctx.measureText(layer.emoji);
+  const y = layer.y + layer.h / 2 + ((m.actualBoundingBoxAscent || 0) - (m.actualBoundingBoxDescent || 0)) / 2;
+  ctx.fillText(layer.emoji, layer.x + layer.w / 2, y);
   ctx.restore();
 }
 
@@ -192,12 +274,14 @@ export function layoutText(ctx, layer) {
   return { lines, rows, widths, lineHeight, height: Math.max(lineHeight, lines.length * lineHeight) };
 }
 
-/** Bounding box of a layer in document coordinates (before any tilt). */
+/** A layer's box in document coordinates before it is turned, and the angle it is turned by about its centre. */
 export function layerBox(ctx, layer) {
-  if (layer.type === 'image') return { x: layer.x, y: layer.y, w: layer.w, h: layer.h };
+  const angle = angleOf(layer);
+  if (layer.type !== 'text') return { x: layer.x, y: layer.y, w: layer.w, h: layer.h, angle };
   const { height } = layoutText(ctx, layer);
-  return { x: layer.x, y: layer.y, w: layer.w, h: height };
+  return { x: layer.x, y: layer.y, w: layer.w, h: height, angle };
 }
+
 
 // Fonts CreateNova serves load on first use. Until then a preview draws with the fallback and draws again once
 // the font is in; an export waits for it (see whenReady).
@@ -246,13 +330,7 @@ function drawText(ctx, layer) {
   // Canvas shadows ignore the transform, so they are scaled by hand to look the same in small previews.
   const scale = ctx.getTransform().a;
   ctx.save();
-  if (layer.tilt) {
-    const cx = layer.x + layer.w / 2;
-    const cy = layer.y + height / 2;
-    ctx.translate(cx, cy);
-    ctx.rotate((layer.tilt * Math.PI) / 180);
-    ctx.translate(-cx, -cy);
-  }
+  orient(ctx, layer, { x: layer.x, y: layer.y, w: layer.w, h: height });
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
   ctx.lineJoin = 'round';
@@ -307,10 +385,11 @@ function drawText(ctx, layer) {
 }
 
 /**
- * Draws `doc` scaled to fill `canvas`. With `selectedId`, also draws the selection box and resize handle.
- * @returns {Record<string, {x:number,y:number,w:number,h:number}>} layer boxes in document coordinates
+ * Draws `doc` scaled to fill `canvas`. Hidden layers are left out. With `selectedId`, also draws the selection
+ * box and, unless the layer is locked, its resize handle; `guides` are snapping lines ({x} or {y}) shown while dragging.
+ * @returns {Record<string, {x:number,y:number,w:number,h:number,angle:number}>} boxes of the layers drawn, in document coordinates
  */
-export function renderDoc(canvas, doc, { selectedId = null, onImageLoad } = {}) {
+export function renderDoc(canvas, doc, { selectedId = null, onImageLoad, guides = [] } = {}) {
   const ctx = canvas.getContext('2d');
   const scale = canvas.width / doc.width;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -318,21 +397,39 @@ export function renderDoc(canvas, doc, { selectedId = null, onImageLoad } = {}) 
   drawBackground(ctx, doc.background, doc.width, doc.height, onImageLoad);
   const boxes = {};
   for (const layer of doc.layers) {
+    if (layer.hidden) continue;
     if (layer.type === 'image') drawImageLayer(ctx, layer, onImageLoad);
     else if (layer.type === 'text') { fontReady(layer, onImageLoad); drawText(ctx, layer); }
+    else if (layer.type === 'shape') drawShape(ctx, layer);
+    else if (layer.type === 'sticker') drawSticker(ctx, layer);
     else continue;
     boxes[layer.id] = layerBox(ctx, layer);
   }
+  if (guides.length) {
+    ctx.save();
+    ctx.strokeStyle = '#ff3dd6';
+    ctx.lineWidth = 2 / scale;
+    ctx.beginPath();
+    for (const g of guides) {
+      if (g.x !== undefined) { ctx.moveTo(g.x, 0); ctx.lineTo(g.x, doc.height); } else { ctx.moveTo(0, g.y); ctx.lineTo(doc.width, g.y); }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
   const sel = selectedId && boxes[selectedId];
   if (sel) {
+    const locked = doc.layers.find((l) => l.id === selectedId)?.locked;
     ctx.save();
+    orient(ctx, { type: 'shape', rotation: sel.angle }, sel);
     ctx.setLineDash([12, 8]);
     ctx.lineWidth = 3;
-    ctx.strokeStyle = '#ffffff';
+    ctx.strokeStyle = locked ? '#9ca3af' : '#ffffff';
     ctx.strokeRect(sel.x - 8, sel.y - 8, sel.w + 16, sel.h + 16);
     ctx.setLineDash([]);
-    ctx.fillStyle = '#2563eb';
-    ctx.fillRect(sel.x + sel.w + 8 - 14, sel.y + sel.h + 8 - 14, 28, 28);
+    if (!locked) {
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(sel.x + sel.w + 8 - 14, sel.y + sel.h + 8 - 14, 28, 28);
+    }
     ctx.restore();
   }
   return boxes;

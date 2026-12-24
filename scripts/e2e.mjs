@@ -23,7 +23,11 @@ fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
 
 const children = [];
-const cleanup = () => { for (const c of children) { try { c.kill(); } catch { /* already gone */ } } };
+// Stops the browser and server, then removes the run's data and browser profile (tens of MB a run).
+const cleanup = () => {
+  for (const c of children) { try { c.kill(); } catch { /* already gone */ } }
+  try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* the browser may still hold a file; the OS clears temp eventually */ }
+};
 process.on('exit', cleanup);
 
 function findBrowser() {
@@ -394,11 +398,11 @@ try {
 
   await ev(`location.hash = location.hash.replace('/brand', '/package')`);
   await waitFor(`document.querySelectorAll('.layer-list li').length >= 3`, 'layer list');
-  const layersBefore = await ev(`document.querySelectorAll('.layer-list button').length`);
+  const layersBefore = await ev(`document.querySelectorAll('.layer-list .layer-pick').length`);
   await click('.editor-tools button', 'Add image');
   await waitFor(`document.querySelectorAll('dialog[open] .asset-thumb').length === 3`, 'image picker');
   await ev(`[...document.querySelectorAll('dialog[open] .asset-thumb')].find(b => b.querySelector('img').naturalWidth < b.querySelector('img').naturalHeight * 1.3).click()`);
-  await waitFor(`document.querySelectorAll('.layer-list button').length === ${layersBefore + 1}`, 'image layer added');
+  await waitFor(`document.querySelectorAll('.layer-list .layer-pick').length === ${layersBefore + 1}`, 'image layer added');
   await click('.editor-body button', 'Back');
   await click('.editor-tools button', 'Background');
   await waitFor(`document.querySelector('dialog[open]')`, 'background dialog');
@@ -459,7 +463,7 @@ try {
 
   // Text that pops: a bundled font, a highlighted word that stays highlighted through an edit, a box, an effect
   // and a tilt, all saved; the font is loaded before anything is drawn with it.
-  await ev(`[...document.querySelectorAll('.layer-list button')].find((b) => b.querySelector('.kind')?.textContent === 'Text').click()`);
+  await ev(`[...document.querySelectorAll('.layer-list .layer-pick')].find((b) => b.querySelector('.kind')?.textContent === 'Text').click()`);
   await waitFor(`document.querySelectorAll('.word-pick').length > 0`, 'word buttons');
   const setSelect = (label, value) => ev(`(() => { const s = document.querySelector('select[aria-label="${label}"]'); s.value = '${value}'; s.dispatchEvent(new Event('change')); })()`);
   await setSelect('Font style', 'anton');
@@ -478,6 +482,54 @@ try {
   if (!(await ev(`document.fonts.check('400 40px Anton', 'A')`))) throw new Error('Anton was not loaded');
   await shot('04c-text-styles');
   ok(`text styles: Anton, "${words[lastWord + 1]}" highlighted and still highlighted after a word was added before it, bars behind each line, hard shadow, -5° tilt, all saved`);
+
+  // Shapes, stickers and layer tools: an arrow dragged near the left edge snaps onto it, turns and flips; a sticker
+  // is duplicated and the copy hidden; the arrow is locked; the photo is brightened. All saved.
+  const pickTile = async (label) => {
+    await click('.editor-tools button', 'Shapes & stickers');
+    await waitFor(`document.querySelector('dialog[open] .pick-tile')`, 'shape and sticker picker');
+    await ev(`document.querySelector('dialog[open] .pick-tile[aria-label=${JSON.stringify(label)}]').click()`);
+    await waitFor(`!document.querySelector('dialog[open]')`, 'picker closed');
+  };
+  await pickTile('Arrow');
+  const arrow = (await editorLayers('arrow saved')).find((l) => l.type === 'shape' && l.shape === 'arrow');
+  if (!arrow) throw new Error('arrow not added');
+  const stage = await ev(`(() => { const r = document.querySelector('.editor canvas').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`);
+  const toScreen = (x, y) => ({ x: stage.x + stage.w * (x / 1280), y: stage.y + stage.h * (y / 720) });
+  const from = toScreen(arrow.x + arrow.w / 2, arrow.y + arrow.h / 2);
+  const to = toScreen(arrow.x + arrow.w / 2 - arrow.x + 6, arrow.y + arrow.h / 2 + 40); // 6 px short of the left edge
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: from.x, y: from.y, button: 'left', clickCount: 1 });
+  for (let i = 1; i <= 10; i++) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x + ((to.x - from.x) * i) / 10, y: from.y + ((to.y - from.y) * i) / 10, button: 'left' });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: to.x, y: to.y, button: 'left', clickCount: 1 });
+  const slide = (label, value) => ev(`(() => { const r = document.querySelector('input[aria-label="${label}"]'); r.value = '${value}'; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); })()`);
+  await slide('Rotation in degrees', -30);
+  await click('.turn-props button', 'Flip');
+  await setSelect('Shape outline', 'thick');
+  const turned = (await editorLayers('arrow moved and turned')).find((l) => l.id === arrow.id);
+  if (turned.x !== 0 || turned.rotation !== -30 || turned.flip !== true || turned.outline?.width !== 20) throw new Error(`arrow not snapped, turned or flipped: ${JSON.stringify(turned)}`);
+  await pickTile('Sticker 🔥');
+  const stickerRows = `[...document.querySelectorAll('.layer-row .kind')].filter((k) => k.textContent === 'Sticker').length`;
+  await waitFor(`${stickerRows} === 1`, 'sticker in the layer list');
+  await click('.editor-body button', 'Duplicate');
+  try {
+    await waitFor(`${stickerRows} === 2`, 'sticker duplicated', 5000);
+  } catch (err) {
+    const state = await ev(`JSON.stringify({ rows: [...document.querySelectorAll('.layer-row')].map((r) => r.textContent), duplicate: [...document.querySelectorAll('.editor-body button')].filter((b) => b.textContent.includes('Duplicate')).map((b) => ({ text: b.textContent, disabled: b.disabled })), toast: document.querySelector('.toast')?.textContent })`);
+    throw new Error(`${err.message}: ${state}`);
+  }
+  await ev(`document.querySelector('.layer-row .layer-pick[aria-pressed="true"]').parentElement.querySelector('[title="Hide"]').click()`);
+  await ev(`[...document.querySelectorAll('.layer-row')].find((r) => r.querySelector('.kind').textContent === 'Arrow').querySelector('[title="Lock"]').click()`);
+  await ev(`[...document.querySelectorAll('.layer-row')].find((r) => r.querySelector('.layer-name').textContent === ${JSON.stringify(`${savedCut.w}×${savedCut.h}`)}).querySelector('.layer-pick').click()`);
+  await slide('Brightness', 120);
+  const tooled = await editorLayers('layer tools saved');
+  const stickers = tooled.filter((l) => l.type === 'sticker' && l.emoji === '🔥');
+  if (stickers.length !== 2 || stickers.filter((l) => l.hidden).length !== 1) throw new Error(`sticker not duplicated and hidden: ${JSON.stringify(stickers)}`);
+  if (!tooled.find((l) => l.id === arrow.id).locked) throw new Error('arrow not locked');
+  if (tooled.find((l) => l.id === photoLayer.id).adjust?.brightness !== 120) throw new Error('photo brightness not saved');
+  await click('.layer-row .layer-pick', 'Arrow');
+  if (!(await ev(`[...document.querySelectorAll('.editor-body button')].find((b) => b.textContent === 'Remove').disabled`))) throw new Error('a locked layer can be removed');
+  await shot('04d-shapes');
+  ok('shapes and stickers: arrow snapped to the left edge, turned -30° and flipped; sticker duplicated and the copy hidden; arrow locked; photo brightened; all saved');
 
   // Export everything and verify the files.
   await ev(`location.hash = location.hash.replace('/package', '/export')`);
