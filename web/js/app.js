@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { h, mount, toast, timeAgo, icon } from './dom.js';
+import { h, mount, toast, timeAgo, icon, choose } from './dom.js';
 import * as home from './views/home.js';
 import * as projectsView from './views/projects.js';
 import * as brief from './views/brief.js';
@@ -67,15 +67,17 @@ export const ctx = {
     renderRail();
   },
 
+  // Views get a page context (see pageContext) as `this`, so a page still finishing after the user moved on
+  // reads and writes its own project, never the one now on screen.
   async loadBundle(id) {
-    ctx.bundle = await api.project(id);
-    return ctx.bundle;
+    this.bundle = await api.project(id);
+    return this.bundle;
   },
 
   /** Updates the cached bundle after a save without a full reload. */
   replaceVariant(variant) {
-    if (!ctx.bundle) return;
-    ctx.bundle.variants = ctx.bundle.variants.map((v) => (v.id === variant.id ? variant : v));
+    if (!this.bundle) return;
+    this.bundle.variants = this.bundle.variants.map((v) => (v.id === variant.id ? variant : v));
   },
 
   /** Shows "Saved 10:42" in the project header (views call it after a successful save). */
@@ -87,7 +89,8 @@ export const ctx = {
   },
 
   projectHeader(active) {
-    const { project, variants, exports } = ctx.bundle;
+    const bundle = this.bundle;
+    const { project, variants, exports } = bundle;
     const ready = variants.filter((v) => v.version > 0).length;
     const tab = (key, n, label, extra) => h('a', {
       class: 'tab', href: `#/p/${project.id}/${key}`, 'aria-current': active === key ? 'page' : null
@@ -107,7 +110,7 @@ export const ctx = {
         tab('package', 3, 'Package', ready ? `${ready}/3` : null),
         tab('export', 4, 'Export', exports.length ? `${exports.length}` : null),
         tab('upload', 5, 'Upload', project.uploadKit ? 'saved' : null),
-        tab('results', 6, 'Results', ctx.bundle.experiments.length ? `${ctx.bundle.experiments.filter((e) => e.outcome).length}/${ctx.bundle.experiments.length}` : null))
+        tab('results', 6, 'Results', bundle.experiments.length ? `${bundle.experiments.filter((e) => e.outcome).length}/${bundle.experiments.length}` : null))
     ];
   }
 };
@@ -173,12 +176,76 @@ function showAgreement() {
 }
 
 let cleanup = null;
-let routeSeq = 0;
+let routeSeq = 0; // counts navigations; only ever goes up
+let liveSeq = 0;  // the navigation whose page may draw on screen (the previous one again if the user stays)
+
+/**
+ * The context one page render gets. While the page is current it is the app's context; once the user has
+ * moved on, the page draws into a detached element and keeps its own project, so a slow request finishing
+ * late can neither paint over the new page nor swap the project the new page is editing.
+ */
+function pageContext(seq) {
+  const live = () => seq === liveSeq;
+  const offscreen = { main: document.createElement('div'), inspector: document.createElement('div') };
+  let bundle = null;
+  return new Proxy(ctx, {
+    get(target, key, receiver) {
+      if (key === 'main' || key === 'inspector') return live() ? els[key] : offscreen[key];
+      if (key === 'bundle') return bundle;
+      if (key === 'live') return live;
+      if (key === 'showInspector') return (show) => { if (live()) target.showInspector(show); };
+      return Reflect.get(target, key, receiver);
+    },
+    set(target, key, value) {
+      if (key === 'bundle') {
+        bundle = value;
+        if (live()) target.bundle = value;
+        return true;
+      }
+      target[key] = value;
+      return true;
+    }
+  });
+}
+
+let shown = { seq: 0, hash: '#/' }; // the page on screen, to return to if the user chooses to stay
+
+/**
+ * Leaving a page saves what it holds. If a save failed (the page marks it with data-unsaved), ask before
+ * the edits are lost. A cleanup that disposes the page (stops timers) exposes `save` to run first, so the
+ * page still works if they stay; for the others the cleanup is the save. Resolves false to stay.
+ */
+async function leavePage(seq) {
+  const leaving = cleanup;
+  if (!leaving) return true;
+  const save = leaving.save || leaving;
+  try { await save(); } catch { /* the page shows its own error */ }
+  if (seq !== routeSeq) return false; // a newer navigation took over while this one saved
+  if (!ctx.signedOutNow && els.main.querySelector('[data-unsaved="true"]')) {
+    const answer = await choose({
+      title: 'Leave without saving?',
+      body: h('p', null, 'Some changes on this page could not be saved. If you leave now, they are lost.'),
+      actions: [{ key: 'stay', label: 'Stay on this page', primary: true }, { key: 'leave', label: 'Leave anyway' }]
+    });
+    if (seq !== routeSeq) return false;
+    if (answer !== 'leave') {
+      liveSeq = shown.seq; // the page on screen is current again
+      history.replaceState(null, '', shown.hash);
+      renderRail();
+      return false;
+    }
+  }
+  cleanup = null;
+  if (leaving.save) { try { await leaving(); } catch { /* shown by the view */ } }
+  return seq === routeSeq;
+}
 
 async function route() {
   const seq = ++routeSeq;
-  if (cleanup) { try { await cleanup(); } catch { /* a failed flush already showed its own error */ } }
-  cleanup = null;
+  liveSeq = seq;
+  const page = pageContext(seq);
+  if (!(await leavePage(seq))) return;
+  ctx.bundle = null;
   renderRail();
 
   const hash = location.hash || '#/';
@@ -197,38 +264,33 @@ async function route() {
   }
 
   try {
+    let rendered;
     if (project) {
       const [, id, stage] = project;
-      await ctx.loadBundle(id); // always fresh: another tab or a finished job may have changed it
+      await page.loadBundle(id); // always fresh: another tab or a finished job may have changed it
       if (seq !== routeSeq) return;
       const view = { brief, brand, package: packaging, export: exporting, upload, results }[stage];
-      cleanup = await view.render(ctx);
-    } else if (hash === '#/tools') {
-      ctx.bundle = null;
-      cleanup = await tools.render(ctx);
-    } else if (hash.split('?')[0] === '#/research') {
-      ctx.bundle = null;
-      cleanup = await research.render(ctx);
-    } else if (hash.split('?')[0] === '#/projects') {
-      ctx.bundle = null;
-      cleanup = await projectsView.render(ctx);
-    } else if (hash === '#/radar') {
-      ctx.bundle = null;
-      cleanup = await radar.render(ctx);
-    } else if (hash.split('?')[0] === '#/insights') {
-      ctx.bundle = null;
-      cleanup = await insights.render(ctx);
-    } else if (hash === '#/calendar') {
-      ctx.bundle = null;
-      cleanup = await calendar.render(ctx);
-    } else if (hash === '#/account' && ctx.user) {
-      ctx.bundle = null;
-      cleanup = await account.render(ctx);
+      rendered = await view.render(page);
     } else {
-      ctx.bundle = null;
-      cleanup = await home.render(ctx);
+      const path = hash.split('?')[0];
+      const view = hash === '#/tools' ? tools
+        : path === '#/research' ? research
+        : path === '#/projects' ? projectsView
+        : hash === '#/radar' ? radar
+        : path === '#/insights' ? insights
+        : hash === '#/calendar' ? calendar
+        : hash === '#/account' && ctx.user ? account
+        : home;
+      rendered = await view.render(page);
     }
-    document.title = ctx.bundle ? `${ctx.bundle.project.title} · CreateNova` : 'CreateNova';
+    if (seq !== routeSeq) {
+      // The user moved on while this page loaded: it was drawn off-screen; let it stop its timers and save.
+      if (typeof rendered === 'function') { try { await rendered(); } catch { /* shown by the view */ } }
+      return;
+    }
+    cleanup = rendered;
+    shown = { seq, hash };
+    document.title = page.bundle ? `${page.bundle.project.title} · CreateNova` : 'CreateNova';
   } catch (err) {
     if (seq !== routeSeq) return;
     mount(els.main, h('div', { class: 'main-inner' }, h('div', { class: 'notice err' },

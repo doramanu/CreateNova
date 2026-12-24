@@ -120,7 +120,8 @@ export async function render(ctx) {
     if (!Object.keys(patch).length) return s.chain;
     markSaving(id, 'Saving…');
     s.chain = s.chain.then(async () => {
-      const current = ctx.bundle.variants.find((v) => v.id === id);
+      const current = ctx.bundle?.variants.find((v) => v.id === id);
+      if (!current) throw new Error('this option is no longer in the project');
       try {
         const saved = await api.saveVariant(id, { baseVersion: current.version, ...patch });
         ctx.replaceVariant(saved);
@@ -138,6 +139,9 @@ export async function render(ctx) {
           markSaving(id, `Not saved: ${err.message}`, true);
         }
       }
+    }).catch((err) => {
+      // Never leave the chain rejected: every later save of this option would be skipped for good.
+      markSaving(id, `Not saved: ${err.message}`, true);
     });
     return s.chain;
   }
@@ -163,10 +167,15 @@ export async function render(ctx) {
     await start([0, 1, 2]);
   }
 
+  let starting = false;
   async function start(slots) {
-    await flushAll();
+    if (starting) return; // a double click sends one request, not two
+    starting = true;
+    generateBtn.disabled = true;
     try {
+      await flushAll();
       const { job, reused } = await api.generate(projectId, slots);
+      if (disposed) return;
       if (reused) toast('A generation is already running for this project.');
       ctx.bundle.job = job;
       renderJob();
@@ -174,6 +183,9 @@ export async function render(ctx) {
       poll(job.id);
     } catch (err) {
       toast(err.message, { error: true });
+    } finally {
+      starting = false;
+      if (!disposed) renderJob();
     }
   }
 
@@ -183,12 +195,14 @@ export async function render(ctx) {
       if (disposed) return;
       try {
         const job = await api.job(jobId);
+        if (disposed) return;
         ctx.bundle.job = job;
         if (ACTIVE.includes(job.status)) { renderJob(); poll(jobId); return; }
         for (const slot of job.slots) { const v = bySlot(slot); if (v) local.delete(v.id); }
         await reload();
         if (job.status === 'succeeded') toast(job.slots.length === 3 ? 'Three options ready.' : `Option ${job.slots.map((s) => s + 1).join(', ')} updated.`);
       } catch (err) {
+        if (disposed) return;
         renderJob(err.message);
         poll(jobId);
       }
@@ -199,7 +213,9 @@ export async function render(ctx) {
     const job = activeJob();
     if (!job) return;
     try {
-      ctx.bundle.job = await api.cancelJob(job.id);
+      const cancelled = await api.cancelJob(job.id);
+      if (disposed) return;
+      ctx.bundle.job = cancelled;
       renderJob();
     } catch (err) {
       toast(err.message, { error: true });
@@ -210,7 +226,7 @@ export async function render(ctx) {
     const job = ctx.bundle.job;
     const hasAny = ready().length > 0;
     generateBtn.textContent = hasAny ? 'New takes for all three' : 'Generate 3 options';
-    generateBtn.disabled = Boolean(activeJob()) || !segments().length;
+    generateBtn.disabled = starting || Boolean(activeJob()) || !segments().length;
     if (!segments().length) {
       mount(jobArea, h('div', { class: 'notice warn', style: { marginBottom: '14px' } }, 'Add a transcript in the brief first. Options are generated from what the video actually says. ',
         h('a', { href: `#/p/${projectId}/brief` }, 'Go to brief')));
@@ -660,6 +676,7 @@ export async function render(ctx) {
   // ---------- lifecycle ----------
   async function reload() {
     await ctx.loadBundle(projectId);
+    if (disposed) return;
     if (!ctx.bundle.variants.some((v) => v.id === selectedId)) selectedId = null;
     if (!selectedId) selectedId = ctx.bundle.variants.find((v) => v.version > 0)?.id || null;
     mount(headerEl, ctx.projectHeader('package'));
@@ -686,11 +703,14 @@ export async function render(ctx) {
   renderInspector();
   if (activeJob()) poll(activeJob().id); // resume progress after a reload
 
-  return async () => {
+  const dispose = async () => {
     disposed = true;
     clearTimeout(pollTimer);
     clearTimeout(recheckTimer);
     document.removeEventListener('keydown', onKey);
     await flushAll();
   };
+  // The router saves first and asks before leaving if a save failed; the page stays usable if they stay.
+  dispose.save = flushAll;
+  return dispose;
 }

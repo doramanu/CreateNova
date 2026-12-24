@@ -28,7 +28,7 @@ function sourceRefOf(value) {
   for (const [k, type] of Object.entries(REF_KEYS)) {
     const v = value[k];
     if (v === undefined || v === null) continue;
-    if (typeof v !== type || (type === 'string' && v.length > 300) || (type === 'number' && !Number.isFinite(v))) throw badRequest(`sourceRef.${k} must be a ${type}`);
+    if (typeof v !== type || (type === 'string' && v.length > 300) || (type === 'number' && !Number.isFinite(v))) throw badRequest(`sourceRef.${k} must be a ${type === 'string' ? 'string of at most 300 characters' : 'number'}`);
     out[k] = v;
   }
   if (out.videoId && !parseVideoRef(out.videoId)) throw badRequest('sourceRef.videoId is not a YouTube video id');

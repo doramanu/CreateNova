@@ -17,22 +17,34 @@ function mulberry32(seed) {
   };
 }
 
-/** Resolves when an image background is ready (or failed), so exports never capture a half-loaded frame. */
+/**
+ * Resolves with the image once loaded, or null if it failed. A failure is not cached, so the next
+ * preview or export tries again (the server may have been briefly unreachable).
+ */
 export function loadImage(src) {
   if (!images.has(src)) {
     const img = new Image();
-    const ready = new Promise((resolve) => { img.onload = () => resolve(img); img.onerror = () => resolve(null); });
+    const ready = new Promise((resolve) => {
+      img.onload = () => resolve(img);
+      img.onerror = () => { images.delete(src); resolve(null); };
+    });
     img.src = src;
     images.set(src, { img, ready });
   }
   return images.get(src).ready;
 }
 
-/** Waits for the background and every image layer, so an export never captures a half-loaded frame. */
+/**
+ * Waits for the background and every image layer, so an export never captures a half-loaded frame.
+ * Throws when one can't be loaded: an export with a grey box where the photo should be is worse than none.
+ */
 export async function whenReady(doc) {
   const srcs = doc.layers.filter((l) => l.type === 'image').map((l) => l.src);
   if (doc.background?.type === 'image') srcs.push(doc.background.src);
-  await Promise.all(srcs.map(loadImage));
+  const loaded = await Promise.all(srcs.map(loadImage));
+  if (loaded.some((img) => !img)) {
+    throw new Error('An image in this thumbnail could not be loaded. Check your connection and try again, or replace the image in the editor.');
+  }
 }
 
 function readyImage(src, onImageLoad) {
