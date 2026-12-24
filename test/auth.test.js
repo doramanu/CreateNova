@@ -10,6 +10,7 @@ import { startTestServer, pngDataUrl, makePng, DEMO_TRANSCRIPT, APP } from './he
 import { hashPassword, verifyPassword, passwordProblem, normalizeEmail } from '../server/auth.js';
 import { checkConfig } from '../server/index.js';
 import { loadConfig } from '../server/config.js';
+import { POLICY_VERSION } from '../server/privacy.js';
 
 const INVITE = 'pilot-invite-2027';
 const AUTH = { AUTH: 'on', SIGNUP: 'invite', INVITE_CODE: INVITE };
@@ -17,7 +18,7 @@ const PASSWORD = 'correct horse battery';
 
 async function signUp(srv, email, extra = {}) {
   const c = srv.client();
-  const res = await c.call('POST', '/api/auth/signup', { email, password: PASSWORD, invite: INVITE, ...extra });
+  const res = await c.call('POST', '/api/auth/signup', { agree: true, email, password: PASSWORD, invite: INVITE, ...extra });
   assert.equal(res.status, 201, JSON.stringify(res.body));
   return c;
 }
@@ -79,19 +80,19 @@ test('sign-up, sign-in, sessions, password change and account deletion', async (
   const srv = await startTestServer({ env: { ...AUTH, AUTH_ATTEMPTS_PER_15_MIN: '12' } });
   try {
     assert.equal((await srv.call('GET', '/api/projects')).status, 401);
-    assert.deepEqual((await srv.call('GET', '/api/auth/me')).body, { auth: true, user: null, signup: 'invite' });
+    assert.deepEqual((await srv.call('GET', '/api/auth/me')).body, { auth: true, user: null, signup: 'invite', policyVersion: POLICY_VERSION });
     assert.equal((await srv.call('GET', '/api/health')).body.auth, true);
-    assert.equal((await srv.call('POST', '/api/auth/signup', { email: 'a@example.com', password: PASSWORD, invite: 'wrong-invite-code' })).status, 403);
-    assert.equal((await srv.call('POST', '/api/auth/signup', { email: 'a@example.com', password: PASSWORD, invite: 'pilot-invité-2027' })).status, 403, 'same length in characters, not in bytes');
-    assert.equal((await srv.call('POST', '/api/auth/signup', { email: 'a@example.com', password: 'short', invite: INVITE })).status, 400);
+    assert.equal((await srv.call('POST', '/api/auth/signup', { agree: true, email: 'a@example.com', password: PASSWORD, invite: 'wrong-invite-code' })).status, 403);
+    assert.equal((await srv.call('POST', '/api/auth/signup', { agree: true, email: 'a@example.com', password: PASSWORD, invite: 'pilot-invité-2027' })).status, 403, 'same length in characters, not in bytes');
+    assert.equal((await srv.call('POST', '/api/auth/signup', { agree: true, email: 'a@example.com', password: 'short', invite: INVITE })).status, 400);
 
     const a = srv.client();
-    const created = await a.call('POST', '/api/auth/signup', { email: 'A@Example.com', password: PASSWORD, invite: INVITE, name: 'Ana' });
+    const created = await a.call('POST', '/api/auth/signup', { agree: true, email: 'A@Example.com', password: PASSWORD, invite: INVITE, name: 'Ana' });
     assert.equal(created.status, 201);
     const setCookie = created.headers.getSetCookie()[0];
     assert.match(setCookie, /^cn_session=[\w-]{43}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=1209600$/);
     assert.equal((await a.call('GET', '/api/auth/me')).body.user.email, 'a@example.com');
-    assert.equal((await srv.call('POST', '/api/auth/signup', { email: 'a@example.com', password: PASSWORD, invite: INVITE })).status, 409);
+    assert.equal((await srv.call('POST', '/api/auth/signup', { agree: true, email: 'a@example.com', password: PASSWORD, invite: INVITE })).status, 409);
 
     // The session id is stored hashed: the cookie value is nowhere in the database.
     const token = a.cookie.split('=')[1];
@@ -150,7 +151,7 @@ test('the first account claims what was made before accounts were on; later ones
   const srv = await startTestServer({ dataDir: dir, env: AUTH, seedDemo: true });
   try {
     const first = srv.client();
-    const res = await first.call('POST', '/api/auth/signup', { email: 'owner@example.com', password: PASSWORD, invite: INVITE });
+    const res = await first.call('POST', '/api/auth/signup', { agree: true, email: 'owner@example.com', password: PASSWORD, invite: INVITE });
     assert.equal(res.body.claimed, 3);
     assert.deepEqual((await first.call('GET', '/api/projects')).body.map((p) => p.title), ['Made locally']);
     assert.equal((await first.call('GET', '/api/references')).body.references.length, 1);
@@ -182,7 +183,7 @@ test('upgrading a version 6 database keeps every row and link, owned by the loca
 
   const db = openDb(file);
   try {
-    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 16);
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 17);
     assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys, 1, 'foreign keys back on');
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
     const store = new Store(db);

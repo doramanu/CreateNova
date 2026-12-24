@@ -683,3 +683,7 @@ span.brand-mark { background: linear-gradient(135deg, #3fd6ee, #7c5cff); color: 
 .opt-status .ico { width: 17px; height: 17px; padding: 3px; border-radius: 50%; background: currentColor; stroke: var(--paper); stroke-width: 3.2; }
 :root[data-theme] .btn.link-btn { flex: none; background: transparent; border-color: transparent; color: var(--accent-ink); font-weight: 650; padding: 4px 0; }
 :root[data-theme] .btn.link-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* The privacy policy, always one click away (YouTube's policies ask for it at all times). */
+.rail-privacy { display: block; padding: 2px 14px 2px; font-size: 12.5px; color: var(--rail-muted); text-decoration: none; }
+.rail-privacy:hover, .rail-privacy:focus-visible { color: var(--rail-ink); text-decoration: underline; }

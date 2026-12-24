@@ -134,7 +134,7 @@ test('API: the demo video reads ahead of the demo channel\'s usual; samples go w
   const srv = await startTestServer({ env: { AUTH: 'on', SIGNUP: 'open' } });
   try {
     const a = srv.client();
-    await a.call('POST', '/api/auth/signup', { email: 'early@example.test', password: 'correct horse battery' });
+    await a.call('POST', '/api/auth/signup', { agree: true, email: 'early@example.test', password: 'correct horse battery' });
     const p = (await a.call('POST', '/api/projects', { title: 'Mic video' })).body.project;
     assert.equal((await a.call('GET', `/api/projects/${p.id}/early`)).body.linked, false);
     await a.call('PUT', `/api/projects/${p.id}/published-video`, { video: 'cnDemoOwn01' });
@@ -147,7 +147,7 @@ test('API: the demo video reads ahead of the demo channel\'s usual; samples go w
     assert.ok(res.read.curve.length > 5 && res.read.usualCurve.length > 10);
 
     const b = srv.client();
-    await b.call('POST', '/api/auth/signup', { email: 'other@example.test', password: 'correct horse battery' });
+    await b.call('POST', '/api/auth/signup', { agree: true, email: 'other@example.test', password: 'correct horse battery' });
     assert.equal((await b.call('GET', `/api/projects/${p.id}/early`)).status, 404, 'another account can\'t read it');
 
     const me = (await a.call('GET', '/api/auth/me')).body.user;

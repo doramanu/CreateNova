@@ -350,7 +350,10 @@ const MIGRATIONS = [
   `ALTER TABLE watched_channels ADD COLUMN refreshed_at TEXT;
    UPDATE watched_channels SET refreshed_at = added_at;
    ALTER TABLE tracked_videos ADD COLUMN fetched_at TEXT;
-   UPDATE tracked_videos SET fetched_at = created_at;`
+   UPDATE tracked_videos SET fetched_at = created_at;`,
+  // 17: which version of the privacy policy and terms (/privacy) an account agreed to, and when.
+  `ALTER TABLE users ADD COLUMN policy_version TEXT;
+   ALTER TABLE users ADD COLUMN policy_accepted_at TEXT;`
 ];
 
 // `upTo` stops at an older schema version; only the migration tests use it.

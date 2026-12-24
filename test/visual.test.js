@@ -90,7 +90,7 @@ test('exports sign thumbnails, flag look-alike options, and find look-alikes fro
       assert.equal(res.status, 201, JSON.stringify(res.body));
       return res.body;
     };
-    const signUp = async (email) => { const c = srv.client(); await c.call('POST', '/api/auth/signup', { email, password: 'correct horse battery' }); return c; };
+    const signUp = async (email) => { const c = srv.client(); await c.call('POST', '/api/auth/signup', { agree: true, email, password: 'correct horse battery' }); return c; };
     const a = await signUp('a@example.com');
     const b = await signUp('b@example.com');
 

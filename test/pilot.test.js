@@ -28,7 +28,7 @@ test('the pilot report covers only accounts that opted in and contains no conten
     const people = [];
     for (const email of ['optin@example.com', 'private@example.com']) {
       const c = srv.client();
-      assert.equal((await c.call('POST', '/api/auth/signup', { email, password: 'correct horse battery' })).status, 201);
+      assert.equal((await c.call('POST', '/api/auth/signup', { agree: true, email, password: 'correct horse battery' })).status, 201);
       const project = (await c.call('POST', '/api/projects', { title: `Secret ${email}`, transcript: DEMO_TRANSCRIPT })).body.project;
       const job = (await c.call('POST', `/api/projects/${project.id}/generate`, {})).body.job;
       await srv.runner.wait(job.id);

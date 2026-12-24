@@ -70,11 +70,11 @@ function fakeGoogle({ scopes = SCOPES } = {}) {
   return g;
 }
 
-const env = { AUTH: 'on', SIGNUP: 'open', GOOGLE_CLIENT_ID: 'client-1', GOOGLE_CLIENT_SECRET: 'secret-1', GOOGLE_TOKEN_KEY: KEY };
+const env = { AUTH: 'on', SIGNUP: 'open', PRIVACY_CONTACT: 'privacy@example.test', GOOGLE_CLIENT_ID: 'client-1', GOOGLE_CLIENT_SECRET: 'secret-1', GOOGLE_TOKEN_KEY: KEY };
 
 async function signUp(srv, email) {
   const c = srv.client();
-  await c.call('POST', '/api/auth/signup', { email, password: 'correct horse battery' });
+  await c.call('POST', '/api/auth/signup', { agree: true, email, password: 'correct horse battery' });
   return c;
 }
 
@@ -112,7 +112,8 @@ test('a Google client without a secret or token key is refused at startup', () =
   const problems = checkConfig(loadConfig({ GOOGLE_CLIENT_ID: 'x', GOOGLE_TOKEN_KEY: 'short' }));
   assert.ok(problems.some((p) => p.includes('GOOGLE_CLIENT_SECRET')));
   assert.ok(problems.some((p) => p.includes('GOOGLE_TOKEN_KEY')));
-  assert.deepEqual(checkConfig(loadConfig({ GOOGLE_CLIENT_ID: 'x', GOOGLE_CLIENT_SECRET: 'y', GOOGLE_TOKEN_KEY: KEY })), []);
+  assert.match(checkConfig(loadConfig({ GOOGLE_CLIENT_ID: 'x', GOOGLE_CLIENT_SECRET: 'y', GOOGLE_TOKEN_KEY: KEY })).join(), /PRIVACY_CONTACT/);
+  assert.deepEqual(checkConfig(loadConfig({ GOOGLE_CLIENT_ID: 'x', GOOGLE_CLIENT_SECRET: 'y', GOOGLE_TOKEN_KEY: KEY, PRIVACY_CONTACT: 'https://example.test/privacy' })), []);
 });
 
 test('without a Google client the connection says it is not set up', async () => {
@@ -243,6 +244,7 @@ test('the connection goes with the account', async () => {
     const a = await signUp(srv, 'creator@example.test');
     await connect(srv, g, a);
     assert.equal((await a.call('DELETE', '/api/auth/account', { password: 'correct horse battery' })).status, 204);
+    assert.deepEqual(g.revoked, [REFRESH], 'the access is revoked at Google, not only forgotten');
     for (const table of ['google_connections', 'oauth_states', 'view_samples', 'tracked_videos']) {
       assert.equal(srv.db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, 0, table);
     }

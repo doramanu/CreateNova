@@ -17,7 +17,7 @@ test('a flag key is a stable 16-hex-digit hash that ignores case and never conta
 test('creators record verdicts and reasons on flags; only the owner can, the words never reach the server, and the pilot report counts them', async () => {
   const srv = await startTestServer({ env: { AUTH: 'on', SIGNUP: 'open' } });
   try {
-    const signUp = async (email) => { const c = srv.client(); await c.call('POST', '/api/auth/signup', { email, password: 'correct horse battery' }); return c; };
+    const signUp = async (email) => { const c = srv.client(); await c.call('POST', '/api/auth/signup', { agree: true, email, password: 'correct horse battery' }); return c; };
     const a = await signUp('a@example.com');
     const b = await signUp('b@example.com');
     await a.call('POST', '/api/auth/pilot', { optIn: true });

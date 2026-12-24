@@ -13,7 +13,8 @@ export function googleCard() {
     'Read-only. Fills each linked project\'s views, watch hours and average view duration, and the first week of your recent uploads, so "your usual" in First 48 hours has history from day one. Synced daily. ',
     'Impressions and click-through rate aren\'t in the Analytics API, so those still come from the Studio CSV.');
   const policy = h('p', { class: 'faint small' },
-    'Google\'s ', ext(GOOGLE_PRIVACY, 'privacy policy'), ' applies to the sign-in. You can remove access any time in your ',
+    'Connecting means agreeing to CreateNova\'s ', h('a', { href: '/privacy#your-youtube-account', target: '_blank', rel: 'noopener' }, 'privacy policy and terms'),
+    ' and the ', ext('https://www.youtube.com/t/terms', 'YouTube Terms of Service'), '. Google\'s ', ext(GOOGLE_PRIVACY, 'privacy policy'), ' applies to the sign-in. You can remove access any time in your ',
     ext(GOOGLE_PERMISSIONS, 'Google account'), ' or here; either way, the numbers that came from it are deleted.');
 
   async function connect(btn) {

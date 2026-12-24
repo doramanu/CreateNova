@@ -86,7 +86,7 @@ test('the chapter eval matches starts one to one within the tolerance', () => {
 test('the upload kit saves with the project, only for its owner, and merges partial saves', async () => {
   const srv = await startTestServer({ env: { AUTH: 'on', SIGNUP: 'open' } });
   try {
-    const signUp = async (email) => { const c = srv.client(); await c.call('POST', '/api/auth/signup', { email, password: 'correct horse battery' }); return c; };
+    const signUp = async (email) => { const c = srv.client(); await c.call('POST', '/api/auth/signup', { agree: true, email, password: 'correct horse battery' }); return c; };
     const a = await signUp('a@example.com');
     const b = await signUp('b@example.com');
     const project = (await a.call('POST', '/api/projects', { title: 'Mic video', transcript: DEMO_TRANSCRIPT })).body.project;

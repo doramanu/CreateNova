@@ -836,7 +836,8 @@ export class Store {
 
   // ---- accounts and sessions ----
   #user(r) {
-    return r ? { id: r.id, email: r.email, name: r.name, isLocal: Boolean(r.is_local), pilotOptIn: Boolean(r.pilot_opt_in), createdAt: r.created_at, lastLoginAt: r.last_login_at } : null;
+    return r ? { id: r.id, email: r.email, name: r.name, isLocal: Boolean(r.is_local), pilotOptIn: Boolean(r.pilot_opt_in), createdAt: r.created_at, lastLoginAt: r.last_login_at,
+      policyVersion: r.policy_version ?? null, policyAcceptedAt: r.policy_accepted_at ?? null } : null;
   }
 
   getUser(id) {
@@ -853,10 +854,17 @@ export class Store {
     return this.db.prepare('SELECT COUNT(*) AS n FROM users WHERE is_local = 0').get().n;
   }
 
-  createUser({ email, name = '', passwordHash }) {
+  createUser({ email, name = '', passwordHash, policyVersion = null }) {
     const id = randomUUID();
-    this.db.prepare('INSERT INTO users (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)').run(id, email, name, passwordHash, now());
+    const t = now();
+    this.db.prepare('INSERT INTO users (id, email, name, password_hash, created_at, policy_version, policy_accepted_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(id, email, name, passwordHash, t, policyVersion, policyVersion ? t : null);
     return this.getUser(id);
+  }
+
+  acceptPolicy(userId, version) {
+    this.db.prepare('UPDATE users SET policy_version = ?, policy_accepted_at = ? WHERE id = ?').run(version, now(), userId);
+    return this.getUser(userId);
   }
 
   /** The first account takes over what was made before accounts were switched on. */

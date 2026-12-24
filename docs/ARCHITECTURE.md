@@ -25,7 +25,7 @@ One Node process serves the API and the static workspace. Two runtime dependenci
 | `lessons` | the lessons log | Text, date, what it favours, and the test it came from (kept if the test is deleted) |
 | `project_lessons` | which lessons a brief draws on | Up to five |
 | `video_stats` | dated performance snapshots | From a Studio CSV or typed in. One per project, day and period |
-| `users` | accounts, plus the built-in local user | scrypt hash, pilot consent. With accounts off, everything belongs to the local user |
+| `users` | accounts, plus the built-in local user | scrypt hash, pilot consent, and the privacy policy version agreed to (`policy_version`, `policy_accepted_at`). With accounts off, everything belongs to the local user |
 | `flag_feedback` | a creator's verdict on a flag | Fair or wrong, plus an optional reason from a fixed list. Keyed by a SHA-256 of the flag's field, rule and words, computed in the browser, so the words are never stored |
 | `quiet_rules` | "check this" rules a creator turned off for themselves | Unsupported-claim rules can't be quieted |
 | `watched_channels` | channels on a creator's radar | Id, handle and title, with `refreshed_at` for the 30-day rule. Up to 20 per owner. `users.radar_seen_at` marks the last look |
@@ -268,4 +268,5 @@ Both come from area-averaging, so a 160×90 copy and the 1280×720 export give t
 - **Sessions.** The cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` with HSTS in production. Sessions rotate on sign-in and end on the server at sign-out. A password change ends every other session.
 - **Ownership.** Every route loads ids through `server/access.js`, so another account's row is indistinguishable from a missing one. Children are checked through their project, and cross-links (my project + your reference) are refused.
 - **Files.** Uploaded and generated images are served only to their owner, with `Cache-Control: private`.
-- **Deleting an account.** It needs the password again, and removes the account's rows and files.
+- **Deleting an account.** It needs the password again, disconnects YouTube Analytics (revoking at Google), and removes the account's rows and files.
+- **Privacy policy.** `server/privacy.js` renders `/privacy` from the configuration, so a demo copy never claims to call YouTube and a copy without OpenAI never mentions it. Sign-up requires `agree: true`; `requirePolicy` answers `403 policy_required` to any account whose `policy_version` isn't the current `POLICY_VERSION`, except the `/auth` routes, and the client shows an agreement screen.

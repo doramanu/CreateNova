@@ -39,6 +39,7 @@ export function checkConfig(config) {
   }
   if (config.google?.clientId) {
     if (!config.google.clientSecret) problems.push('GOOGLE_CLIENT_ID needs GOOGLE_CLIENT_SECRET');
+    if (!config.privacy?.contact) problems.push('GOOGLE_CLIENT_ID needs PRIVACY_CONTACT: an email address or web page for privacy questions, shown on /privacy (YouTube\'s policies require one)');
     if (!parseKey(config.google.tokenKey)) problems.push('GOOGLE_CLIENT_ID needs GOOGLE_TOKEN_KEY: 32 random bytes as base64 or hex (for example: openssl rand -base64 32)');
   }
   return problems;

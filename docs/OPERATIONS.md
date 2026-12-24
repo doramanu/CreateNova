@@ -19,6 +19,18 @@ one local user. For a pilot or a small team, turn accounts on and put it behind 
 | `TRUST_PROXY` | `1` behind one reverse proxy | Rate limits see the real client address, not the proxy's |
 | `HOST` | `0.0.0.0` in a container, otherwise leave it | Listen beyond loopback only when something is in front |
 | `DATA_DIR` | a persistent volume | Database, uploads and exports (see Backups) |
+| `OPERATOR_NAME`, `PRIVACY_CONTACT` | your name or organisation; an email address or web page | Shown on the privacy policy at `/privacy` so people know who runs this copy and how to reach you |
+
+**Privacy policy and terms.** Every copy serves one at `/privacy`, generated from its settings, so it only
+describes what that copy does (accounts, real YouTube data or the demo, the Analytics connection, OpenAI or
+Pollinations). It covers what YouTube's developer policies ask for (III.A.1 and III.A.2): that CreateNova uses
+YouTube API Services, a link to Google's Privacy Policy, what is stored and for how long, who else receives
+anything, cookies and local storage, deletion, revoking access in the Google account, the YouTube Terms of
+Service, and a contact. It is linked from the sidebar, the sign-in screen and the YouTube Analytics card. With
+accounts on, people tick an agreement to it when they sign up; an account that hasn't agreed to the current
+version (`POLICY_VERSION` in `server/privacy.js`) sees only an agreement screen, and the API answers
+`403 policy_required`, until it agrees. Read the page on your own deployment before inviting anyone, and change
+`POLICY_VERSION` whenever the text changes in a way people should agree to again.
 
 **With Docker.** CI builds the image, starts it and checks `/api/health` on every push.
 
@@ -72,8 +84,9 @@ With it, each creator can connect their own channel read-only from the Insights 
 3. Create an OAuth client of type **Web application**. Add the redirect URI exactly as CreateNova uses it:
    `http://127.0.0.1:3000/api/google/callback` locally, or `https://your.domain/api/google/callback` behind HTTPS
    (then set `GOOGLE_REDIRECT_URI` to it).
-4. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_TOKEN_KEY` (`openssl rand -base64 32`). The server
-   refuses to start with a client ID and no valid key.
+4. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY` (`openssl rand -base64 32`) and
+   `PRIVACY_CONTACT`. The server refuses to start with a client ID and no valid key or contact. On the consent
+   screen, give `https://your.domain/privacy` as the privacy policy link.
 
 **What it reads:** `yt-analytics.readonly` and `youtube.readonly`, nothing that writes. Each linked project's views,
 watch hours and average view duration since publishing, and the first week of the channel's 12 latest uploads,
@@ -99,8 +112,9 @@ can't be read and each creator has to disconnect and connect again; nothing else
   (the @handle stays). Followed videos read with the API key are forgotten 30 days after their last read.
   The pass runs a minute after start, then daily, and logs `youtube data retention` when it changes anything.
 - Figures CreateNova calculates (views a day, "your usual", verdicts) are labelled as not YouTube figures.
-- For a public deployment you also need a privacy policy that links Google's, explains how to remove access
-  in the Google account, and says how to reach you.
+- The privacy policy and terms at `/privacy` (see above) link Google's, explain how to remove access in the
+  Google account, and say how to reach you. Deleting an account disconnects YouTube first, so the access is
+  revoked at Google too.
 
 ## Backups
 

@@ -13,6 +13,7 @@ import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 import http from 'node:http';
 import crypto from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
 import { makePng } from '../test/helpers.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -102,7 +103,7 @@ googlePort = googleServer.address().port;
 googleServer.unref();
 const appPort = await freePort();
 const g = `http://127.0.0.1:${googlePort}`;
-const googleEnv = { GOOGLE_CLIENT_ID: 'e2e-client', GOOGLE_CLIENT_SECRET: 'e2e-secret', GOOGLE_TOKEN_KEY: crypto.randomBytes(32).toString('base64'),
+const googleEnv = { PRIVACY_CONTACT: 'privacy@example.test', GOOGLE_CLIENT_ID: 'e2e-client', GOOGLE_CLIENT_SECRET: 'e2e-secret', GOOGLE_TOKEN_KEY: crypto.randomBytes(32).toString('base64'),
   GOOGLE_AUTH_URL: `${g}/auth`, GOOGLE_TOKEN_URL: `${g}/token`, GOOGLE_REVOKE_URL: `${g}/revoke`, GOOGLE_DATA_URL: `${g}/data`, GOOGLE_ANALYTICS_URL: `${g}/analytics` };
 
 const server = spawn(process.execPath, ['server/main.js'], { cwd: root, env: { ...process.env, PORT: String(appPort), DATA_DIR: path.join(tmp, 'data'), OPENAI_API_KEY: '', TEXT_PROVIDER: 'fixture', IMAGE_PROVIDER: 'fixture', ...googleEnv }, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -505,7 +506,7 @@ try {
   await ev(`(() => { const t = document.getElementById('f-transcript'); t.value = ${JSON.stringify('[00:00] My sourdough kept coming out flat. In this video I compare two flours and show the one mistake that ruined five loaves.\n[01:10] The first flour is a cheap all purpose flour. The second flour is a bread flour with more protein.\n[03:00] The mistake: I was proofing too long in a warm kitchen.\n[05:20] I tested both flours with the fixed proof. Bread flour won.')}; t.dispatchEvent(new Event('input')); const tp = document.getElementById('f-topic'); tp.value = 'Sourdough Bread'; tp.dispatchEvent(new Event('input')); })()`);
   await waitFor(`document.querySelector('.main .status').textContent.startsWith('Saved')`, 'new brief saved');
   await click('.main button.primary', 'Continue to package');
-  await waitFor(`location.hash.endsWith('/package') && !document.querySelector('.main button.primary').disabled`, 'package');
+  await waitFor(`location.hash.endsWith('/package') && [...document.querySelectorAll('.main button.primary')].some((b) => b.textContent.includes('Generate 3 options') && !b.disabled)`, 'package');
   await click('.main button.primary', 'Generate 3 options');
   await waitFor(`document.querySelectorAll('.option textarea').length === 3`, 'generated', 15000);
   ok(`new project generated: ${JSON.stringify(await ev(`[...document.querySelectorAll('.option textarea')].map(t => t.value)`))}`);
@@ -583,7 +584,7 @@ try {
   await waitFor(`document.querySelector('.lesson-link')?.textContent.includes('The problem framing beat')`, 'lesson linked');
 
   await click('.main button.primary', 'Continue to package');
-  await waitFor(`location.hash.endsWith('/package') && !document.querySelector('.main button.primary').disabled`, 'reference package');
+  await waitFor(`location.hash.endsWith('/package') && [...document.querySelectorAll('.main button.primary')].some((b) => b.textContent.includes('Generate 3 options') && !b.disabled)`, 'reference package');
   await click('.main button.primary', 'Generate 3 options');
   await waitFor(`document.querySelectorAll('.option textarea').length === 3 && document.querySelector('.inspector')?.textContent.includes('Shaped by')`, 'shaped options', 15000);
   const outcome = await ev(`document.querySelector('.option textarea').value`);
@@ -727,11 +728,15 @@ try {
   await type('.signin-card [name=password]', 'three unrelated words');
   await type('.signin-card [name=invite]', 'not-the-invite');
   await submitForm('.signin-card');
+  await waitFor(`document.querySelector('.signin-card [role=alert]')?.textContent.includes('Agree to the privacy policy') && document.activeElement.id === 'signin-agree'`, 'agreement required');
+  await shot('13b-signup-agree');
+  await click('#signin-agree');
+  await submitForm('.signin-card');
   await waitFor(`document.querySelector('.signin-card [role=alert]')?.textContent.includes('invite code is not valid')`, 'bad invite refused');
   await type('.signin-card [name=invite]', 'e2e-invite-code-2027');
   await submitForm('.signin-card');
   await waitFor(`location.hash === '#/insights' && document.querySelector('.main h1')?.textContent === 'Insights' && document.getElementById('account-email').textContent === 'creator@example.com'`, 'signed up, back where they started');
-  ok('sign-up needs the invite; afterwards the address they opened (#/insights) loads, with their email in the rail');
+  ok('sign-up needs agreement to the privacy policy and the invite; afterwards the address they opened (#/insights) loads, with their email in the rail');
 
   await ev(`location.hash = '#/account'`);
   await waitFor(`document.querySelector('.account h1')?.textContent === 'Account'`, 'account page');
@@ -757,6 +762,24 @@ try {
   await submitForm('.signin-card');
   await waitFor(`document.querySelectorAll('.project-card').length === 1 && !document.querySelector('.signin-card')`, 'signed in again');
   ok('sign in: a wrong password gets the generic message and focus; the right one restores their projects');
+
+  // An account from before the privacy policy (or a newer version of it) agrees before anything else loads.
+  const authDb = new DatabaseSync(path.join(tmp, 'data-auth', 'createnova.db'));
+  authDb.prepare("UPDATE users SET policy_version = NULL WHERE email = 'creator@example.com'").run();
+  authDb.close();
+  await ev('location.reload()');
+  await waitFor(`document.querySelector('#agree-title')?.textContent === 'Before you continue' && getComputedStyle(document.querySelector('.rail')).display === 'none'`, 'agreement screen');
+  const blocked = await ev(`(async () => (await fetch('/api/projects')).status)()`);
+  if (blocked !== 403) throw new Error(`before agreeing /api/projects answered ${blocked}`);
+  await shot('15-agreement');
+  await click('.signin-card button', 'Agree and continue');
+  await waitFor(`document.querySelectorAll('.project-card').length === 1 && !document.querySelector('#agree-title')`, 'agreed, projects back');
+  ok('an account that hasn\'t agreed to the current privacy policy sees only the agreement (API 403) until it agrees');
+
+  await send('Page.navigate', { url: `${authUrl}privacy` });
+  await waitFor(`document.querySelector('.policy h1')?.textContent === 'Privacy policy and terms'`, 'privacy page');
+  await shot('16-privacy');
+  ok('the privacy policy page is public and passes the same accessibility audit');
 } catch (err) {
   console.error(`\n✖ ${err.message}`);
   console.error(`\nServer log (last 2 KB):\n${serverLog.slice(-2048)}`);

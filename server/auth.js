@@ -14,6 +14,7 @@ import path from 'node:path';
 import { HttpError, badRequest, conflict } from './lib/errors.js';
 import { LOCAL_USER_ID } from './db.js';
 import { createDemoProject } from './demo.js';
+import { POLICY_VERSION } from './privacy.js';
 
 const scrypt = promisify(scryptCb);
 
@@ -118,13 +119,24 @@ export function guard({ store, config }) {
   };
 }
 
+/**
+ * With accounts on, YouTube's developer policies (III.A.2) require agreeing to the privacy policy before using
+ * the app. An account that hasn't agreed to the current version can still sign out, read /auth/me and agree.
+ */
+export function requirePolicy(config) {
+  return (req, res, next) => {
+    if (!config.auth || req.user?.policyVersion === POLICY_VERSION) return next();
+    next(new HttpError(403, 'policy_required', 'Agree to the privacy policy and terms to continue.'));
+  };
+}
+
 /** Everything except health and the sign-in routes needs a user. */
 export function requireUser(req, res, next) {
   if (req.user) return next();
   next(new HttpError(401, 'unauthenticated', 'Sign in to continue.'));
 }
 
-export function authRouter({ store, config, log, dataDir }) {
+export function authRouter({ store, config, log, dataDir, connection }) {
   const r = express.Router();
   const limiter = rateLimit({
     windowMs: 15 * 60 * 1000, limit: config.authAttemptsPer15Min, standardHeaders: 'draft-7', legacyHeaders: false,
@@ -137,22 +149,24 @@ export function authRouter({ store, config, log, dataDir }) {
     store.touchLogin(user.id);
     res.append('Set-Cookie', sessionCookie(token, { secure: config.secureCookies, maxAgeMs: SESSION_TTL_MS }));
   };
-  const publicUser = (u) => ({ id: u.id, email: u.email, name: u.name, createdAt: u.createdAt, pilotOptIn: u.pilotOptIn });
+  const publicUser = (u) => ({ id: u.id, email: u.email, name: u.name, createdAt: u.createdAt, pilotOptIn: u.pilotOptIn,
+    policyAccepted: u.policyVersion === POLICY_VERSION });
   const needsAuthMode = (req, res, next) => (config.auth ? next() : next(new HttpError(404, 'not_found', 'Accounts are off. Start with AUTH=on to use them.')));
 
   r.get('/auth/me', (req, res) => {
     if (!config.auth) return res.json({ auth: false, user: null });
     // Not signed in is an ordinary answer here, not an error: the app asks this on every load.
-    res.json({ auth: true, user: req.user ? publicUser(req.user) : null, signup: config.signup });
+    res.json({ auth: true, user: req.user ? publicUser(req.user) : null, signup: config.signup, policyVersion: POLICY_VERSION });
   });
 
   r.post('/auth/signup', needsAuthMode, limiter, async (req, res) => {
-    const { email: rawEmail, password, name, invite } = req.body || {};
+    const { email: rawEmail, password, name, invite, agree } = req.body || {};
     const email = normalizeEmail(rawEmail);
     if (!email) throw badRequest('Enter a valid email address');
     const problem = passwordProblem(password, email);
     if (problem) throw badRequest(problem);
     if (config.signup === 'closed') throw new HttpError(403, 'signup_closed', 'Sign-ups are closed on this server.');
+    if (agree !== true) throw badRequest('Agree to the privacy policy and terms to create an account.');
     // Digests are equal-length whatever was typed, so the comparison neither throws nor reveals the code's length.
     if (config.signup === 'invite' && (typeof invite !== 'string' || !config.inviteCode
       || !timingSafeEqual(createHash('sha256').update(invite).digest(), createHash('sha256').update(config.inviteCode).digest()))) {
@@ -160,7 +174,7 @@ export function authRouter({ store, config, log, dataDir }) {
     }
     if (store.getCredentials(email)) throw conflict('An account with that email already exists. Sign in instead.');
     const first = store.countAccounts() === 0;
-    const user = store.createUser({ email, name: String(name ?? '').trim().slice(0, 80), passwordHash: await hashPassword(password) });
+    const user = store.createUser({ email, name: String(name ?? '').trim().slice(0, 80), passwordHash: await hashPassword(password), policyVersion: POLICY_VERSION });
     const claimed = first ? store.claimLocalData(user.id) : 0;
     if (!claimed && config.seedDemo) createDemoProject(store, user.id, { assetsDir: path.join(dataDir, 'assets') });
     log.info('account created', { first, claimed });
@@ -185,6 +199,11 @@ export function authRouter({ store, config, log, dataDir }) {
     res.status(204).end();
   });
 
+  r.post('/auth/agree', needsAuthMode, requireUser, (req, res) => {
+    if (req.body?.version !== POLICY_VERSION) throw badRequest('That is not the current version of the privacy policy. Reload and read it again.');
+    res.json({ user: publicUser(store.acceptPolicy(req.user.id, POLICY_VERSION)) });
+  });
+
   // Consent to the pilot report: counts and rule names only, never titles, transcripts or images.
   r.post('/auth/pilot', needsAuthMode, requireUser, (req, res) => {
     if (typeof req.body?.optIn !== 'boolean') throw badRequest('optIn must be true or false');
@@ -207,6 +226,8 @@ export function authRouter({ store, config, log, dataDir }) {
     const creds = store.getCredentials(req.user.email);
     if (!creds || !(await verifyPassword(String(req.body?.password ?? ''), creds.passwordHash))) throw new HttpError(401, 'bad_credentials', 'Your password is incorrect.');
     const files = store.ownedFiles(req.user.id);
+    // A connected YouTube account is disconnected first, so the access is revoked at Google too.
+    if (connection) await connection.disconnect(req.user.id);
     store.deleteUser(req.user.id);
     for (const f of files.assets) fs.rmSync(path.join(dataDir, 'assets', f), { force: true });
     for (const p of files.projects) fs.rmSync(path.join(dataDir, 'exports', p), { recursive: true, force: true });
