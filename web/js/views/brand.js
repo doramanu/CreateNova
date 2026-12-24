@@ -22,23 +22,40 @@ export async function render(ctx) {
   let brand = { ...DEFAULT_BRAND, ...project.brand };
   const status = h('p', { class: 'status', 'aria-live': 'polite' }, 'Saved');
 
-  const save = debounce(async () => {
+  // Only real edits are saved: just visiting the page must not bump the project's "updated" time or
+  // overwrite a brand saved from another tab. `edits` counts changes, so a reply that arrives after a newer
+  // edit doesn't put the older brand back.
+  let dirty = false;
+  let edits = 0;
+  let saving = Promise.resolve();
+  const save = debounce(() => {
+    if (!dirty) return saving;
+    dirty = false;
+    const sent = edits;
     status.textContent = 'Saving…';
     status.dataset.unsaved = 'true';
-    try {
-      ctx.bundle = await api.updateProject(project.id, { brand });
-      brand = { ...DEFAULT_BRAND, ...ctx.bundle.project.brand };
-      status.textContent = 'Saved';
-      status.className = 'status';
-      status.dataset.unsaved = 'false';
-      ctx.markSaved();
-    } catch (err) {
-      status.textContent = `Not saved: ${err.message}`;
-      status.className = 'status err';
-    }
+    saving = saving.then(async () => {
+      try {
+        ctx.bundle = await api.updateProject(project.id, { brand });
+        if (edits !== sent) return; // newer edits are queued; their save reports
+        brand = { ...DEFAULT_BRAND, ...ctx.bundle.project.brand };
+        status.textContent = 'Saved';
+        status.className = 'status';
+        status.dataset.unsaved = 'false';
+        ctx.markSaved();
+      } catch (err) {
+        dirty = true;
+        status.textContent = `Not saved: ${err.message}`;
+        status.className = 'status err';
+        status.dataset.unsaved = 'true';
+      }
+    });
+    return saving;
   }, 500);
 
   const update = (patch) => {
+    edits++;
+    dirty = true;
     brand = { ...brand, ...patch };
     status.textContent = 'Unsaved changes';
     status.dataset.unsaved = 'true';
@@ -202,5 +219,5 @@ export async function render(ctx) {
   renderPreview();
   renderControls();
   renderLibrary();
-  return () => save.flush();
+  return async () => { await save.flush(); await saving; };
 }

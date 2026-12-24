@@ -283,7 +283,9 @@ export async function render(ctx) {
     } catch (err) { toast(err.message, { error: true }); }
   }
 
-  const questionRef = (q, v) => ({ question: q.question, asked: q.asked, ...(v ? { videoId: v.videoId, title: v.title } : {}) });
+  // Viewer questions can run long; ideas and their source keep at most 300 characters (the server's limit).
+  const clip = (s) => (s.length > 300 ? `${s.slice(0, 299)}…` : s);
+  const questionRef = (q, v) => ({ question: clip(q.question), asked: q.asked, ...(v ? { videoId: v.videoId, title: v.title } : {}) });
 
   async function ideaFromOutlier(v) {
     const text = await ideaDialog({ title: 'Save as idea', text: v.title,
@@ -292,7 +294,7 @@ export async function render(ctx) {
   }
 
   async function ideaFromQuestion(q, v) {
-    const text = await ideaDialog({ title: 'Save as idea', text: q.question,
+    const text = await ideaDialog({ title: 'Save as idea', text: clip(q.question),
       intro: q.asked > 1 ? `${q.asked} viewers asked this. A video that answers it has a ready audience.` : 'Turn the question into a video that answers it.' });
     if (text) await saveIdea({ text, source: 'question', sourceRef: questionRef(q, v) });
   }
@@ -301,7 +303,7 @@ export async function render(ctx) {
   async function briefFromQuestion(q, v, btn) {
     btn.disabled = true;
     try {
-      const idea = await api.addIdea({ text: q.question.slice(0, 300), source: 'question', sourceRef: questionRef(q, v) });
+      const idea = await api.addIdea({ text: clip(q.question), source: 'question', sourceRef: questionRef(q, v) });
       const res = await api.briefFromIdea(idea.id);
       await ctx.refreshProjects();
       ctx.go(`#/p/${res.project.project.id}/brief`);

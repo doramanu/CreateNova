@@ -37,23 +37,32 @@ export async function render(ctx) {
   // ---------- saving ----------
   let saving = Promise.resolve();
   let dirty = false; // a visit that changes nothing leaves the draft unsaved, so it keeps following the transcript
+  // `unsaved` marks the status for the leave-page and close-tab guards.
+  const setStatus = (text, { error = false, unsaved = false } = {}) => {
+    status.textContent = text;
+    status.className = `status up-status${error ? ' err' : ''}`;
+    status.dataset.unsaved = String(unsaved);
+  };
   const save = debounce(() => {
     if (!dirty) return saving;
+    // One mistyped chapter time no longer holds back the description, tags and checklist: they save,
+    // with the last valid chapters, and the chapters stay marked unsaved until the time is fixed.
     const parsed = parsedChapters();
-    if (!parsed) { status.textContent = 'Not saved: a chapter time needs to look like 1:23.'; status.className = 'status up-status err'; return saving; }
-    kit.chapters = parsed;
-    dirty = false;
-    status.textContent = 'Saving…';
-    status.className = 'status up-status';
+    if (parsed) kit.chapters = parsed;
+    dirty = !parsed;
+    setStatus('Saving…', { unsaved: true });
     saving = saving.then(async () => {
       try {
         ctx.bundle.project.uploadKit = await api.saveUploadKit(project.id, kit);
-        status.textContent = `Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-        ctx.markSaved();
+        if (parsed) {
+          setStatus(`Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
+          ctx.markSaved();
+        } else {
+          setStatus('Saved, except the chapters: a chapter time needs to look like 1:23.', { error: true, unsaved: true });
+        }
       } catch (err) {
         dirty = true;
-        status.textContent = `Not saved: ${err.message}`;
-        status.className = 'status up-status err';
+        setStatus(`Not saved: ${err.message}`, { error: true, unsaved: true });
       }
     });
     return saving;
@@ -62,8 +71,7 @@ export async function render(ctx) {
     dirty = true;
     const parsed = parsedChapters();
     if (parsed) kit.chapters = parsed;
-    status.textContent = 'Unsaved changes';
-    status.className = 'status up-status';
+    setStatus('Unsaved changes', { unsaved: true });
     save();
     renderAll();
   };
@@ -158,7 +166,7 @@ export async function render(ctx) {
 
   function renderDescription() {
     const area = h('textarea', { class: 'input', id: 'up-desc-text', rows: 5, maxlength: LIMITS.description, value: kit.description,
-      oninput: (e) => { kit.description = e.target.value; dirty = true; status.textContent = 'Unsaved changes'; save(); renderLive(); } });
+      oninput: (e) => { kit.description = e.target.value; dirty = true; setStatus('Unsaved changes', { unsaved: true }); save(); renderLive(); } });
     const live = h('div', { class: 'stack-sm' });
     const count = h('p');
     function renderLive() {

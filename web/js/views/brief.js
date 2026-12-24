@@ -114,8 +114,17 @@ export async function render(ctx) {
       actions: [{ key: 'cancel', label: 'Keep it' }, { key: 'delete', label: 'Delete project', primary: true }] });
     if (!ok) return;
     save.cancel();
+    const kept = pending;
     pending = {};
-    await api.deleteProject(project.id);
+    try {
+      await api.deleteProject(project.id);
+    } catch (err) {
+      pending = { ...kept, ...pending }; // not deleted: the edits still need saving
+      if (Object.keys(pending).length) save();
+      toast(`Not deleted: ${err.message}`, { error: true });
+      return;
+    }
+    status.dataset.unsaved = 'false'; // the project is gone; nothing left to save
     await ctx.refreshProjects();
     ctx.go('#/');
   };

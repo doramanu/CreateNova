@@ -30,7 +30,8 @@ export function googleCard() {
       paint(r.status);
     } catch (err) {
       toast(err.message, { error: true });
-      paint(await api.googleStatus());
+      // Repaint from the server's view; if that fails too, at least give the button back.
+      try { paint(await api.googleStatus()); } catch { btn.disabled = false; }
     }
   }
 

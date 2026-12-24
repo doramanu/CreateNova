@@ -649,6 +649,8 @@ try {
   await waitFor(`document.querySelector('.main h1')?.textContent === 'Niche radar' && document.querySelector('.question-list .chip')?.textContent === '3 asked'`, 'radar with own viewer questions');
   for (const handle of ['@demo.quietroom', '@demo.crumbandcrust']) {
     const n = await ev(`document.querySelectorAll('.watch-list li').length`);
+    // The button stays disabled while the previous channel's digest loads: wait for it, as a person would.
+    await waitFor(`[...document.querySelectorAll('.main button')].some((b) => b.textContent.includes('Watch') && !b.disabled)`, `watch button ready for ${handle}`);
     await ev(`(() => { document.querySelector('[aria-label="Channel handle or link to watch"]').value = ${JSON.stringify(handle)}; })()`);
     await click('.main button', 'Watch');
     await waitFor(`document.querySelectorAll('.watch-list li').length === ${n + 1}`, `watching ${handle}`);
@@ -701,6 +703,103 @@ try {
   }
   await ev(`document.getElementById('theme-toggle').click(); localStorage.removeItem('cn-theme')`); // back to dark, the default
   ok(`both themes: ${tourPages.length} pages each photographed and audited with the full demo data`);
+
+  // ---------- client state: slow replies, failed saves and pages that finish late ----------
+  // A fetch wrapper in the page lets each step slow down or fail one kind of request, as a flaky network would.
+  await ev(`(() => {
+    window.__realFetch = window.fetch; window.__hooks = {}; window.__calls = [];
+    window.fetch = async (url, opts = {}) => {
+      const u = String(url), m = opts.method || 'GET';
+      window.__calls.push(m + ' ' + u);
+      for (const hook of Object.values(window.__hooks)) { const r = await hook(u, m, opts); if (r) return r; }
+      return window.__realFetch(url, opts);
+    };
+  })()`);
+  const fail = (status, code, message, details) => `new Response(JSON.stringify({ error: { code: '${code}', message: '${message}'${details ? `, details: ${details}` : ''} } }), { status: ${status}, headers: { 'Content-Type': 'application/json' } })`;
+  // B is edited and exported, so it must have no unsupported promises of its own (step 5 needs the server to
+  // be the only one that objects); A is any other generated project.
+  const generated = await ev(`(async () => {
+    const list = (await (await fetch('/api/projects')).json()).filter((p) => p.readyVariants === 3);
+    for (const p of list) p.errors = Object.values(await (await fetch('/api/projects/' + p.id + '/review')).json()).reduce((n, r) => n + r.counts.error, 0);
+    return list;
+  })()`);
+  const editP = generated.find((p) => p.errors === 0);
+  const slowP = generated.find((p) => p !== editP && p.id !== editP?.id);
+  if (!slowP || !editP) throw new Error(`need two generated projects, one without errors: ${JSON.stringify(generated.map((p) => [p.title, p.errors]))}`);
+
+  // 1. Open project A, then B before A's data arrives. A's late reply used to replace B's data, so B's edits
+  //    never saved (stuck on "Saving…") and A's page could paint over B's.
+  await ev(`window.__hooks.slow = async (u, m) => { if (m === 'GET' && u.endsWith('/api/projects/${slowP.id}')) await new Promise((r) => setTimeout(r, 1200)); }`);
+  await ev(`location.hash = '#/p/${slowP.id}/package'`);
+  await sleep(100);
+  await ev(`location.hash = '#/p/${editP.id}/package'`);
+  await waitFor(`document.querySelectorAll('.option textarea').length === 3 && document.querySelector('.crumbs [aria-current=page]').textContent === ${JSON.stringify(editP.title)}`, 'B package');
+  await sleep(1500); // A's reply lands now
+  const editedTitle = await ev(`(() => { const t = document.querySelector('.option[aria-selected=true] textarea') || document.querySelector('.option textarea'); t.value = t.value.replace(/\\s*$/, '') + ' Now'; t.dispatchEvent(new Event('input')); return t.value; })()`);
+  await waitFor(`document.querySelector('[data-save]').textContent.startsWith('Saved ·')`, 'B title saved after A finished late');
+  const onScreen = await ev(`document.querySelector('.crumbs [aria-current=page]').textContent`);
+  const savedB = await ev(`(async () => (await (await fetch('/api/projects/${editP.id}')).json()).variants.map((v) => v.title))()`);
+  if (onScreen !== editP.title || !savedB.includes(editedTitle)) throw new Error(`late reply leaked: on screen "${onScreen}", saved ${JSON.stringify(savedB)}`);
+  await ev(`delete window.__hooks.slow`);
+  ok('a late reply for the project left behind neither paints over the new one nor stops its edits saving');
+
+  // 2. Visiting the brand page and leaving saves nothing (it used to PATCH every time, re-sorting the project list).
+  await ev(`window.__calls = []`);
+  await ev(`location.hash = '#/p/${editP.id}/brand'`);
+  await waitFor(`document.querySelector('.bk-previews canvas')`, 'brand page');
+  await ev(`location.hash = '#/p/${editP.id}/brief'`);
+  await waitFor(`document.getElementById('f-audience')`, 'brief after brand');
+  const brandWrites = await ev(`window.__calls.filter((c) => c.startsWith('PATCH'))`);
+  if (brandWrites.length) throw new Error(`visiting the brand page wrote: ${brandWrites}`);
+  ok('visiting the brand page without changing anything saves nothing');
+
+  // 3. A save that fails is not lost silently: leaving asks first, and "Stay" keeps the page and its edits.
+  await ev(`window.__hooks.down = (u, m) => (m === 'PATCH' && u.endsWith('/api/projects/${editP.id}') ? ${fail(503, 'unavailable', 'Server unavailable')} : null)`);
+  await ev(`(() => { const a = document.getElementById('f-audience'); a.value += ' Offline edit.'; a.dispatchEvent(new Event('input')); })()`);
+  await waitFor(`document.querySelector('.main .status').textContent.startsWith('Not saved')`, 'brief save failed');
+  await ev(`location.hash = '#/projects'`);
+  await waitFor(`document.querySelector('dialog[open]')?.textContent.includes('Leave without saving?')`, 'leave prompt');
+  await shot('17-leave-unsaved');
+  await click('dialog[open] button', 'Stay on this page');
+  await waitFor(`location.hash === '#/p/${editP.id}/brief' && document.getElementById('f-audience').value.includes('Offline edit.')`, 'stayed with the edit');
+  await ev(`delete window.__hooks.down`);
+  await ev(`(() => { const a = document.getElementById('f-audience'); a.value += ' Back online.'; a.dispatchEvent(new Event('input')); })()`);
+  await waitFor(`document.querySelector('.main .status').textContent.startsWith('Saved')`, 'brief saved once back');
+  await ev(`location.hash = '#/projects'`);
+  await waitFor(`document.querySelector('.main h1')?.textContent === 'Projects' && !document.querySelector('dialog[open]')`, 'left without a prompt');
+  const audience = await ev(`(async () => (await (await fetch('/api/projects/${editP.id}')).json()).project.audience)()`);
+  if (!audience.includes('Offline edit.') || !audience.includes('Back online.')) throw new Error(`brief edits lost: ${audience}`);
+  ok('a failed save asks before leaving; staying keeps the edit, and it saves once the server is back');
+
+  // 4. One mistyped chapter time no longer holds back the rest of the upload kit.
+  await ev(`location.hash = '#/p/${editP.id}/upload'`);
+  await waitFor(`document.querySelectorAll('.chapter-row').length >= 3 && document.getElementById('up-desc-text')`, 'upload view (B)');
+  await ev(`(() => { const t = document.querySelectorAll('.chapter-row .ch-time')[1]; t.value = '1:2'; t.dispatchEvent(new Event('change')); })()`);
+  await ev(`(() => { const d = document.getElementById('up-desc-text'); d.value += ' E2E description note.'; d.dispatchEvent(new Event('input')); })()`);
+  await waitFor(`document.querySelector('[data-kit-status]').textContent.startsWith('Saved, except the chapters')`, 'kit saved except chapters');
+  const kitSaved = await ev(`(async () => (await (await fetch('/api/projects/${editP.id}')).json()).project.uploadKit?.description || '')()`);
+  if (!kitSaved.includes('E2E description note.')) throw new Error('description not saved while a chapter time was wrong');
+  await ev(`(() => { const t = document.querySelectorAll('.chapter-row .ch-time')[1]; t.value = '1:20'; t.dispatchEvent(new Event('change')); })()`);
+  await waitFor(`/^Saved \\d/.test(document.querySelector('[data-kit-status]').textContent)`, 'kit fully saved');
+  ok('a mistyped chapter time no longer blocks saving the description; fixing it saves the chapters too');
+
+  // 5. The server refuses an export for a problem this page didn't see: one dialog with the server's reason,
+  //    never an endless retry.
+  await ev(`window.__exports = 0; window.__hooks.flags = (u, m, o) => {
+    if (m !== 'POST' || !u.endsWith('/exports')) return null;
+    window.__exports++;
+    return JSON.parse(o.body).acknowledgeFlags === true ? null : ${fail(422, 'unresolved_flags', '1 unsupported promise still in the package.', `{ flags: [{ option: 1, code: 'quantity-unsupported', severity: 'error', message: 'E2E: a problem only the server saw' }] }`)};
+  }`);
+  await ev(`location.hash = '#/p/${editP.id}/export'`);
+  await waitFor(`document.querySelectorAll('.export-option canvas').length === 3`, 'export view (B)');
+  await click('.main button.primary', 'Export');
+  await waitFor(`document.querySelector('dialog[open]')?.textContent.includes('E2E: a problem only the server saw')`, 'server flags shown');
+  await click('dialog[open] button', 'Export anyway');
+  await waitFor(`document.querySelector('a[href$="bundle.zip"]')`, 'export after acknowledging', 20000);
+  const exportPosts = await ev(`window.__exports`);
+  if (exportPosts !== 2) throw new Error(`expected 2 export requests, made ${exportPosts}`);
+  await ev(`window.fetch = window.__realFetch; delete window.__hooks`);
+  ok('an export the server refuses shows the server\'s reason once and goes through when acknowledged (2 requests, no loop)');
 
   const metrics = await (await fetch(`${appUrl}api/metrics`)).json();
   ok(`metrics: ${metrics.options.total} options generated, failure rate ${metrics.options.failureRate}, p95 ${metrics.options.p95Ms} ms`);

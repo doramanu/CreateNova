@@ -128,9 +128,13 @@ export async function render(ctx) {
     mount(problemsEl, blocks.length ? blocks : chosen.length ? h('p', { class: 'summary-ok small row' }, icon('check-circle'), 'No problems found in the chosen options.') : null);
   }
 
-  async function run(acknowledge = false) {
+  /**
+   * `serverFlags` is the server's own list when it refused the export (422): it re-checks everything and can
+   * see problems this page didn't (the transcript edited in another tab), so those are what the dialog shows.
+   */
+  async function run(acknowledge = false, serverFlags = null) {
     const chosen = chosenVariants();
-    const errors = chosen.flatMap((v) => errorsOf(v).map((f) => ({ option: v.slot + 1, ...f })));
+    const errors = serverFlags ?? chosen.flatMap((v) => errorsOf(v).map((f) => ({ option: v.slot + 1, ...f })));
     if (errors.length && !acknowledge) {
       const answer = await choose({
         title: `${errors.length} unsupported promise${errors.length > 1 ? 's' : ''}`,
@@ -161,7 +165,8 @@ export async function render(ctx) {
       ctx.refreshProjects();
       toast('Export ready.');
     } catch (err) {
-      if (err.code === 'unresolved_flags') { mount(result); return run(false); }
+      // Ask once with the server's list; never retry on our own (an empty client list used to loop forever).
+      if (err.code === 'unresolved_flags' && !serverFlags && err.details?.flags?.length) { mount(result); return run(false, err.details.flags); }
       mount(result, h('div', { class: 'notice err' }, err.message,
         err.status === 409 ? [' ', h('a', { href: `#/p/${projectId}/package` }, 'Review the latest version')] : null));
     } finally {
