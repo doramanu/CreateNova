@@ -73,7 +73,9 @@ function cosine(a, b) {
  */
 export function suggestChapters(segments, { maxChapters } = {}) {
   const segs = timed(segments);
-  if (segs.length < LIMITS.minChapters || segs.length !== segments.length) return { chapters: [], reason: 'needs-timestamps' };
+  // A heading or a stray line without a timestamp is skipped; a transcript mostly without them can't be placed.
+  if (!segs.length || segs.length < segments.length / 2) return { chapters: [], reason: 'needs-timestamps' };
+  if (segs.length < LIMITS.minChapters) return { chapters: [], reason: 'too-few-lines' };
   const duration = videoLength(segs);
   if (duration < LIMITS.minChapters * LIMITS.minChapterSeconds) return { chapters: [], reason: 'too-short' };
 

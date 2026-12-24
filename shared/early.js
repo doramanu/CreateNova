@@ -35,6 +35,7 @@ export function viewsAt(samples, publishedAt, hours, maxGap = MAX_GAP_HOURS) {
     const [h0, v0] = pts[i - 1], [h1, v1] = pts[i];
     if (hours <= h1) {
       if (hours === h1) return v1;
+      if (hours === h0) return v0; // the publish point (0 views at hour 0) needs no neighbour
       return h1 - h0 > maxGap ? null : v0 + ((v1 - v0) * (hours - h0)) / (h1 - h0);
     }
   }

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
 import { ProviderError } from '../lib/errors.js';
 import { DEFAULT_PALETTES, proceduralBackground } from '../../shared/layers.js';
-import { imageInfo } from '../lib/imageInfo.js';
+import { imageInfo, EXTENSION } from '../lib/imageInfo.js';
 
 export function seedFrom(...parts) {
   return createHash('sha256').update(parts.join('|')).digest().readUInt32BE(0);
@@ -38,7 +38,7 @@ export function createPollinationsImageProvider({ assetsDir, fetchImpl = fetch, 
       const buf = Buffer.from(await res.arrayBuffer());
       const info = imageInfo(buf);
       if (!info || buf.length > 8 * 1024 * 1024) throw new ProviderError('Image service returned an unusable image', { retryable: true });
-      const file = `${randomUUID()}.${info.format === 'png' ? 'png' : 'jpg'}`;
+      const file = `${randomUUID()}.${EXTENSION[info.format]}`; // named for what the bytes are, WebP included
       await fs.mkdir(assetsDir, { recursive: true });
       await fs.writeFile(path.join(assetsDir, file), buf);
       return { type: 'image', src: `/assets/${file}`, baseColor: null, palette: palette || DEFAULT_PALETTES[angle.key], seed };

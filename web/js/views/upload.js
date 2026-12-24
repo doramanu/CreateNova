@@ -206,9 +206,10 @@ export async function render(ctx) {
         changed();
       } }, icon('list'), 'Redraft from transcript') : null);
     if (!drafted.chapters.length && !chapterRows.length) {
-      mount(sections.chapters, head, h('p', { class: 'muted' }, drafted.reason === 'needs-timestamps'
-        ? 'Chapters need a timestamped transcript: lines like [01:23], or an .srt or .vtt file.'
-        : 'This video is too short for chapters: YouTube needs at least three of ten seconds or more.'));
+      mount(sections.chapters, head, h('p', { class: 'muted' }, {
+        'needs-timestamps': 'Chapters need a timestamped transcript: lines like [01:23], or an .srt or .vtt file.',
+        'too-few-lines': 'The transcript has too few timestamped lines to place three chapters. Add chapters by hand, or load an .srt or .vtt file.'
+      }[drafted.reason] || 'This video is too short for chapters: YouTube needs at least three of ten seconds or more.'));
       return;
     }
     const parsed = parsedChapters();

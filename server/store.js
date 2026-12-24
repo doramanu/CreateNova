@@ -26,15 +26,23 @@ export class Store {
     this.db = db;
   }
 
+  #txDepth = 0;
+
+  /** Runs fn in one transaction. A tx inside another becomes a savepoint, so store methods can be combined. */
   tx(fn) {
-    this.db.exec('BEGIN IMMEDIATE');
+    const nested = this.#txDepth > 0;
+    const sp = `sp${this.#txDepth}`;
+    this.db.exec(nested ? `SAVEPOINT ${sp}` : 'BEGIN IMMEDIATE');
+    this.#txDepth++;
     try {
       const out = fn();
-      this.db.exec('COMMIT');
+      this.db.exec(nested ? `RELEASE ${sp}` : 'COMMIT');
       return out;
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      this.db.exec(nested ? `ROLLBACK TO ${sp}; RELEASE ${sp}` : 'ROLLBACK');
       throw err;
+    } finally {
+      this.#txDepth--;
     }
   }
 

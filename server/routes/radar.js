@@ -48,8 +48,9 @@ export function radarRouter({ store, youtube, log, own }) {
   r.post('/radar/channels', async (req, res) => {
     const ref = parseChannelRef(req.body?.channel);
     if (!ref) throw badRequest('Enter a channel handle like @name, or a youtube.com/@name or /channel/UC… link.');
-    const watched = store.listWatched(req.user.id);
     const result = await youtube.channelUploads(ref, { max: 50, owner: req.user.id });
+    // Read after the lookup: nothing awaits between this check and the insert, so two adds at once can't pass the limit.
+    const watched = store.listWatched(req.user.id);
     if (!result) throw new HttpError(404, 'not_found', youtube.demo ? 'Demo mode only knows the sample channels.' : 'No channel found for that handle.');
     if (!watched.some((c) => c.channelId === result.channel.channelId) && watched.length >= MAX_WATCHED) {
       throw conflict(`You can watch up to ${MAX_WATCHED} channels. Remove one first.`);

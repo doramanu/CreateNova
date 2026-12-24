@@ -31,24 +31,28 @@ function addDemoFace(store, projectId, assetsDir) {
 export function createDemoProject(store, ownerId, { assetsDir } = {}) {
   const transcript = fs.readFileSync(fixture('demo-transcript.txt'), 'utf8');
   const { brief, variants } = JSON.parse(fs.readFileSync(fixture('demo-variants.json'), 'utf8'));
-  const project = store.createProject({ ...brief, transcript, isDemo: true, ownerId });
-  const brand = assetsDir ? addDemoFace(store, project.id, assetsDir) : null;
-  const index = indexTranscript(parseTranscript(transcript));
-  for (const v of variants) {
-    store.saveVariant(project.id, v.slot, {
-      angle: v.angle,
-      angleLabel: v.angleLabel,
-      title: v.title,
-      rationale: v.rationale,
-      evidenceSegmentIds: rankEvidence(v.title, index).map((e) => e.segmentId),
-      imagePrompt: '',
-      generation: 0,
-      provider: 'seed',
-      note: null,
-      layers: withFace(defaultLayerDoc({ thumbnailText: v.thumbnail.text, background: proceduralBackground(v.thumbnail.seed, v.thumbnail.palette) }), brand, v.angle)
-    }, { source: 'seed' });
-  }
-  return store.getProject(project.id);
+  // All of it or none of it: a failure part-way never leaves a demo with missing options. If the rows roll back, the
+  // face file already written is used by nothing, and the daily sweep of unused files removes it.
+  return store.tx(() => {
+    const project = store.createProject({ ...brief, transcript, isDemo: true, ownerId });
+    const brand = assetsDir ? addDemoFace(store, project.id, assetsDir) : null;
+    const index = indexTranscript(parseTranscript(transcript));
+    for (const v of variants) {
+      store.saveVariant(project.id, v.slot, {
+        angle: v.angle,
+        angleLabel: v.angleLabel,
+        title: v.title,
+        rationale: v.rationale,
+        evidenceSegmentIds: rankEvidence(v.title, index).map((e) => e.segmentId),
+        imagePrompt: '',
+        generation: 0,
+        provider: 'seed',
+        note: null,
+        layers: withFace(defaultLayerDoc({ thumbnailText: v.thumbnail.text, background: proceduralBackground(v.thumbnail.seed, v.thumbnail.palette) }), brand, v.angle)
+      }, { source: 'seed' });
+    }
+    return store.getProject(project.id);
+  });
 }
 
 /**
