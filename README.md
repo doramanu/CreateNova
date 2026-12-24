@@ -102,7 +102,7 @@ flowchart LR
 ```
 
 - **The checker is rule-based on purpose.** The same code runs in the browser for live feedback and on the server as the export gate, and every flag traces back to a rule and a transcript passage.
-  - On a held-out set written without seeing the checker, it catches about three in four problems: 77% F1, 326 labelled cases in all.
+  - On fresh held-out copy written without seeing the checker, it scores 62% F1. Three in four of its flags are right, and it finds about half the problems. There are 397 labelled cases in all.
   - [eval/README.md](eval/README.md) lists every miss.
 - **Every edit is an immutable version.** Exports and test results point at exact versions, and saves use optimistic concurrency.
 - **Generation is per option.** One failure never discards the other options, and retrying touches only the one that failed.
