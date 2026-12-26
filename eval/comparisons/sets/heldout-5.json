@@ -1,0 +1,106 @@
+{
+  "id": "heldout-5",
+  "split": "heldout",
+  "topic": "Keeping a sketchbook: paper versus tablet, no verdict",
+  "transcript": [
+    "So somebody asked, should I learn to draw on paper or on a tablet, and I've been chewing on it.",
+    "I did both this month, a sketch every day, switching off.",
+    "Paper first. Cheap pad, one pencil, nothing to charge.",
+    "I drew on the bus. I drew in a waiting room, which was weirdly peaceful.",
+    "What I like is you can't undo, so you just keep going.",
+    "What I don't like, my hand smears everything. I'm a lefty, it's a lifestyle.",
+    "Now the tablet. Undo is amazing. Layers are amazing.",
+    "I also spent forty minutes picking a brush one evening and drew nothing.",
+    "So that's a thing to watch out for.",
+    "Color was way easier on the screen, no mess, no drying.",
+    "But the glass is slippery and my lines got kind of wobbly the first week.",
+    "There's also those e-ink notebook things, a friend has one and likes it, I haven't used it.",
+    "Which one is better? I'm honestly not going to pick.",
+    "It depends on what gets you to sit down, and that's different for everybody.",
+    "On lazy days the pad won for me, on the fun color days the tablet did.",
+    "If money's tight, you can start with the pencil and nobody will know the difference.",
+    "The main thing is the daily part. Ten minutes. Bad drawings are allowed.",
+    "Here's my worst one of the month. It's supposed to be a horse."
+  ],
+  "cases": [
+    {
+      "id": "h5-01",
+      "field": "title",
+      "text": "Paper vs Tablet: What a Month of Daily Sketching Taught Me",
+      "verdict": "supported",
+      "note": "Both are compared over a month; no winner is promised."
+    },
+    {
+      "id": "h5-02",
+      "field": "title",
+      "text": "Paper vs Tablet: The Clear Winner",
+      "verdict": "contradicted",
+      "note": "Creator declines to pick."
+    },
+    {
+      "id": "h5-03",
+      "field": "title",
+      "text": "Why Tablets Beat Paper for Beginners",
+      "verdict": "contradicted",
+      "note": "Creator says neither is picked as better."
+    },
+    {
+      "id": "h5-04",
+      "field": "title",
+      "text": "Draw Every Day (Even Badly)",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h5-05",
+      "field": "title",
+      "text": "The Best Advice I Have for New Artists",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h5-06",
+      "field": "title",
+      "text": "E-Ink vs Tablet vs Paper",
+      "verdict": "unclear",
+      "note": "E-ink is only mentioned in passing, never used.",
+      "disputed": "contradicted"
+    },
+    {
+      "id": "h5-07",
+      "field": "title",
+      "text": "The Cheapest Way to Start Drawing: 3 Options Compared",
+      "verdict": "unclear",
+      "note": "Pencil is called a cheap start and e-ink mentioned, but costs are not compared across three.",
+      "disputed": "contradicted"
+    },
+    {
+      "id": "h5-08",
+      "field": "thumbnail",
+      "text": "PAPER OR TABLET?",
+      "verdict": "supported",
+      "note": "The question is discussed with both tried."
+    },
+    {
+      "id": "h5-09",
+      "field": "thumbnail",
+      "text": "TABLET WINS",
+      "verdict": "contradicted",
+      "note": "No winner is picked."
+    },
+    {
+      "id": "h5-10",
+      "field": "thumbnail",
+      "text": "IT'S A HORSE",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h5-11",
+      "field": "title",
+      "text": "I Ranked Every Drawing Tool I Own",
+      "verdict": "contradicted",
+      "note": "No ranking is given and the creator declines to pick."
+    }
+  ]
+}

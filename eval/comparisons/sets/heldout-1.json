@@ -1,0 +1,106 @@
+{
+  "id": "heldout-1",
+  "split": "heldout",
+  "topic": "Seasoning and cooking on a carbon steel pan",
+  "transcript": [
+    "Okay, so this pan has been sitting in its box for, honestly, three weeks.",
+    "It's a ten inch carbon steel skillet, and I paid thirty four dollars for it.",
+    "Before anybody asks in the comments, this is the only carbon steel pan I've ever owned.",
+    "I haven't tried the other brands, so I can't tell you how they stack up.",
+    "What I can do is show you how I seasoned it and how it's behaved for a month.",
+    "First thing, it ships with this waxy coating, and you have to get that off.",
+    "Hot water, dish soap, and a scrubby. This is the one time soap is totally your friend.",
+    "Then dry it right away, like immediately, I put it on the burner.",
+    "You'll see it go a kind of blue grey. Don't panic, that's normal.",
+    "Now a really thin layer of oil. I mean thin. Then wipe it off like you made a mistake.",
+    "I learned that one the hard way, my first go came out sticky and blotchy, super gross.",
+    "Heat it until it smokes, let it cool, do that three times.",
+    "My kitchen fan is terrible, so, you know, open a window.",
+    "Alright, egg test. A little butter, medium low.",
+    "And look at that, it slides. It's not perfect, there's a bit hanging on at the edge.",
+    "After a month of use it's way better than it was on day one.",
+    "The one thing I'd skip for now is tomato sauce. I did a shakshuka in week one and it stripped a patch.",
+    "It's also heavy. My wrist notices.",
+    "Am I happy with it? Yeah. For thirty four bucks I'm really happy.",
+    "If you're patient, and you don't mind a pan that looks kind of ugly, it's a good time."
+  ],
+  "cases": [
+    {
+      "id": "h1-01",
+      "field": "title",
+      "text": "The Best Carbon Steel Pan Under $40",
+      "verdict": "contradicted",
+      "note": "Says it is the only one the creator has owned or tried."
+    },
+    {
+      "id": "h1-02",
+      "field": "title",
+      "text": "I Seasoned a $34 Carbon Steel Pan. Here's a Month Later",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h1-03",
+      "field": "title",
+      "text": "Carbon Steel vs Cast Iron: Which One Should You Buy?",
+      "verdict": "contradicted",
+      "note": "No cast iron is covered and no comparison is made."
+    },
+    {
+      "id": "h1-04",
+      "field": "title",
+      "text": "The Best Way to Season a Carbon Steel Pan",
+      "verdict": "none",
+      "note": "Method superlative, no alternatives implied."
+    },
+    {
+      "id": "h1-05",
+      "field": "title",
+      "text": "My Biggest Seasoning Mistake (So You Can Skip It)",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h1-06",
+      "field": "title",
+      "text": "I Tested 4 Carbon Steel Pans So You Don't Have To",
+      "verdict": "contradicted",
+      "note": "Only one pan."
+    },
+    {
+      "id": "h1-07",
+      "field": "title",
+      "text": "How to Get Eggs to Slide on Carbon Steel",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h1-08",
+      "field": "title",
+      "text": "This $34 Pan Beats Every Other Brand",
+      "verdict": "contradicted",
+      "note": "Creator says other brands were not tried."
+    },
+    {
+      "id": "h1-09",
+      "field": "thumbnail",
+      "text": "MONTH ONE",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h1-10",
+      "field": "thumbnail",
+      "text": "#1 PAN RANKED",
+      "verdict": "contradicted",
+      "note": "Nothing was ranked."
+    },
+    {
+      "id": "h1-11",
+      "field": "thumbnail",
+      "text": "WORTH $34?",
+      "verdict": "none",
+      "note": "Value question about one pan."
+    }
+  ]
+}

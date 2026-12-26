@@ -1,0 +1,109 @@
+{
+  "id": "heldout-4",
+  "split": "heldout",
+  "topic": "Folding a fitted sheet",
+  "transcript": [
+    "Right, the fitted sheet. The final boss of laundry.",
+    "For years I just rolled it into a ball and shoved it in the closet, no shame.",
+    "Then my aunt, who worked in a hotel laundry, stood in my kitchen and showed me this.",
+    "So grab it by two corners on a short side, inside out.",
+    "Your hands go right into the corners, like little mittens.",
+    "Now bring your right hand to your left and flip that corner over the other one.",
+    "The seams should sit on top of each other. If they don't, wiggle it, it's fine.",
+    "Then slide down and pick up the third corner.",
+    "This one is right side out, which confused me for like a month.",
+    "Tuck it over the first two. Then the fourth goes over all of them.",
+    "All four corners nested in one hand. That's the whole trick, honestly.",
+    "Lay it on a table. The bed works too but the dog thinks it's a game.",
+    "You'll have a sort of lumpy L shape. Fold the elastic edges in toward the middle.",
+    "Then thirds, then thirds again.",
+    "Smooth it with your forearm as you go, that does more than you'd think.",
+    "And there it is. It's a rectangle. A real one.",
+    "My first try took about six minutes and now it's under a minute.",
+    "King sizes are still annoying, you might want a second person.",
+    "Try it three times in a row tonight and your hands will remember it."
+  ],
+  "cases": [
+    {
+      "id": "h4-01",
+      "field": "title",
+      "text": "How to Fold a Fitted Sheet (Finally)",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h4-02",
+      "field": "title",
+      "text": "I Tried 5 Ways to Fold a Fitted Sheet",
+      "verdict": "contradicted",
+      "note": "Only one method is shown."
+    },
+    {
+      "id": "h4-03",
+      "field": "title",
+      "text": "The Best Way to Fold a Fitted Sheet, Compared",
+      "verdict": "unclear",
+      "note": "Claims comparison; only one method is shown and others are not addressed beyond the old ball-up habit.",
+      "disputed": "contradicted"
+    },
+    {
+      "id": "h4-04",
+      "field": "title",
+      "text": "My Aunt's Hotel Laundry Trick for Fitted Sheets",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h4-05",
+      "field": "title",
+      "text": "The Fastest Fitted Sheet Fold, Ranked #1",
+      "verdict": "unclear",
+      "note": "A ranking claim; one method is shown and nothing says whether others were compared.",
+      "disputed": "contradicted"
+    },
+    {
+      "id": "h4-06",
+      "field": "title",
+      "text": "Do Your Neatest Laundry Ever",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h4-07",
+      "field": "title",
+      "text": "From 6 Minutes to Under 1: Fitted Sheets",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h4-08",
+      "field": "thumbnail",
+      "text": "THE FINAL BOSS",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h4-09",
+      "field": "thumbnail",
+      "text": "4 CORNERS, 1 HAND",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h4-10",
+      "field": "title",
+      "text": "Every Fitted Sheet Fold Is Wrong Except This One",
+      "verdict": "unclear",
+      "note": "Claims other folds fail; none are shown or discussed.",
+      "disputed": "contradicted"
+    },
+    {
+      "id": "h4-11",
+      "field": "thumbnail",
+      "text": "BEST FOLD?",
+      "verdict": "unclear",
+      "note": "Comparison question with only one fold shown and no statement about others.",
+      "disputed": "contradicted"
+    }
+  ]
+}

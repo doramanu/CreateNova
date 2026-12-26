@@ -41,6 +41,8 @@ jobs:
         run: npm run eval -- --check --markdown eval-report.md --json eval-report.json
       - name: Score chapter drafts against creators' chapters
         run: npm run eval:chapters -- --check
+      - name: Score comparison and ranking claims
+        run: npm run eval:comparisons -- --check
       - name: Upload the report
         if: always()
         uses: actions/upload-artifact@v4

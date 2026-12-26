@@ -1,0 +1,93 @@
+{
+  "id": "one-mic",
+  "split": "dev",
+  "topic": "A single budget microphone",
+  "transcript": [
+    "Today I am looking at one microphone.",
+    "It costs $49, and I have been using it for a week.",
+    "I recorded this voiceover in my bedroom with it.",
+    "It sounds clear and the background noise is low.",
+    "The stand in the box is flimsy, so budget for a better one.",
+    "Keep it about a hand width from your mouth.",
+    "For the price I think it is a solid budget mic."
+  ],
+  "cases": [
+    {
+      "id": "one-mic-01",
+      "field": "title",
+      "text": "The Best Budget Mic Under $50",
+      "verdict": "contradicted",
+      "note": ""
+    },
+    {
+      "id": "one-mic-02",
+      "field": "title",
+      "text": "Which Budget Mic Wins?",
+      "verdict": "contradicted",
+      "note": ""
+    },
+    {
+      "id": "one-mic-03",
+      "field": "title",
+      "text": "This $49 Mic Beats Them All",
+      "verdict": "contradicted",
+      "note": ""
+    },
+    {
+      "id": "one-mic-04",
+      "field": "title",
+      "text": "Top 5 Budget Mics",
+      "verdict": "contradicted",
+      "note": ""
+    },
+    {
+      "id": "one-mic-05",
+      "field": "title",
+      "text": "The Only Budget Mic You Need",
+      "verdict": "contradicted",
+      "note": ""
+    },
+    {
+      "id": "one-mic-06",
+      "field": "thumbnail",
+      "text": "BEST BUDGET MIC",
+      "verdict": "contradicted",
+      "note": ""
+    },
+    {
+      "id": "one-mic-07",
+      "field": "title",
+      "text": "$49 Mic vs Expensive Mic",
+      "verdict": "contradicted",
+      "note": ""
+    },
+    {
+      "id": "one-mic-08",
+      "field": "title",
+      "text": "I Tested a $49 Mic. Here's How It Sounds.",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "one-mic-09",
+      "field": "title",
+      "text": "The Best Way to Place Your Mic",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "one-mic-10",
+      "field": "title",
+      "text": "My Best Mic Advice",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "one-mic-11",
+      "field": "thumbnail",
+      "text": "$49 MIC TEST",
+      "verdict": "none",
+      "note": ""
+    }
+  ]
+}
