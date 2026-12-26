@@ -312,3 +312,14 @@ test('messages show the words of the copy, not the stems the checker compares', 
   assert.match(off.match, /explor(?!ing)/);
   assert.match(flags.find((f) => f.code === 'absolute-claim').message, /every temple\./);
 });
+
+test('a transcript pasted without punctuation is not read as one sentence', () => {
+  const lines = ['okay get ready with me I have like twenty five minutes', 'skin first this is the one I always use', 'my brows are doing something today',
+    "I'm not doing foundation it's too humid", 'I was gonna wear the green one but it has got a stain look', 'so we are doing the blue earrings these were my grandma\'s',
+    'and that is the look I am already late bye'];
+  const index = indexTranscript(parseTranscript(lines.join('\n')), { format: 'vlog' });
+  const setAside = (title) => checkCopy(title, index, 'title').flags.find((f) => f.code === 'off-topic-set-aside');
+  assert.equal(setAside('Get Ready With Me: The Blue Look'), undefined);
+  assert.equal(setAside('My Everyday Foundation')?.severity, 'error');
+  assert.ok(setAside('My Everyday Foundation').message.length < 160, 'the message quotes the line, not the whole video');
+});

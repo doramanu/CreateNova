@@ -111,6 +111,26 @@ const PACKAGING_WORDS = new Set(['video', 'watch', 'youtube', 'tutorial', 'guide
 export const VIDEO_FORMATS = ['lesson', 'vlog'];
 const UNTELLING_IN_VLOGS = new Set(['off-transcript', 'experience-unverified']);
 
+// Captions often carry no punctuation, so a whole video can arrive as one "sentence". Read as one, a single "I'm not
+// doing foundation" would set aside everything in it. A run longer than anyone's sentence is split where people start a
+// new thought, and at a fixed length where they don't.
+const LONGEST_SENTENCE = 40;
+const PART_WORDS = 18;
+const NEW_THOUGHT = /^(?:okay|ok|so|but|and|oh|wow|alright|anyway|yeah|then|because|now|i|we|(?:i|we|it|he|she|they|that|there)['’](?:m|s|re|ve))$/i;
+const MID_CLAIM = /^(?:not|no|never|i|we|a|an|the|to|of|\w+n['’]t|(?:i|we|it|he|she|they)['’]\w+)$/i; // never cut "I'm not | doing foundation"
+function spokenParts(sentence) {
+  const all = sentence.split(/\s+/);
+  if (all.length <= LONGEST_SENTENCE) return [sentence];
+  const parts = [[]];
+  for (const word of all) {
+    const part = parts[parts.length - 1];
+    const over = part.length >= PART_WORDS && !MID_CLAIM.test(part[part.length - 1]);
+    if (over || (part.length >= 4 && NEW_THOUGHT.test(word))) parts.push([word]);
+    else part.push(word);
+  }
+  return parts.map((p) => p.join(' '));
+}
+
 // A Short set to music, or captions that are mostly "[Music]", leave too little to check anything against.
 export const MIN_SPOKEN_WORDS = 15;
 
@@ -131,7 +151,7 @@ export function indexTranscript(segments, { format = 'lesson' } = {}) {
   });
   const df = new Map();
   for (const d of docs) for (const st of new Set(d.stems)) df.set(st, (df.get(st) || 0) + 1);
-  const sentences = docs.flatMap((d) => String(d.segment.text).split(/(?<=[.!?;])\s+/).map((text) => {
+  const sentences = docs.flatMap((d) => String(d.segment.text).split(/(?<=[.!?;])\s+/).flatMap(spokenParts).map((text) => {
     const tokens = tokenize(text);
     return { text, tokens, stems: tokens.map(stem), id: d.segment.id, setAside: SET_ASIDE.test(text) };
   }));
