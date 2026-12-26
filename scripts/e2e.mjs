@@ -1077,7 +1077,7 @@ try {
   await ev(`(async () => {
     const { variants } = await (await fetch('/api/projects/${silent}')).json();
     for (const v of variants) await fetch('/api/variants/' + v.id, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CreateNova': '1' },
-      body: JSON.stringify({ baseVersion: v.version, title: ['Okay Wow, Watch This One', 'Wow Okay, That Happened', 'Okay, So This Was Wow'][v.slot] }) });
+      body: JSON.stringify({ baseVersion: v.version, title: ['Okay Wow Just Happened', 'Dancing in the Kitchen Again', 'That Jump at the End'][v.slot] }) });
     location.hash = '#/p/${silent}/package';
   })()`);
   const backed = () => ev(`/Backed by the video|backed by the transcript|No problems/.test(document.querySelector('.main').textContent + (document.querySelector('.inspector')?.textContent || ''))`);
