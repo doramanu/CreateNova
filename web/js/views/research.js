@@ -1,6 +1,7 @@
 // Research board: reference videos worth learning from. Three kinds of information are kept visibly apart:
 // what YouTube (or the creator) says about the video, what the creator observed, and patterns the app detected.
 import { api } from '../api.js';
+import { askVideoType } from '../videoType.js';
 import { h, mount, toast, choose, debounce, timeAgo, icon } from '../dom.js';
 import { parseVideoRef, parseChannelRef, compactCount } from '/shared/youtube.js';
 import { PATTERN_LABEL } from '/shared/patterns.js';
@@ -398,8 +399,10 @@ export async function render(ctx) {
   }
 
   async function startBrief(ref) {
+    const format = await askVideoType(ctx.projects);
+    if (!format) return;
     try {
-      const bundle = await api.briefFromReference(ref.id);
+      const bundle = await api.briefFromReference(ref.id, format);
       await ctx.refreshProjects();
       ctx.go(`#/p/${bundle.project.id}/brief`);
     } catch (err) { toast(err.message, { error: true }); }

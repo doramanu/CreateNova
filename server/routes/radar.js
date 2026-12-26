@@ -6,6 +6,7 @@ import { HttpError, badRequest, notFound, conflict } from '../lib/errors.js';
 import { parseVideoRef, parseChannelRef } from '../../shared/youtube.js';
 import { outliers, newUploads, groupQuestions } from '../../shared/radar.js';
 import { NEUTRAL, briefTitleFor } from '../retention.js';
+import { videoFormat } from '../lib/videoFormat.js';
 
 export const MAX_WATCHED = 20;
 export const MAX_IDEAS = 500;
@@ -169,8 +170,9 @@ export function radarRouter({ store, youtube, log, own }) {
     if (idea.projectId && store.getProject(idea.projectId)) throw conflict('This idea already has a brief.', { projectId: idea.projectId });
     const title = briefTitleFor(idea);
     const goal = idea.source === 'question' ? NEUTRAL.questionGoal : '';
+    const format = videoFormat(req.body?.format);
     own.roomForProject(req);
-    const project = store.createProject({ title, goal, ownerId: req.user.id });
+    const project = store.createProject({ title, goal, format, ownerId: req.user.id });
     res.status(201).json({ idea: store.updateIdea(idea.id, { status: 'used', projectId: project.id }), project: store.projectBundle(project.id) });
   });
 

@@ -87,7 +87,7 @@ export const api = {
   updateReference: (id, body) => request('PATCH', `/references/${id}`, body),
   refreshReference: (id) => request('POST', `/references/${id}/refresh`),
   deleteReference: (id) => request('DELETE', `/references/${id}`),
-  briefFromReference: (id) => request('POST', `/references/${id}/brief`, {}),
+  briefFromReference: (id, format) => request('POST', `/references/${id}/brief`, { format }),
   linkReference: (projectId, refId, note) => request('PUT', `/projects/${projectId}/references/${refId}`, { note }),
   unlinkReference: (projectId, refId) => request('DELETE', `/projects/${projectId}/references/${refId}`),
 
@@ -104,7 +104,7 @@ export const api = {
   addIdea: (body) => request('POST', '/ideas', body),
   updateIdea: (id, body) => request('PATCH', `/ideas/${id}`, body),
   deleteIdea: (id) => request('DELETE', `/ideas/${id}`),
-  briefFromIdea: (id) => request('POST', `/ideas/${id}/brief`),
+  briefFromIdea: (id, format) => request('POST', `/ideas/${id}/brief`, { format }),
 
   // test results
   createExperiment: (projectId, body) => request('POST', `/projects/${projectId}/experiments`, body),

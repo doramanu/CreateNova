@@ -1,5 +1,6 @@
 // Home: start a video from a transcript, open a recent project, see what's due, jump to the other tools.
 import { api } from '../api.js';
+import { askVideoType } from '../videoType.js';
 import { h, mount, toast, timeAgo, icon } from '../dom.js';
 import { projectMenuButton, closeProjectMenu } from './projects.js';
 import { localToday } from '/shared/calendar.js';
@@ -38,10 +39,12 @@ export async function render(ctx) {
     if (!file) return;
     if (!/\.(txt|srt|vtt)$/i.test(file.name) && file.type !== 'text/plain') { toast('Use a .txt, .srt or .vtt transcript.', { error: true }); return; }
     if (file.size > MAX_FILE) { toast('That transcript is larger than 2 MB.', { error: true }); return; }
+    const format = await askVideoType(ctx.projects);
+    if (!format) { fileInput.value = ''; return; } // so choosing the same file again asks again
     try {
       const transcript = await file.text();
       const title = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 120) || 'Untitled video';
-      const bundle = await api.createProject({ title, transcript });
+      const bundle = await api.createProject({ title, transcript, format });
       await ctx.refreshProjects();
       ctx.go(`#/p/${bundle.project.id}/brief`);
     } catch (err) { toast(err.message, { error: true }); }

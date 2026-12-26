@@ -14,7 +14,7 @@ import { MAX_TRANSCRIPT_CHARS, parseTranscript } from '../shared/transcript.js';
 import { validateLayerDoc, validateBrand, assetSources, thumbnailTextOf, THUMB_W, THUMB_H, DEFAULT_BRAND } from '../shared/layers.js';
 import { summarizeJobs } from './metrics.js';
 import { reviewPackage } from '../shared/review.js';
-import { VIDEO_FORMATS } from '../shared/claims.js';
+import { videoFormat } from './lib/videoFormat.js';
 import { FLAG_CODES } from '../shared/claims.js';
 import { VERDICTS, REASONS, QUIETABLE, isFlagKey } from '../shared/feedback.js';
 import { visualSignature, looksAlike } from '../shared/visual.js';
@@ -60,10 +60,7 @@ function projectFields(body, { partial }) {
     }
     out[key] = value;
   }
-  if (body?.format !== undefined) {
-    if (!VIDEO_FORMATS.includes(body.format)) throw badRequest(`format must be one of ${VIDEO_FORMATS.join(', ')}`);
-    out.format = body.format;
-  }
+  if (body?.format !== undefined) out.format = videoFormat(body.format);
   if (body?.brand !== undefined) {
     const brand = { ...DEFAULT_BRAND, ...body.brand };
     const problems = validateBrand(brand);
