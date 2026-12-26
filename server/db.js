@@ -368,7 +368,24 @@ const MIGRATIONS = [
    CREATE INDEX ideas_project ON ideas(project_id);
    CREATE INDEX lessons_experiment ON lessons(experiment_id);`,
   // 20: what kind of video a project is. In a vlog, a claim the transcript never says asks instead of blocking.
-  `ALTER TABLE projects ADD COLUMN format TEXT NOT NULL DEFAULT 'lesson' CHECK (format IN ('lesson', 'vlog'));`
+  `ALTER TABLE projects ADD COLUMN format TEXT NOT NULL DEFAULT 'lesson' CHECK (format IN ('lesson', 'vlog'));`,
+  // 21: "It's shown on screen, not said" as a reason a flag is not a problem. SQLite can't change a CHECK in place,
+  // so the table is rebuilt; nothing references it.
+  { foreignKeysOff: true, sql: `
+   CREATE TABLE flag_feedback_new (
+     variant_id TEXT NOT NULL REFERENCES variants(id) ON DELETE CASCADE,
+     flag_key TEXT NOT NULL,
+     code TEXT NOT NULL,
+     severity TEXT NOT NULL CHECK (severity IN ('warning', 'error')),
+     verdict TEXT NOT NULL CHECK (verdict IN ('fair', 'wrong')),
+     reason TEXT CHECK (reason IS NULL OR (verdict = 'wrong' AND reason IN ('in-video', 'shown', 'framing', 'misread', 'other'))),
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL,
+     PRIMARY KEY (variant_id, flag_key)
+   );
+   INSERT INTO flag_feedback_new SELECT variant_id, flag_key, code, severity, verdict, reason, created_at, updated_at FROM flag_feedback;
+   DROP TABLE flag_feedback;
+   ALTER TABLE flag_feedback_new RENAME TO flag_feedback;` }
 ];
 
 // `upTo` stops at an older schema version; only the migration tests use it.
