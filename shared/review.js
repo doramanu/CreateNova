@@ -48,11 +48,11 @@ function packagingFlags(variant) {
  * @param {Array<{id: string, slot: number, title: string, layers: object}>} variants ready variants
  * @param {Array<{id: string, text: string}>} segments parsed transcript
  * @param {{references?: Array<{id: string, title: string, channelTitle?: string}>, signatures?: Record<string, string>}} [options]
- *   reference videos linked to the brief; visual signatures of the rendered thumbnails, by variant id
+ *   reference videos linked to the brief; visual signatures of the rendered thumbnails, by variant id; the video's format
  * @returns {Record<string, {flags: object[], evidence: object[], coverage: object, counts: {error: number, warning: number, info: number}}>}
  */
-export function reviewPackage(variants, segments, { references = [], signatures = null } = {}) {
-  const index = indexTranscript(segments);
+export function reviewPackage(variants, segments, { references = [], signatures = null, format } = {}) {
+  const index = indexTranscript(segments, { format });
   const result = {};
   for (const v of variants) {
     const title = checkCopy(v.title, index, 'title');

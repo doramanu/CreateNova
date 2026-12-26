@@ -13,11 +13,11 @@ import {
 export async function render(ctx) {
   const { project } = ctx.bundle;
   const segments = ctx.bundle.segments || [];
-  const index = indexTranscript(segments);
+  const index = indexTranscript(segments, { format: project.format });
   const normal = (t) => String(t).toLowerCase().replace(/[^a-z0-9$]+/g, ' ').trim();
   const said = normal(segments.map((s) => s.text).join(' '));
   const ready = ctx.bundle.variants.filter((v) => v.version > 0).sort((a, b) => a.slot - b.slot);
-  const review = reviewPackage(ready, segments, { references: ctx.bundle.references });
+  const review = reviewPackage(ready, segments, { references: ctx.bundle.references, format: project.format });
   const saved = project.uploadKit;
   const drafted = suggestChapters(segments);
 

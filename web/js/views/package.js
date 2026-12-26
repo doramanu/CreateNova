@@ -83,7 +83,7 @@ export async function render(ctx) {
 
   // ---------- checks ----------
   function recheck() {
-    review = reviewPackage(ready(), segments(), { references: ctx.bundle.references, signatures });
+    review = reviewPackage(ready(), segments(), { references: ctx.bundle.references, signatures, format: ctx.bundle.project.format });
     for (const v of ready()) updateCardChip(v.id);
     renderInspector();
   }
@@ -1057,7 +1057,7 @@ export async function render(ctx) {
     if (!selectedId) selectedId = ctx.bundle.variants.find((v) => v.version > 0)?.id || null;
     mount(headerEl, ctx.projectHeader('package'));
     renderJob();
-    review = reviewPackage(ready(), segments(), { references: ctx.bundle.references, signatures });
+    review = reviewPackage(ready(), segments(), { references: ctx.bundle.references, signatures, format: ctx.bundle.project.format });
     renderOptions();
     renderEditor();
     renderInspector();
@@ -1072,7 +1072,7 @@ export async function render(ctx) {
   document.addEventListener('keydown', onKey);
 
   selectedId = ctx.bundle.variants.find((v) => v.version > 0)?.id || null;
-  review = reviewPackage(ready(), segments(), { references: ctx.bundle.references, signatures });
+  review = reviewPackage(ready(), segments(), { references: ctx.bundle.references, signatures, format: ctx.bundle.project.format });
   renderJob();
   renderOptions();
   renderEditor();

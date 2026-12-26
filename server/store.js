@@ -50,7 +50,7 @@ export class Store {
   #project(row) {
     if (!row) return null;
     return {
-      id: row.id, title: row.title, topic: row.topic, audience: row.audience, goal: row.goal,
+      id: row.id, title: row.title, topic: row.topic, audience: row.audience, goal: row.goal, format: row.format,
       transcript: row.transcript, isDemo: Boolean(row.is_demo), brand: { ...DEFAULT_BRAND, ...parse(row.brand || '{}') }, plannedFor: row.planned_for ?? null, uploadKit: parse(row.upload_kit ?? null), publishedVideoId: row.published_video_id ?? null, ownerId: row.owner_id,
       createdAt: row.created_at, updatedAt: row.updated_at
     };
@@ -59,9 +59,9 @@ export class Store {
   createProject(fields) {
     const id = randomUUID();
     const t = now();
-    this.db.prepare(`INSERT INTO projects (id, owner_id, title, topic, audience, goal, transcript, is_demo, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, fields.ownerId || LOCAL_USER_ID, fields.title, fields.topic || '', fields.audience || '',
-      fields.goal || '', fields.transcript || '', fields.isDemo ? 1 : 0, t, t);
+    this.db.prepare(`INSERT INTO projects (id, owner_id, title, topic, audience, goal, transcript, format, is_demo, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, fields.ownerId || LOCAL_USER_ID, fields.title, fields.topic || '', fields.audience || '',
+      fields.goal || '', fields.transcript || '', fields.format || 'lesson', fields.isDemo ? 1 : 0, t, t);
     return this.getProject(id);
   }
 
@@ -86,7 +86,7 @@ export class Store {
   }
 
   updateProject(id, fields) {
-    const allowed = ['title', 'topic', 'audience', 'goal', 'transcript', 'brand', 'plannedFor', 'publishedVideoId'];
+    const allowed = ['title', 'topic', 'audience', 'goal', 'transcript', 'format', 'brand', 'plannedFor', 'publishedVideoId'];
     const column = (k) => ({ plannedFor: 'planned_for', publishedVideoId: 'published_video_id' }[k] || k);
     const keys = allowed.filter((k) => fields[k] !== undefined);
     if (keys.length) {

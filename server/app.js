@@ -14,6 +14,7 @@ import { MAX_TRANSCRIPT_CHARS, parseTranscript } from '../shared/transcript.js';
 import { validateLayerDoc, validateBrand, assetSources, thumbnailTextOf, THUMB_W, THUMB_H, DEFAULT_BRAND } from '../shared/layers.js';
 import { summarizeJobs } from './metrics.js';
 import { reviewPackage } from '../shared/review.js';
+import { VIDEO_FORMATS } from '../shared/claims.js';
 import { FLAG_CODES } from '../shared/claims.js';
 import { VERDICTS, REASONS, QUIETABLE, isFlagKey } from '../shared/feedback.js';
 import { visualSignature, looksAlike } from '../shared/visual.js';
@@ -58,6 +59,10 @@ function projectFields(body, { partial }) {
         : `${key} must be at most ${max} characters`);
     }
     out[key] = value;
+  }
+  if (body?.format !== undefined) {
+    if (!VIDEO_FORMATS.includes(body.format)) throw badRequest(`format must be one of ${VIDEO_FORMATS.join(', ')}`);
+    out.format = body.format;
   }
   if (body?.brand !== undefined) {
     const brand = { ...DEFAULT_BRAND, ...body.brand };
@@ -368,7 +373,7 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
   api.get('/projects/:id/review', (req, res) => {
     own.project(req, req.params.id);
     const bundle = store.projectBundle(req.params.id);
-    res.json(reviewPackage(bundle.variants.filter((v) => v.version > 0), bundle.segments, { references: bundle.references }));
+    res.json(reviewPackage(bundle.variants.filter((v) => v.version > 0), bundle.segments, { references: bundle.references, format: bundle.project.format }));
   });
 
   // ---- exports ----
@@ -404,7 +409,7 @@ export function createApp({ store, runner, youtube, config, log, dataDir, early 
     // is recorded as not checked, since there is no decoder for it.
     const signatures = Object.fromEntries(prepared.map((p) => [p.variant.id, p.info.format === 'png' ? visualSignature(decodePng(p.buf)) : null]));
     const linked = store.projectReferences(project.id);
-    const review = reviewPackage(prepared.map((p) => p.variant), segments, { references: linked, signatures });
+    const review = reviewPackage(prepared.map((p) => p.variant), segments, { references: linked, signatures, format: project.format });
     // Does a thumbnail look like one this creator already shipped for another video? Advisory, never blocking.
     const past = store.recentExportSignatures(req.user.id, project.id);
     const lookalikesOf = (sig) => {
