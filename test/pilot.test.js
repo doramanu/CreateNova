@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestServer, pngDataUrl, DEMO_TRANSCRIPT } from './helpers.js';
-import { flagLifecycle, pilotReport, pilotMarkdown } from '../server/pilot.js';
+import { flagLifecycle, suggestionLifecycle, pilotReport, pilotMarkdown } from '../server/pilot.js';
 import { parseTranscript } from '../shared/transcript.js';
 import { indexTranscript } from '../shared/claims.js';
 
@@ -66,4 +66,16 @@ test('the pilot report covers only accounts that opted in and contains no conten
   } finally {
     await srv.close();
   }
+});
+
+test('suggested wording is followed to the export: used, kept, or changed first', () => {
+  const overstated = v(1, 'generated', 'I Tested 10 Budget Microphones Under $50');
+  const applied = v(2, 'edit', 'I Tested 3 Budget Microphones Under $50');
+  const rewritten = v(3, 'edit', 'My Three Budget Microphones');
+  const q = (versions, exported) => suggestionLifecycle(versions, new Set(exported), index).quantity;
+
+  assert.deepEqual(q([overstated, applied], [2]), { offered: 1, used: 1, kept: 1, changed: 0, notExported: 0 });
+  assert.deepEqual(q([overstated, applied, rewritten], [3]), { offered: 1, used: 1, kept: 0, changed: 1, notExported: 0 });
+  assert.deepEqual(q([overstated, applied], []), { offered: 1, used: 1, kept: 0, changed: 0, notExported: 1 });
+  assert.deepEqual(q([overstated, rewritten], [3]), { offered: 1, used: 0, kept: 0, changed: 0, notExported: 0 }, 'their own words are not ours');
 });
