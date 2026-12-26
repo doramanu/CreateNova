@@ -20,6 +20,7 @@
     "eval:creators": "node eval/creators.js",
     "backup": "node --env-file-if-exists=.env scripts/backup.mjs",
     "bench": "node scripts/bench.mjs",
+    "pilot": "node --env-file-if-exists=.env scripts/pilot.mjs",
     "pilot-report": "node --env-file-if-exists=.env scripts/pilot-report.mjs",
     "eval:agreement": "node eval/agreement.js",
     "eval:chapters": "node eval/chapters.js",
