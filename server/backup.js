@@ -57,7 +57,7 @@ export function verifyBackup(dir) {
 }
 
 /** When a backup folder was taken, from its name (createnova-20270101-030000Z), or null. */
-function takenAt(name) {
+export function takenAt(name) {
   const m = /^createnova-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})Z$/.exec(name);
   return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null;
 }

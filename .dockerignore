@@ -1,5 +1,6 @@
 node_modules
 data
+data-pilot
 e2e-artifacts
 .git
 .github
