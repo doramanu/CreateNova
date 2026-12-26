@@ -98,7 +98,7 @@ export async function render(ctx) {
       return h('tr', null,
         h('td', null, h('label', { class: 'check-line', for: box.id }, box, h('span', null, `Option ${v.slot + 1}`, h('span', { class: 'xp-dot', 'aria-hidden': 'true' }, ' · '), v.angleLabel))),
         h('td', null, h('span', { class: 'chip' }, `v${v.version}`)),
-        h('td', null, errors ? h('span', { class: 'chip err' }, `${errors} unsupported`) : warnings ? h('span', { class: 'chip warn' }, `${warnings} to check`) : h('span', { class: 'chip ok' }, 'No problems')),
+        h('td', null, errors ? h('span', { class: 'chip err' }, `${errors} unsupported`) : warnings ? h('span', { class: 'chip warn' }, `${warnings} to check`) : r.thin ? h('span', { class: 'chip warn' }, 'Too little speech to check') : h('span', { class: 'chip ok' }, 'No problems')),
         sizeCell);
     }));
     renderSizes();
@@ -125,7 +125,8 @@ export async function render(ctx) {
     }
     if (!errorCount) ackBox.checked = false;
     ackRow.hidden = !errorCount;
-    mount(problemsEl, blocks.length ? blocks : chosen.length ? h('p', { class: 'summary-ok small row' }, icon('check-circle'), 'No problems found in the chosen options.') : null);
+    mount(problemsEl, blocks.length ? blocks : chosen.length ? (chosen.some((v) => review[v.id].thin) ? h('p', { class: 'muted small' }, 'This video has too little speech to check the chosen options.')
+      : h('p', { class: 'summary-ok small row' }, icon('check-circle'), 'No problems found in the chosen options.')) : null);
   }
 
   /**

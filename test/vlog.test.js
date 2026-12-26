@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { indexTranscript, checkCopy } from '../shared/claims.js';
+import { indexTranscript, checkCopy, tooLittleSpeech } from '../shared/claims.js';
 import { startTestServer } from './helpers.js';
 
 const say = (format, ...lines) => indexTranscript(lines.map((text, i) => ({ id: `s${i + 1}`, text })), { format });
@@ -44,4 +44,11 @@ test('a project keeps its video type, and only a known one', async (t) => {
   assert.equal((await srv.call('PATCH', url, { format: 'lesson' })).body.project.format, 'lesson');
   assert.equal((await srv.call('PATCH', url, { format: 'music' })).status, 400);
   assert.equal((await srv.call('GET', url)).body.project.format, 'lesson');
+});
+
+test('a transcript with next to no speech is not called checked', () => {
+  const segments = (text) => [{ id: 's1', text }];
+  assert.equal(tooLittleSpeech(segments('[Music] [Applause] ♪ la la la ♪ okay wow')), true);
+  assert.equal(tooLittleSpeech([]), true);
+  assert.equal(tooLittleSpeech(segments('Today I am looking at one microphone. It costs $49. I have been using it for a week.')), false);
 });

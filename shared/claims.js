@@ -110,6 +110,16 @@ const PACKAGING_WORDS = new Set(['video', 'watch', 'youtube', 'tutorial', 'guide
  */
 export const VIDEO_FORMATS = ['lesson', 'vlog'];
 
+// A Short set to music, or captions that are mostly "[Music]", leave too little to check anything against.
+export const MIN_SPOKEN_WORDS = 15;
+
+/** True when the transcript says too little for silence about a claim to mean anything. */
+export function tooLittleSpeech(segments) {
+  let count = 0;
+  for (const s of segments) count += tokenize(String(s.text).replace(/\[[^\]]*\]|\([^)]*\)|♪[^♪]*♪|♪/g, ' ')).length;
+  return count < MIN_SPOKEN_WORDS;
+}
+
 /** Index a transcript once; reuse it for every title and thumbnail check. */
 export function indexTranscript(segments, { format = 'lesson' } = {}) {
   const docs = segments.map((s) => {

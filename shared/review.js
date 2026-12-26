@@ -2,7 +2,7 @@
 // (distinct angles, phone-size readability, title/thumbnail overlap).
 // The same function runs live in the browser and authoritatively on the server at export time.
 
-import { indexTranscript, checkCopy } from './claims.js';
+import { indexTranscript, checkCopy, tooLittleSpeech } from './claims.js';
 import { contentStems, jaccard } from './text.js';
 import { thumbnailTextOf, contrastRatio } from './layers.js';
 import { tooCloseToReference } from './patterns.js';
@@ -96,6 +96,7 @@ export function reviewPackage(variants, segments, { references = [], signatures 
     }
   }
   for (const r of Object.values(result)) {
+    r.thin = tooLittleSpeech(segments);
     r.counts = { error: 0, warning: 0, info: 0 };
     for (const f of r.flags) r.counts[f.severity]++;
   }
