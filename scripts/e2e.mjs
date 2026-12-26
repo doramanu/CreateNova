@@ -5,7 +5,7 @@
 //
 //   npm run e2e                 (CHROME_PATH=/path/to/chrome to choose a browser)
 
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -1154,6 +1154,18 @@ try {
   await submitForm('.signin-card');
   await waitFor(`document.querySelectorAll('.project-card').length === 1 && !document.querySelector('.signin-card')`, 'signed in again');
   ok('sign in: a wrong password gets the generic message and focus; the right one restores their projects');
+
+  // A forgotten password: whoever runs the server resets it from the command line while the server is up.
+  const reset = spawnSync(process.execPath, ['scripts/reset-password.mjs', 'creator@example.com'], { cwd: root, env: { ...process.env, DATA_DIR: path.join(tmp, 'data-auth') }, encoding: 'utf8' });
+  const temporary = /^ {2}(\S+)$/m.exec(reset.stdout)?.[1];
+  if (reset.status !== 0 || !temporary) throw new Error(`password reset failed: ${reset.stderr}`);
+  await ev('location.reload()');
+  await waitFor(`document.querySelector('.signin-card .pw-field')?.textContent.includes('Forgot it?')`, 'signed out by the reset');
+  await type('.signin-card [name=email]', 'creator@example.com');
+  await type('.signin-card [name=password]', temporary);
+  await submitForm('.signin-card');
+  await waitFor(`document.querySelectorAll('.project-card').length === 1 && !document.querySelector('.signin-card')`, 'signed in with the temporary password');
+  ok('a forgotten password: a reset signs them out, and the temporary password brings their projects back');
 
   // An account from before the privacy policy (or a newer version of it) agrees before anything else loads.
   const authDb = new DatabaseSync(path.join(tmp, 'data-auth', 'createnova.db'));
