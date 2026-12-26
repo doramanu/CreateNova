@@ -66,3 +66,14 @@ test('unnarrated words and actions are notes in a vlog, not things to check', ()
   const flags = checkCopy('I Missed the Last Ferry', trip, 'title').flags;
   assert.ok(flags.length && flags.every((f) => f.severity === 'info'), JSON.stringify(flags));
 });
+
+test('a brief started from an idea or a reference takes the video type too', async (t) => {
+  const srv = await startTestServer();
+  t.after(() => srv.close());
+  const idea = (await srv.call('POST', '/api/ideas', { text: 'A week on night trains', source: 'manual' })).body;
+  assert.equal((await srv.call('POST', `/api/ideas/${idea.id}/brief`, { format: 'music' })).status, 400);
+  const made = await srv.call('POST', `/api/ideas/${idea.id}/brief`, { format: 'vlog' });
+  assert.equal(made.body.project.project.format, 'vlog');
+  const plain = (await srv.call('POST', '/api/ideas', { text: 'Fixing a bike', source: 'manual' })).body;
+  assert.equal((await srv.call('POST', `/api/ideas/${plain.id}/brief`)).body.project.project.format, 'lesson');
+});

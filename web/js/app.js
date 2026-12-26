@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { h, mount, toast, timeAgo, icon, choose } from './dom.js';
+import { askVideoType } from './videoType.js';
 import * as home from './views/home.js';
 import * as projectsView from './views/projects.js';
 import * as brief from './views/brief.js';
@@ -302,8 +303,10 @@ async function route() {
 }
 
 async function createProject() {
+  const format = await askVideoType(ctx.projects);
+  if (!format) return;
   try {
-    const bundle = await api.createProject({ title: 'Untitled video' });
+    const bundle = await api.createProject({ title: 'Untitled video', format });
     await ctx.refreshProjects();
     ctx.go(`#/p/${bundle.project.id}/brief`);
   } catch (err) {

@@ -266,6 +266,11 @@ async function tabThrough(screen, presses = 25) {
   return seen;
 }
 const click = (selector, text) => ev(`(() => { const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find(e => ${text ? `e.textContent.includes(${JSON.stringify(text)})` : 'true'}); if (!el) throw new Error('not found: ' + ${JSON.stringify(`${selector} ${text || ''}`)}); el.click(); return true; })()`);
+/** Answers "What kind of video is it?", which every new project starts with. */
+const pickType = async (type) => {
+  await waitFor(`!!document.querySelector('dialog[open] .choice-tile[data-type="${type}"]')`, 'video type asked');
+  await ev(`document.querySelector('dialog[open] .choice-tile[data-type="${type}"]').click()`);
+};
 const projectJson = () => ev(`(async () => (await (await fetch('/api/projects/' + location.hash.split('/')[2])).json()))()`);
 async function setFiles(selector, files) {
   const { root: doc } = await send('DOM.getDocument', { depth: -1, pierce: true });
@@ -679,7 +684,24 @@ try {
 
   await ev(`location.hash = '#/'`);
   await waitFor(`document.getElementById('new-project')`, 'home');
+  // Every new project starts with the question; cancelling creates nothing.
+  const projectCount = () => ev(`(async () => (await (await fetch('/api/projects')).json()).length)()`);
+  const projectsBefore = await projectCount();
   await ev(`document.getElementById('new-project').click()`);
+  await waitFor(`document.querySelectorAll('dialog[open] .choice-tile[data-type]').length === 2`, 'video type asked');
+  await shot('04d-video-type');
+  await click('dialog[open] button', 'Cancel');
+  await waitFor(`!document.querySelector('dialog[open]')`, 'video type cancelled');
+  if (await projectCount() !== projectsBefore) throw new Error('cancelling the video type still created a project');
+  await ev(`document.getElementById('new-project').click()`);
+  await pickType('vlog');
+  await waitFor(`document.getElementById('f-format')?.value === 'vlog'`, 'vlog chosen at creation');
+  await ev(`location.hash = '#/'`);
+  await waitFor(`document.getElementById('new-project')`, 'home again');
+  await ev(`document.getElementById('new-project').click()`);
+  await waitFor(`document.activeElement?.dataset.type === 'vlog'`, 'last type has the focus');
+  await pickType('lesson');
+  ok('a new project asks what kind of video it is: cancel creates nothing, the choice is saved, the last one is offered first');
   await waitFor(`location.hash.endsWith('/brief') && document.getElementById('f-title')?.value === 'Untitled video'`, 'new project');
   await ev(`(() => { const t = document.getElementById('f-transcript'); t.value = ${JSON.stringify('[00:00] My sourdough kept coming out flat. In this video I compare two flours and show the one mistake that ruined five loaves.\n[01:10] The first flour is a cheap all purpose flour. The second flour is a bread flour with more protein.\n[03:00] The mistake: I was proofing too long in a warm kitchen.\n[05:20] I tested both flours with the fixed proof. Bread flour won.')}; t.dispatchEvent(new Event('input')); const tp = document.getElementById('f-topic'); tp.value = 'Sourdough Bread'; tp.dispatchEvent(new Event('input')); })()`);
   await waitFor(`document.querySelector('.main .status').textContent.startsWith('Saved')`, 'new brief saved');
@@ -741,6 +763,7 @@ try {
   ok('research board: added by link, browsed a channel and saved from it, note autosaved');
 
   await ev(`[...document.querySelectorAll('.ref-card')].find(c => c.textContent.includes('Dynamic vs Condenser')).querySelector('button.primary').click()`);
+  await pickType('lesson');
   await waitFor(`location.hash.endsWith('/brief') && document.querySelector('.ref-links')?.textContent.includes('Dynamic vs Condenser')`, 'brief from reference');
   const due = new Date(Date.now() + 3 * 86400000);
   const dueDay = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;
@@ -851,6 +874,7 @@ try {
   await click('.main button', 'Mark all seen');
   await waitFor(`document.querySelector('.main')?.textContent.includes('You are up to date.')`, 'marked seen');
   await click('.idea button.primary', 'Start a brief');
+  await pickType('lesson');
   await waitFor(`location.hash.endsWith('/brief') && document.getElementById('f-title')?.value === 'Treating a closet on a budget: what actually helps'`, 'brief from idea');
   ok(`niche radar: watched 2 channels, top outlier at ${topScore} its channel's median, viewer questions read, saved as an idea that started a brief`);
 

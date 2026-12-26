@@ -5,6 +5,7 @@ import { HttpError, badRequest, notFound, conflict } from '../lib/errors.js';
 import { parseVideoRef, parseChannelRef } from '../../shared/youtube.js';
 import { summarizePatterns } from '../../shared/patterns.js';
 import { NEUTRAL } from '../retention.js';
+import { videoFormat } from '../lib/videoFormat.js';
 
 export const MAX_REFERENCES = 500;
 export const MAX_REFERENCES_PER_PROJECT = 8;
@@ -126,8 +127,9 @@ export function researchRouter({ store, youtube, log, own }) {
     const ref = own.reference(req, req.params.id);
     // A YouTube title expires after 30 days and a project doesn't, so a brief from one gets a neutral title.
     const title = ref.source === 'youtube-api' || !ref.title ? NEUTRAL.referenceBrief : `Idea from: ${ref.title}`.slice(0, 120);
+    const format = videoFormat(req.body?.format);
     own.roomForProject(req);
-    const project = store.createProject({ title, ownerId: req.user.id });
+    const project = store.createProject({ title, format, ownerId: req.user.id });
     store.linkReference(project.id, ref.id, text(req.body?.note, 'note', 300) || ref.observation.slice(0, 300));
     res.status(201).json(store.projectBundle(project.id));
   });

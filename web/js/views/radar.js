@@ -2,6 +2,7 @@
 // channel's usual, and the questions viewers keep asking. Anything worth making goes to the ideas board, and an
 // idea starts a brief. Scores are relative to each channel's median, so a small channel's hit is as visible as a big one's.
 import { api } from '../api.js';
+import { askVideoType } from '../videoType.js';
 import { h, mount, toast, choose, timeAgo, icon } from '../dom.js';
 import { parseChannelRef, compactCount } from '/shared/youtube.js';
 import { SOURCE_LABEL, videoThumb, artClass } from './research.js';
@@ -304,10 +305,12 @@ export async function render(ctx) {
 
   // The question goes on the ideas board as used, and its brief opens.
   async function briefFromQuestion(q, v, btn) {
+    const format = await askVideoType(ctx.projects);
+    if (!format) return;
     btn.disabled = true;
     try {
       const idea = await api.addIdea({ text: clip(q.question), source: 'question', sourceRef: questionRef(q, v) });
-      const res = await api.briefFromIdea(idea.id);
+      const res = await api.briefFromIdea(idea.id, format);
       await ctx.refreshProjects();
       ctx.go(`#/p/${res.project.project.id}/brief`);
     } catch (err) {
@@ -366,8 +369,10 @@ export async function render(ctx) {
   const replaceIdea = (updated) => { ideas = ideas.map((i) => (i.id === updated.id ? updated : i)); renderIdeas(); };
 
   async function startBrief(idea) {
+    const format = await askVideoType(ctx.projects);
+    if (!format) return;
     try {
-      const res = await api.briefFromIdea(idea.id);
+      const res = await api.briefFromIdea(idea.id, format);
       await ctx.refreshProjects();
       ctx.go(`#/p/${res.project.project.id}/brief`);
     } catch (err) { toast(err.message, { error: true }); }

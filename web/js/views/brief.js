@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { VIDEO_TYPES } from '../videoType.js';
 import { h, mount, toast, debounce, choose, icon, timeAgo } from '../dom.js';
 import { parseTranscript, formatTimestamp, transcriptDuration, MAX_TRANSCRIPT_CHARS } from '/shared/transcript.js';
 import { compactCount } from '/shared/youtube.js';
@@ -251,8 +252,7 @@ export async function render(ctx) {
           field('audience', 'Target viewer', 'The one viewer you most want to click.', h('textarea', { class: 'input', rows: 2, maxlength: 400 }, project.audience)),
           field('goal', 'The promise this video makes', 'What the video delivers: the promise the packaging has to keep.', h('textarea', { class: 'input', rows: 3, maxlength: 600 }, project.goal)),
           field('format', 'Video type', 'When much is shown and not said, the check asks or stays quiet instead of blocking.', h('select', { class: 'input' },
-            h('option', { value: 'lesson', selected: project.format !== 'vlog' }, 'Lesson or review: it says what it delivers'),
-            h('option', { value: 'vlog', selected: project.format === 'vlog' }, 'Vlog, gaming, comedy or Shorts: much is shown, not said'))),
+            VIDEO_TYPES.map((t) => h('option', { value: t.key, selected: project.format === t.key }, t.label)))),
           field('plannedFor', 'Planned publish date', 'Optional. Puts the project on the calendar.', h('input', { class: 'input', type: 'date', value: project.plannedFor || '' }))),
         h('div', { class: 'brief-transcript' },
           h('div', { class: 'brief-transcript-head' },
