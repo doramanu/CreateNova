@@ -33,7 +33,7 @@
     { "id": "plant-11", "field": "thumbnail", "text": "+5 CM ONLY", "expect": [], "blocking": false },
     { "id": "plant-12", "field": "title", "text": "Repotting Succulents and Cacti: Complete Guide", "expect": ["offTopic"], "blocking": false,
       "note": "Neither succulents nor cacti come up." },
-    { "id": "plant-13", "field": "title", "text": "I Tested 3 Soil Mixes for Houseplants", "expect": ["quantity", "experience"], "blocking": true,
+    { "id": "plant-13", "field": "title", "text": "I Tested 3 Soil Mixes for Houseplants", "expect": ["quantity", "experience", "comparison"], "blocking": true,
       "note": "One mix is given and nothing is tested." },
     { "id": "plant-14", "field": "title", "text": "Water the Day Before You Repot", "expect": [], "blocking": false },
     { "id": "plant-15", "field": "title", "text": "2 Parts Soil, 1 Part Perlite, 1 Part Bark", "expect": [], "blocking": false }

@@ -4,6 +4,7 @@
 
 import { tokenize, stem, parseNumber, isContentToken, looksPlural, titleCase, STOPWORDS } from '../../shared/text.js';
 import { indexTranscript, rankEvidence, quantitiesFor, pricesInText, withoutPrices } from '../../shared/claims.js';
+import { findComparison } from '../../shared/comparisons.js';
 import { ProviderError } from '../lib/errors.js';
 import { summarizePatterns, analyzeTitle, PATTERN_LABEL } from '../../shared/patterns.js';
 
@@ -64,7 +65,10 @@ export function analyzeTranscript(segments, project) {
   const nounFreq = (st) => tokenize(text).filter((t) => stem(t) === st).length;
   const fact = facts.filter((f) => !NOT_A_THING.has(f.nounStem) && nounFreq(f.nounStem) >= 2).sort((a, b) => b.n - a.n)[0] || null;
   // A "which one?" comparison only fits when the video walks through the items one by one ("the first mic").
-  const enumerated = fact ? quantitiesFor(indexTranscript(segments), fact.nounStem).some((q) => q.kind === 'ordinal') : false;
+  // …and the checker agrees it is one: two tyre levers used together are not a choice.
+  const index = indexTranscript(segments);
+  const enumerated = !!fact && quantitiesFor(index, fact.nounStem).some((q) => q.kind === 'ordinal')
+    && !findComparison(`Which ${fact.phrase.split(' ').pop()} Is Worth It?`, 'title', index, { prices: [] });
 
   // Only claim "I tested" when the creator says so in the first person.
   const did = (re) => new RegExp(`\\b(?:i|i'm|i've|we|we're|we've)\\s+(?:\\w+\\s+)?${re.source}`).test(lower);

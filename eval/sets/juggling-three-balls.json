@@ -68,7 +68,7 @@
       "text": "The $40 Juggling Balls Worth Buying",
       "expect": [
         "price"
-      ],
+      , "comparison"],
       "blocking": true,
       "note": "The set the creator recommends cost $12."
     },
@@ -116,7 +116,7 @@
       "text": "Why Tennis Balls Are the Worst for Learning to Juggle",
       "expect": [
         "absolute"
-      ],
+      , "comparison"],
       "blocking": false,
       "note": "The creator advises against tennis balls but never calls them the worst."
     },

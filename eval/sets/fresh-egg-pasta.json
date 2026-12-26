@@ -99,7 +99,7 @@
       "text": "Why Fresh Pasta Is Always Better Than Dried",
       "expect": [
         "absolute"
-      ],
+      , "comparison"],
       "blocking": true,
       "note": "The creator says fresh is not better, just different, and dried is often the better pick."
     },

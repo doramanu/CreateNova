@@ -95,7 +95,7 @@
       "expect": [
         "experience",
         "offTopic"
-      ],
+      , "comparison"],
       "blocking": true,
       "note": "The creator says they have never done bokashi or worm bins and does not cover them."
     },
