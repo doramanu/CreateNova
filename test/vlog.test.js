@@ -26,6 +26,9 @@ test('what the video says against the copy still blocks a vlog', () => {
   assert.equal(of('I Tried Street Food', index, 'experience-contradicted')?.severity, 'error');
   assert.equal(of('A 1 Hour Walk', index, 'duration-mismatch')?.severity, 'error');
   assert.equal(of('My 5 Outfits', index, 'quantity-overstated')?.severity, 'error');
+  const priced = say('vlog', 'This bowl was $25.');
+  assert.equal(of('Street Food Under $20', priced, 'price-mismatch')?.severity, 'error');
+  assert.equal(of('Meals Over $100', priced, 'price-mismatch')?.severity, 'error');
 });
 
 test('a lesson is the default', () => {

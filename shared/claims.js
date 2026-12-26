@@ -291,8 +291,9 @@ function checkPrices(text, field, index, flags) {
       flags.push(flag('error', 'price-mismatch', field, m[0].trim(),
         `"${m[0].trim()}" doesn't match the prices in the video (${listed}).`,
         { evidence, suggestion: priceFix(m, isCeiling, isFloor, amount, transcriptPrices.filter((p) => copyIsRate || !p.rate)),
-          // A day's total or a price on a sign can be shown without being said.
-          ask: `The prices you say (${listed}) don't include "${m[0].trim()}". Is it shown or added up on screen? Check before you publish.` }));
+          // A day's total or a price on a sign can be shown without being said. "Under $20" is a limit that a
+          // price said in the video breaks, so it keeps blocking.
+          ask: isCeiling || isFloor ? undefined : `The prices you say (${listed}) don't include "${m[0].trim()}". Is it shown or added up on screen? Check before you publish.` }));
     } else {
       flags.push(flag('warning', 'price-unverified', field, m[0].trim(),
         `The transcript never mentions a price, so "${m[0].trim()}" can't be checked.`));
