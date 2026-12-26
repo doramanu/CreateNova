@@ -1066,6 +1066,34 @@ try {
   await shot('02d-vlog');
   ok('in a vlog, a count the video never says is asked about instead of blocking');
 
+  // A Short set to music: no screen may call it backed by the video.
+  const silent = await ev(`(async () => {
+    const send = (method, url, body) => fetch(url, { method, headers: { 'Content-Type': 'application/json', 'X-CreateNova': '1' }, body: JSON.stringify(body) }).then((r) => r.json());
+    const { project } = await send('POST', '/api/projects', { title: 'Music Short', format: 'vlog', transcript: '[Music]\\nokay wow\\n[Applause]' });
+    await send('POST', '/api/projects/' + project.id + '/generate', {});
+    return project.id;
+  })()`);
+  await waitFor(`(async () => (await (await fetch('/api/projects/${silent}')).json()).variants.filter((v) => v.version > 0).length === 3)()`, 'music Short options');
+  await ev(`(async () => {
+    const { variants } = await (await fetch('/api/projects/${silent}')).json();
+    for (const v of variants) await fetch('/api/variants/' + v.id, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CreateNova': '1' },
+      body: JSON.stringify({ baseVersion: v.version, title: ['Okay Wow, Watch This One', 'Wow Okay, That Happened', 'Okay, So This Was Wow'][v.slot] }) });
+    location.hash = '#/p/${silent}/package';
+  })()`);
+  const backed = () => ev(`/Backed by the video|backed by the transcript|No problems/.test(document.querySelector('.main').textContent + (document.querySelector('.inspector')?.textContent || ''))`);
+  await waitFor(`location.hash.includes('${silent}') && document.querySelectorAll('.option canvas').length === 3
+    && [...document.querySelectorAll('.option .opt-status')].every((c) => c.textContent.includes('Not enough speech to check'))`, 'package says it could not check');
+  await waitFor(`document.querySelector('.inspector')?.textContent.includes('too little speech to check')`, 'inspector says it could not check');
+  if (await backed()) throw new Error('the package page calls a silent video backed');
+  await shot('02e-too-little-speech');
+  await ev(`location.hash = '#/p/${silent}/export'`);
+  await waitFor(`document.querySelectorAll('.export-option canvas').length === 3 && document.querySelector('.main').textContent.includes('Too little speech to check')`, 'export says it could not check');
+  if (await backed()) throw new Error('the export page calls a silent video problem-free');
+  await ev(`location.hash = '#/p/${silent}/upload'`);
+  await waitFor(`document.getElementById('up-title-select') && document.querySelector('.main').textContent.includes('Not enough speech to check')`, 'upload says it could not check');
+  if (await backed()) throw new Error('the upload page calls a silent video backed');
+  ok('a video with almost no speech is called unchecked, never backed, on the package, export and upload pages');
+
   const metrics = await (await fetch(`${appUrl}api/metrics`, { headers: { 'X-CreateNova': '1' } })).json();
   ok(`metrics: ${metrics.options.total} options generated, failure rate ${metrics.options.failureRate}, p95 ${metrics.options.p95Ms} ms`);
 
