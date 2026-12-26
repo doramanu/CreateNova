@@ -38,6 +38,8 @@ const SCALES = { hundred: 100, thousand: 1000 };
  * "10" -> 10, "ten" -> 10, "twenty-five" -> 25, and spoken compounds: "two hundred" -> 200,
  * "five hundred and fifty" -> 550, "twenty-five hundred" -> 2500, "a thousand" -> 1000. Anything else -> null.
  */
+const isTens = (word) => { const n = smallNumber(word); return n !== null && n >= 20 && n % 10 === 0 && !/^\d/.test(word); };
+
 export function parseNumber(token) {
   if (token == null) return null;
   const t = String(token).toLowerCase().trim();
@@ -59,7 +61,9 @@ export function parseNumber(token) {
       continue;
     }
     const v = smallNumber(w);
-    if (v === null || afterSmall) return null;
+    // "twenty four" is one number; "two three" and "four twenty" are two.
+    const afterTens = afterSmall && v >= 1 && v <= 9 && isTens(parts[i - 1]);
+    if (v === null || (afterSmall && !afterTens)) return null;
     current += v;
     afterSmall = true;
   }
@@ -76,7 +80,7 @@ export function joinSpokenNumbers(tokens) {
     let best = null;
     for (let j = i + 1; j < Math.min(tokens.length, i + 7); j++) {
       const run = tokens.slice(i, j + 1);
-      if (!run.some((w) => w in SCALES)) continue;
+      if (!run.some((w) => w in SCALES) && !(run.length === 2 && isTens(run[0]))) continue;
       const n = parseNumber(run.join(' '));
       if (n !== null) best = { n, end: j };
     }

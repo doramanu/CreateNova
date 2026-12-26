@@ -109,6 +109,7 @@ const PACKAGING_WORDS = new Set(['video', 'watch', 'youtube', 'tutorial', 'guide
  * mentions blocks. A vlog often shows things without saying them, so the same claim is a question for the creator.
  */
 export const VIDEO_FORMATS = ['lesson', 'vlog'];
+const UNTELLING_IN_VLOGS = new Set(['off-transcript', 'experience-unverified']);
 
 // A Short set to music, or captions that are mostly "[Music]", leave too little to check anything against.
 export const MIN_SPOKEN_WORDS = 15;
@@ -800,7 +801,9 @@ export function checkCopy(text, index, field = 'title', { fixes = true } = {}) {
   checkAbsolutes(text, field, index, flags);
   checkComparisons(text, field, index, flags);
   const cov = coverage(text, index);
-  const setAside = cov.found.filter((st) => index.setAside?.has(st));
+  // "NO FOUNDATION" over a video that skips foundation says what the video says.
+  const ruledOut = new Set(tokenize(text).flatMap((t, i, all) => (i && NEGATORS.has(all[i - 1]) ? [stem(t)] : [])));
+  const setAside = cov.found.filter((st) => index.setAside?.has(st) && !ruledOut.has(st));
   if (setAside.length) {
     const where = index.sentences.find((x) => x.setAside && x.stems.some((st) => setAside.includes(st)));
     flags.push(flag('error', 'off-topic-set-aside', field, setAside.join(', '),
@@ -819,12 +822,14 @@ export function checkCopy(text, index, field = 'title', { fixes = true } = {}) {
 }
 
 /**
- * A flag with `ask` rests only on the transcript not saying something. In a vlog that isn't enough to block: the
+ * In a vlog, gaming or comedy video most of what happens is never narrated, so unused words and unspoken "I did"
+ * claims are notes, not things to check. A flag with `ask` rests only on the transcript not saying something. In a vlog that isn't enough to block: the
  * flag becomes a question. What the video says against the copy still blocks.
  */
 function settleUnheard(index, flags) {
   for (const f of flags) {
     if (index.format === 'vlog' && f.ask) Object.assign(f, { severity: 'warning', message: f.ask });
+    if (index.format === 'vlog' && f.severity === 'warning' && UNTELLING_IN_VLOGS.has(f.code)) f.severity = 'info';
     delete f.ask;
   }
 }

@@ -43,6 +43,8 @@ jobs:
         run: npm run eval:chapters -- --check
       - name: Score comparison and ranking claims
         run: npm run eval:comparisons -- --check
+      - name: Score creators who show more than they say
+        run: npm run eval:creators -- --check
       - name: Upload the report
         if: always()
         uses: actions/upload-artifact@v4

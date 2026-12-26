@@ -17,6 +17,7 @@
     "eval": "node --env-file-if-exists=.env eval/run.js",
     "eval:visual": "node eval/visual.js",
     "eval:comparisons": "node eval/comparisons.js",
+    "eval:creators": "node eval/creators.js",
     "backup": "node --env-file-if-exists=.env scripts/backup.mjs",
     "bench": "node scripts/bench.mjs",
     "pilot-report": "node --env-file-if-exists=.env scripts/pilot-report.mjs",

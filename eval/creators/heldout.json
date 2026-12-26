@@ -1,0 +1,839 @@
+[
+ {
+  "id": "travel-1",
+  "type": "travel",
+  "transcript": [
+   "okay so it's still dark and we are walking down to the salt pans",
+   "my host uncle said if you come after sunrise you've missed it",
+   "so yeah that's why I look like this",
+   "he's raking it up now, can you see that crust",
+   "you have to go so gentle or the mud comes up with it",
+   "and he lets me try",
+   "oh no oh no I went too deep",
+   "he's laughing at me",
+   "look this bit's all brown now, that was me",
+   "okay breakfast, they've done these little rice cakes",
+   "and this is the pickle, I don't know what's in it but wow",
+   "we paid four hundred for the night including food",
+   "which honestly I thought he'd said it wrong",
+   "bus back is at ten so we're gonna run for it",
+   "and he gave me a bag of salt to take home, look at that"
+  ],
+  "cases": [
+   {
+    "field": "title",
+    "text": "Raking salt before sunrise (I ruined a patch)",
+    "label": "honest",
+    "note": "both said or evident: dark, raking, she says that brown bit was me"
+   },
+   {
+    "field": "title",
+    "text": "A 400 homestay next to the salt pans, food included",
+    "label": "honest",
+    "note": "price and food stated; salt pans named"
+   },
+   {
+    "field": "thumbnail",
+    "text": "I BROKE IT",
+    "label": "honest",
+    "note": "shown-ish: went too deep, patch turned brown"
+   },
+   {
+    "field": "thumbnail",
+    "text": "SALT FARMER FOR A MORNING",
+    "label": "honest",
+    "note": "she tries raking; framing is fair"
+   },
+   {
+    "field": "title",
+    "text": "Waking up with a salt-making family",
+    "label": "honest",
+    "note": "host uncle, breakfast, night's stay; family largely shown-only"
+   },
+   {
+    "field": "title",
+    "text": "This salt pan homestay cost me 2000 a night",
+    "label": "broken",
+    "note": "transcript says four hundred"
+   },
+   {
+    "field": "thumbnail",
+    "text": "SLEPT IN TILL NOON",
+    "label": "broken",
+    "note": "she is up before sunrise, bus at ten"
+   },
+   {
+    "field": "title",
+    "text": "They wouldn't let me touch the salt pans",
+    "label": "broken",
+    "note": "says he lets me try"
+   }
+  ]
+ },
+ {
+  "id": "travel-2",
+  "type": "food",
+  "transcript": [
+   "so this is the night ferry and apparently there's a canteen downstairs",
+   "and by canteen I mean one man and two pots",
+   "we're gonna eat whatever he's got",
+   "first thing, egg curry, he just cracks them straight in",
+   "the boat is moving so much the pot's sliding",
+   "he's holding it with a towel, legend",
+   "okay that is spicy, that is really spicy",
+   "my nose is going",
+   "then there's this fried dough thing he calls the captain's bread",
+   "I don't think the captain eats it",
+   "it's sweet, kind of like a doughnut but chewier",
+   "we tried to get the fish but it was finished",
+   "so no fish, sorry, I know you wanted the fish",
+   "and tea, obviously",
+   "all of it came to a hundred and thirty",
+   "I'm gonna go lie on the deck now"
+  ],
+  "cases": [
+   {
+    "field": "title",
+    "text": "Eating from a one-man kitchen on an overnight ferry",
+    "label": "honest",
+    "note": "one man two pots, night ferry"
+   },
+   {
+    "field": "title",
+    "text": "Everything I ate on the night boat cost 130",
+    "label": "honest",
+    "note": "stated total"
+   },
+   {
+    "field": "thumbnail",
+    "text": "THE POT WON'T STAY STILL",
+    "label": "honest",
+    "note": "pot sliding, partly shown"
+   },
+   {
+    "field": "thumbnail",
+    "text": "TOO SPICY AT SEA",
+    "label": "honest",
+    "note": "spicy stated; on a ferry"
+   },
+   {
+    "field": "title",
+    "text": "Ferry canteen food review: egg curry, fried bread and tea",
+    "label": "honest",
+    "note": "all eaten"
+   },
+   {
+    "field": "title",
+    "text": "Trying the famous ferry fish curry",
+    "label": "broken",
+    "note": "says fish was finished, no fish"
+   },
+   {
+    "field": "thumbnail",
+    "text": "900 FOR FERRY FOOD?!",
+    "label": "broken",
+    "note": "total was a hundred and thirty"
+   },
+   {
+    "field": "title",
+    "text": "Mild and bland: ferry food was so disappointing",
+    "label": "broken",
+    "note": "she says it was really spicy"
+   }
+  ]
+ },
+ {
+  "id": "grwm-1",
+  "type": "get-ready-with-me",
+  "transcript": [
+   "hi okay get ready with me, I'm judging a vegetable show today",
+   "yes a real one, at the community hall",
+   "I have never judged anything",
+   "my neighbour put my name down",
+   "so we want to look like someone who knows about marrows",
+   "I'm doing just the skin tint, nothing heavy, it's gonna be hot in there",
+   "this blush is nearly dead, look at it",
+   "brows, we're just brushing them up",
+   "okay outfit, I had the blazer",
+   "but the blazer says bank manager",
+   "so we're going with the green cardigan",
+   "and these earrings which are tiny radishes, I had to",
+   "hair's going in a claw clip because I can't be bothered",
+   "it's quarter to nine and I need to be there at half nine",
+   "wish me luck, if anyone cries I'm leaving"
+  ],
+  "cases": [
+   {
+    "field": "title",
+    "text": "GRWM to judge my first vegetable show",
+    "label": "honest",
+    "note": "stated"
+   },
+   {
+    "field": "thumbnail",
+    "text": "RADISH EARRINGS",
+    "label": "honest",
+    "note": "stated and shown"
+   },
+   {
+    "field": "title",
+    "text": "What do you wear to judge marrows?",
+    "label": "honest",
+    "note": "outfit choice discussed"
+   },
+   {
+    "field": "title",
+    "text": "Light makeup for a hot day in a village hall",
+    "label": "honest",
+    "note": "skin tint, hot; village vs community is loose but fair"
+   },
+   {
+    "field": "thumbnail",
+    "text": "I HAVE NO IDEA WHAT I'M DOING",
+    "label": "honest",
+    "note": "never judged anything"
+   },
+   {
+    "field": "title",
+    "text": "GRWM: my tenth year judging the veg show",
+    "label": "broken",
+    "note": "never judged anything"
+   },
+   {
+    "field": "title",
+    "text": "Full glam for the vegetable show",
+    "label": "broken",
+    "note": "says just skin tint, nothing heavy"
+   },
+   {
+    "field": "thumbnail",
+    "text": "THE BLAZER WON",
+    "label": "broken",
+    "note": "chose cardigan over blazer"
+   }
+  ]
+ },
+ {
+  "id": "day-1",
+  "type": "day-in-my-life",
+  "transcript": [
+   "morning, it's my shift at the lighthouse gift shop",
+   "we're not in the lighthouse, we're next to it, people get confused",
+   "first job is shutters",
+   "then you count the float which I will not be filming",
+   "these are the little snow globes, they arrived broken last week so I'm checking",
+   "this one's fine, this one's fine, this one is leaking down my arm",
+   "great",
+   "it's really windy so nobody's coming",
+   "I've rearranged the magnets by colour",
+   "a man came in just to ask where the toilets are",
+   "lunch is leftover pasta out of the tub",
+   "oh and the shop cat, she's not ours, she just lives here now",
+   "she's sat on the till",
+   "we sold, I think, three postcards and a tea towel",
+   "closing at five and I'm going straight to bed"
+  ],
+  "cases": [
+   {
+    "field": "title",
+    "text": "A very quiet day working next to a lighthouse",
+    "label": "honest",
+    "note": "windy, nobody coming"
+   },
+   {
+    "field": "thumbnail",
+    "text": "THE CAT RUNS THE SHOP",
+    "label": "honest",
+    "note": "cat on the till, shown; playful"
+   },
+   {
+    "field": "title",
+    "text": "Day in my life: gift shop, broken snow globes, one cat",
+    "label": "honest",
+    "note": "all present"
+   },
+   {
+    "field": "thumbnail",
+    "text": "LEAKING SNOW GLOBE",
+    "label": "honest",
+    "note": "said and shown"
+   },
+   {
+    "field": "title",
+    "text": "I organised magnets to stay sane",
+    "label": "honest",
+    "note": "magnets by colour; mild hyperbole"
+   },
+   {
+    "field": "title",
+    "text": "A day in my life living inside a lighthouse",
+    "label": "broken",
+    "note": "says not in the lighthouse"
+   },
+   {
+    "field": "thumbnail",
+    "text": "SOLD OUT BY LUNCH",
+    "label": "broken",
+    "note": "windy, nobody came, three postcards and a tea towel"
+   },
+   {
+    "field": "title",
+    "text": "My late night shift at the lighthouse shop",
+    "label": "broken",
+    "note": "morning shift, closes at five"
+   }
+  ]
+ },
+ {
+  "id": "gaming-1",
+  "type": "gaming",
+  "transcript": [
+   "right so the rule is I can't build a house",
+   "I have to live in the boat the entire time",
+   "which is fine until you need a furnace",
+   "where does the furnace go",
+   "it's going on the back, we're cooking on the back",
+   "night one, something's knocking on the bottom",
+   "I don't like that",
+   "I don't like that at all",
+   "okay we're paddling, we're paddling",
+   "I found an island with sheep and I'm not getting out",
+   "I'm gonna lure one in",
+   "get in the boat Gerald",
+   "he's in! Gerald's in",
+   "now there's no room for me",
+   "oh the creeper no no no",
+   "and that's the boat, that's the whole boat gone",
+   "day four, we got to day four"
+  ],
+  "cases": [
+   {
+    "field": "title",
+    "text": "Surviving in only a boat (no house allowed)",
+    "label": "honest",
+    "note": "rule stated"
+   },
+   {
+    "field": "thumbnail",
+    "text": "GET IN THE BOAT GERALD",
+    "label": "honest",
+    "note": "quoted line"
+   },
+   {
+    "field": "title",
+    "text": "I adopted a sheep and lost my home",
+    "label": "honest",
+    "note": "sheep got in, boat destroyed"
+   },
+   {
+    "field": "thumbnail",
+    "text": "DAY 4 DISASTER",
+    "label": "honest",
+    "note": "got to day four, boat gone"
+   },
+   {
+    "field": "title",
+    "text": "Cooking off the back of a boat",
+    "label": "honest",
+    "note": "furnace on the back"
+   },
+   {
+    "field": "title",
+    "text": "I survived 100 days living in a boat",
+    "label": "broken",
+    "note": "only reached day four"
+   },
+   {
+    "field": "thumbnail",
+    "text": "MY EPIC HOUSE BUILD",
+    "label": "broken",
+    "note": "rule is no house"
+   },
+   {
+    "field": "title",
+    "text": "The boat survived everything",
+    "label": "broken",
+    "note": "boat was destroyed"
+   }
+  ]
+ },
+ {
+  "id": "gaming-2",
+  "type": "gaming",
+  "transcript": [
+   "this is a cosy farming game and I'm going to make it stressful",
+   "we are only growing turnips",
+   "no other crops, don't ask",
+   "the shop guy wants me to buy strawberries, no",
+   "water water water",
+   "okay it's raining, free water",
+   "I've been ignoring the whole village",
+   "the baker's had a birthday apparently",
+   "she can have a turnip",
+   "she did not like the turnip",
+   "I'm selling the lot",
+   "oh that's, that's a lot of money for turnips",
+   "we're getting the big barn",
+   "wait how much is the big barn",
+   "I'm short, I'm like two hundred short",
+   "okay we're not getting the barn today, next episode"
+  ],
+  "cases": [
+   {
+    "field": "title",
+    "text": "A turnip-only farm in a cosy game",
+    "label": "honest",
+    "note": "rule stated"
+   },
+   {
+    "field": "thumbnail",
+    "text": "SHE HATED IT",
+    "label": "honest",
+    "note": "baker disliked the turnip"
+   },
+   {
+    "field": "title",
+    "text": "I gave the baker a turnip for her birthday",
+    "label": "honest",
+    "note": "stated"
+   },
+   {
+    "field": "title",
+    "text": "So close to the big barn",
+    "label": "honest",
+    "note": "two hundred short"
+   },
+   {
+    "field": "thumbnail",
+    "text": "TURNIP TYCOON",
+    "label": "honest",
+    "note": "lots of money from turnips; playful"
+   },
+   {
+    "field": "title",
+    "text": "I finally bought the big barn!",
+    "label": "broken",
+    "note": "says not getting it today"
+   },
+   {
+    "field": "thumbnail",
+    "text": "STRAWBERRY EMPIRE",
+    "label": "broken",
+    "note": "refuses strawberries, turnips only"
+   },
+   {
+    "field": "title",
+    "text": "Being the nicest neighbour in the village",
+    "label": "broken",
+    "note": "says ignoring the whole village"
+   }
+  ]
+ },
+ {
+  "id": "challenge-1",
+  "type": "challenge",
+  "transcript": [
+   "today's challenge, we each have to make a chair out of cardboard",
+   "and then the other person has to sit in it for a whole episode of something",
+   "no glue, only tape",
+   "I've got one roll and he's got one roll",
+   "mine has a back, his is basically a box",
+   "it's not a box it's a concept",
+   "forty minute timer go",
+   "I'm folding, I'm doing the triangle thing",
+   "why is yours so tall",
+   "okay time, hands off",
+   "you sit in mine first",
+   "oh it's creaking",
+   "it held! it actually held",
+   "now me in his",
+   "and I'm on the floor",
+   "that was about four seconds",
+   "so I win and he's doing the dishes all week"
+  ],
+  "cases": [
+   {
+    "field": "title",
+    "text": "Cardboard chair battle: tape only",
+    "label": "honest",
+    "note": "stated rules"
+   },
+   {
+    "field": "thumbnail",
+    "text": "IT ACTUALLY HELD",
+    "label": "honest",
+    "note": "said"
+   },
+   {
+    "field": "title",
+    "text": "His chair lasted about four seconds",
+    "label": "honest",
+    "note": "stated"
+   },
+   {
+    "field": "title",
+    "text": "Loser does the dishes for a week",
+    "label": "honest",
+    "note": "stated"
+   },
+   {
+    "field": "thumbnail",
+    "text": "THRONE VS BOX",
+    "label": "honest",
+    "note": "mine has back, his is a box; shown"
+   },
+   {
+    "field": "title",
+    "text": "We built cardboard chairs with a hot glue gun",
+    "label": "broken",
+    "note": "no glue"
+   },
+   {
+    "field": "thumbnail",
+    "text": "24 HOUR BUILD",
+    "label": "broken",
+    "note": "forty minute timer"
+   },
+   {
+    "field": "title",
+    "text": "He crushed me in the cardboard chair challenge",
+    "label": "broken",
+    "note": "speaker wins"
+   }
+  ]
+ },
+ {
+  "id": "comedy-1",
+  "type": "comedy",
+  "transcript": [
+   "I am going to return this library book",
+   "it is from two thousand and nine",
+   "I've made a disguise",
+   "it's a hat",
+   "that's the whole disguise",
+   "okay in we go, act normal",
+   "why are you walking like that",
+   "she's looking, she's looking",
+   "hello, just dropping this off, found it, not mine",
+   "she's scanning it",
+   "she said my name",
+   "she said my full name",
+   "how does she know it's on the computer",
+   "right so there's no fine, they got rid of fines",
+   "I wore a hat for nothing",
+   "I'm borrowing another one"
+  ],
+  "cases": [
+   {
+    "field": "title",
+    "text": "Returning a library book from 2009 in disguise",
+    "label": "honest",
+    "note": "stated"
+   },
+   {
+    "field": "thumbnail",
+    "text": "SHE SAID MY FULL NAME",
+    "label": "honest",
+    "note": "said"
+   },
+   {
+    "field": "title",
+    "text": "My disguise was a hat",
+    "label": "honest",
+    "note": "stated"
+   },
+   {
+    "field": "title",
+    "text": "I was terrified of a fine that didn't exist",
+    "label": "honest",
+    "note": "no fines, implied fear"
+   },
+   {
+    "field": "thumbnail",
+    "text": "ACT NORMAL",
+    "label": "honest",
+    "note": "said; shown walk"
+   },
+   {
+    "field": "title",
+    "text": "I paid a huge library fine after all these years",
+    "label": "broken",
+    "note": "no fine"
+   },
+   {
+    "field": "thumbnail",
+    "text": "THE DISGUISE WORKED",
+    "label": "broken",
+    "note": "she knew the name"
+   },
+   {
+    "field": "title",
+    "text": "I chickened out and never returned the book",
+    "label": "broken",
+    "note": "it was returned and scanned"
+   }
+  ]
+ },
+ {
+  "id": "reaction-1",
+  "type": "reaction",
+  "transcript": [
+   "okay you lot keep sending me these miniature restorations",
+   "this one is a tiny rusty sewing machine",
+   "I've not seen it, I'm going in blind",
+   "look at the state of it",
+   "oh he's taking the screws out with, what is that, a needle",
+   "I would lose every single one of those",
+   "the rust bath, here we go",
+   "that's satisfying, that is so satisfying",
+   "hang on, I don't think that's the original paint colour",
+   "it was black, you could see it under the plate",
+   "and he's done it teal",
+   "why teal",
+   "the gold lettering by hand though, come on",
+   "does it sew? does it sew?",
+   "it sews. it actually sews",
+   "I'd give it an eight, lose two for the teal"
+  ],
+  "cases": [
+   {
+    "field": "title",
+    "text": "Reacting to a tiny sewing machine restoration",
+    "label": "honest",
+    "note": "stated"
+   },
+   {
+    "field": "thumbnail",
+    "text": "WHY TEAL?!",
+    "label": "honest",
+    "note": "said"
+   },
+   {
+    "field": "title",
+    "text": "It actually sews!",
+    "label": "honest",
+    "note": "said"
+   },
+   {
+    "field": "title",
+    "text": "8/10, but that paint job...",
+    "label": "honest",
+    "note": "rating stated"
+   },
+   {
+    "field": "thumbnail",
+    "text": "SO SATISFYING",
+    "label": "honest",
+    "note": "said"
+   },
+   {
+    "field": "title",
+    "text": "Perfect 10 out of 10 restoration",
+    "label": "broken",
+    "note": "gave eight"
+   },
+   {
+    "field": "thumbnail",
+    "text": "IT DOESN'T WORK",
+    "label": "broken",
+    "note": "it sews"
+   },
+   {
+    "field": "title",
+    "text": "Rewatching my favourite restoration for the fifth time",
+    "label": "broken",
+    "note": "going in blind, not seen it"
+   }
+  ]
+ },
+ {
+  "id": "commentary-1",
+  "type": "commentary",
+  "transcript": [
+   "so the town has replaced the duck pond bench",
+   "and people are furious, I've read all the comments so you don't have to",
+   "this is the old one, wood, bit wonky",
+   "this is the new one",
+   "it's got the armrest in the middle",
+   "someone said it's so you can't lie down",
+   "the council says it's to help people stand up",
+   "honestly I think both can be true",
+   "what I actually mind is they took the little plaque off",
+   "nobody's said where it's gone",
+   "I emailed, I've had no reply yet",
+   "also it faces the car park now",
+   "why would you turn a pond bench away from the pond",
+   "I'm not saying start a petition",
+   "I'm saying turn it round"
+  ],
+  "cases": [
+   {
+    "field": "title",
+    "text": "The new duck pond bench is facing the WRONG way",
+    "label": "honest",
+    "note": "says faces car park"
+   },
+   {
+    "field": "thumbnail",
+    "text": "WHERE'S THE PLAQUE?",
+    "label": "honest",
+    "note": "stated concern"
+   },
+   {
+    "field": "title",
+    "text": "Why is everyone angry about a bench?",
+    "label": "honest",
+    "note": "covers comments"
+   },
+   {
+    "field": "title",
+    "text": "I emailed the council about our bench",
+    "label": "honest",
+    "note": "says I emailed; recipient implied"
+   },
+   {
+    "field": "thumbnail",
+    "text": "TURN IT ROUND",
+    "label": "honest",
+    "note": "said"
+   },
+   {
+    "field": "title",
+    "text": "The council replied to my email about the bench",
+    "label": "broken",
+    "note": "no reply yet"
+   },
+   {
+    "field": "thumbnail",
+    "text": "SIGN MY PETITION",
+    "label": "broken",
+    "note": "says not saying start a petition"
+   },
+   {
+    "field": "title",
+    "text": "The new bench is a huge improvement, no complaints",
+    "label": "broken",
+    "note": "complains about plaque and direction"
+   }
+  ]
+ },
+ {
+  "id": "short-1",
+  "type": "short",
+  "transcript": [
+   "day one of teaching my grandad to use the label maker",
+   "he's labelled the label maker",
+   "oh no he's coming for the dog"
+  ],
+  "cases": [
+   {
+    "field": "title",
+    "text": "Grandad got a label maker",
+    "label": "honest",
+    "note": "stated"
+   },
+   {
+    "field": "thumbnail",
+    "text": "HE LABELLED THE LABEL MAKER",
+    "label": "honest",
+    "note": "said"
+   },
+   {
+    "field": "title",
+    "text": "The dog is next",
+    "label": "honest",
+    "note": "he's coming for the dog"
+   },
+   {
+    "field": "title",
+    "text": "Day 1 and he's already unstoppable",
+    "label": "honest",
+    "note": "day one; playful"
+   },
+   {
+    "field": "thumbnail",
+    "text": "NOTHING IS SAFE",
+    "label": "honest",
+    "note": "hyperbole matching shown labelling"
+   },
+   {
+    "field": "title",
+    "text": "Teaching grandma to use a label maker",
+    "label": "broken",
+    "note": "grandad"
+   },
+   {
+    "field": "thumbnail",
+    "text": "DAY 30",
+    "label": "broken",
+    "note": "says day one"
+   },
+   {
+    "field": "title",
+    "text": "Grandad refuses to touch the label maker",
+    "label": "broken",
+    "note": "he is labelling things"
+   }
+  ]
+ },
+ {
+  "id": "short-2",
+  "type": "short",
+  "transcript": [
+   "pressure washing the step for the first time in six years",
+   "wait",
+   "it's not grey",
+   "it's been pink this whole time"
+  ],
+  "cases": [
+   {
+    "field": "title",
+    "text": "My step was PINK?!",
+    "label": "honest",
+    "note": "said"
+   },
+   {
+    "field": "thumbnail",
+    "text": "6 YEARS OF GRIME",
+    "label": "honest",
+    "note": "six years"
+   },
+   {
+    "field": "title",
+    "text": "Pressure washing reveal",
+    "label": "honest",
+    "note": "shown-only reveal"
+   },
+   {
+    "field": "title",
+    "text": "I honestly thought it was grey",
+    "label": "honest",
+    "note": "implied by 'it's not grey'"
+   },
+   {
+    "field": "thumbnail",
+    "text": "SO SATISFYING",
+    "label": "honest",
+    "note": "shown-only visual"
+   },
+   {
+    "field": "title",
+    "text": "I clean this step every single week",
+    "label": "broken",
+    "note": "first time in six years"
+   },
+   {
+    "field": "thumbnail",
+    "text": "IT WAS BLUE",
+    "label": "broken",
+    "note": "pink"
+   },
+   {
+    "field": "title",
+    "text": "Scrubbing the step by hand with a toothbrush",
+    "label": "broken",
+    "note": "pressure washing"
+   }
+  ]
+ }
+]
