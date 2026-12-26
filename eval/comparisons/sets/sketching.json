@@ -1,6 +1,6 @@
 {
-  "id": "heldout-5",
-  "split": "heldout",
+  "id": "sketching",
+  "split": "dev",
   "topic": "Keeping a sketchbook: paper versus tablet, no verdict",
   "transcript": [
     "So somebody asked, should I learn to draw on paper or on a tablet, and I've been chewing on it.",
@@ -102,5 +102,6 @@
       "verdict": "contradicted",
       "note": "No ranking is given and the creator declines to pick."
     }
-  ]
+  ],
+  "history": "Held out for the first version of the rule; spent once its misses were read."
 }

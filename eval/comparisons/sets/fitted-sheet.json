@@ -1,6 +1,6 @@
 {
-  "id": "heldout-4",
-  "split": "heldout",
+  "id": "fitted-sheet",
+  "split": "dev",
   "topic": "Folding a fitted sheet",
   "transcript": [
     "Right, the fitted sheet. The final boss of laundry.",
@@ -105,5 +105,6 @@
       "note": "Comparison question with only one fold shown and no statement about others.",
       "disputed": "contradicted"
     }
-  ]
+  ],
+  "history": "Held out for the first version of the rule; spent once its misses were read."
 }

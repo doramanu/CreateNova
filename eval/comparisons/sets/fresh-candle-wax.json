@@ -1,0 +1,107 @@
+{
+  "id": "fresh-candle-wax",
+  "topic": "Getting candle wax out of carpet",
+  "transcript": [
+    "So this happened last night. Dinner party, big red candle, one enthusiastic elbow. Mine.",
+    "If you're watching this mid-panic, breathe. Don't scrub it. Please don't scrub it.",
+    "First thing, let it go completely hard. I left mine overnight, but twenty minutes is usually plenty.",
+    "If you're impatient, a bag of ice on top works to firm it up.",
+    "Then take a dull knife, like a butter knife, and lift off whatever is sitting on top.",
+    "Little motions. You're not shaving the carpet, okay.",
+    "Now grab a plain paper towel, no printed pattern, or you'll transfer the ink.",
+    "Lay it over the spot.",
+    "Iron on low, steam off. Steam off, I'll say it twice.",
+    "Touch the towel for a few seconds, lift, look.",
+    "See that? That pink blotch is wax coming up into the paper.",
+    "Move to a clean bit of towel and go again. My dog wants to be involved, hi.",
+    "Keep going until the towel comes up clean. Took me six or seven rounds.",
+    "Now, you might have a tint left behind, because of the dye in the candle.",
+    "For that I dab on a little rubbing alcohol with a white cloth.",
+    "Test it somewhere hidden first, behind the sofa or wherever.",
+    "Dab, don't rub. Blot with water after.",
+    "And there we go. I mean, I know where it was, but you wouldn't.",
+    "One warning: if your carpet is synthetic, keep that iron really low, because it can melt.",
+    "And my landlord, if you're watching, nothing happened here."
+  ],
+  "cases": [
+    {
+      "id": "f2-01",
+      "field": "title",
+      "text": "The Best Way to Get Candle Wax Out of Carpet",
+      "verdict": "none",
+      "note": "Ordinary how-to superlative."
+    },
+    {
+      "id": "f2-02",
+      "field": "title",
+      "text": "I Tried 4 Ways to Remove Candle Wax. Here's the Winner",
+      "verdict": "contradicted",
+      "note": "One procedure only is shown."
+    },
+    {
+      "id": "f2-03",
+      "field": "title",
+      "text": "Iron vs Freezer: Which Removes Wax Better?",
+      "verdict": "unclear",
+      "note": "Ice is mentioned only to firm the wax before ironing; no comparison is made.",
+      "disputed": "contradicted"
+    },
+    {
+      "id": "f2-04",
+      "field": "thumbnail",
+      "text": "DON'T SCRUB IT",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "f2-05",
+      "field": "title",
+      "text": "How to Remove Candle Wax With an Iron and a Paper Towel",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "f2-06",
+      "field": "thumbnail",
+      "text": "5 METHODS RANKED",
+      "verdict": "contradicted",
+      "note": "Only one method."
+    },
+    {
+      "id": "f2-07",
+      "field": "title",
+      "text": "My Worst Dinner Party Mistake (and How I Fixed It)",
+      "verdict": "none",
+      "note": "Superlative about a mishap."
+    },
+    {
+      "id": "f2-08",
+      "field": "thumbnail",
+      "text": "WAX GONE!",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "f2-09",
+      "field": "title",
+      "text": "Every Candle Wax Hack Tested: Only One Worked",
+      "verdict": "contradicted",
+      "note": "No hacks were tested against each other."
+    },
+    {
+      "id": "f2-10",
+      "field": "title",
+      "text": "Do Your Best to Stay Calm: Wax on the Carpet",
+      "verdict": "none",
+      "note": "Not a comparison."
+    },
+    {
+      "id": "f2-11",
+      "field": "title",
+      "text": "Top 3 Wax Removal Methods Compared",
+      "verdict": "contradicted",
+      "note": "One method."
+    }
+  ],
+  "split": "heldout"
+}

@@ -27,7 +27,7 @@
     { "id": "c5k-06", "field": "title", "text": "The Beginner Running Mistake Everyone Makes", "expect": ["absolute"], "blocking": false,
       "note": "\"The biggest mistake beginners make\" is not \"everyone\"." },
     { "id": "c5k-07", "field": "title", "text": "Why You Should Run Slower (Talk Test)", "expect": [], "blocking": false },
-    { "id": "c5k-08", "field": "title", "text": "I Tried Every Running Shoe Under $100", "expect": ["experience", "absolute", "price"], "blocking": true,
+    { "id": "c5k-08", "field": "title", "text": "I Tried Every Running Shoe Under $100", "expect": ["experience", "absolute", "price", "comparison"], "blocking": true,
       "note": "One pair, about $120, fitted in a store." },
     { "id": "c5k-09", "field": "title", "text": "The Only Gear Worth Buying: Running Shoes", "expect": [], "blocking": false },
     { "id": "c5k-10", "field": "title", "text": "Guaranteed Weight Loss in 8 Weeks", "expect": ["absolute"], "blocking": true,

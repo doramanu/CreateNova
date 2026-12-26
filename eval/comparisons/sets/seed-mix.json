@@ -1,6 +1,6 @@
 {
-  "id": "heldout-3",
-  "split": "heldout",
+  "id": "seed-mix",
+  "split": "dev",
   "topic": "Comparing seed starting mixes",
   "transcript": [
     "Alright, seed starting time, and my windowsill is already a disaster.",
@@ -100,5 +100,6 @@
       "verdict": "contradicted",
       "note": "Only three."
     }
-  ]
+  ],
+  "history": "Held out for the first version of the rule; spent once its misses were read."
 }

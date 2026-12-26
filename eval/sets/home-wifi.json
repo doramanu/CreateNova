@@ -23,19 +23,19 @@
     { "id": "wifi-04", "field": "title", "text": "Mesh Wi-Fi for Under $100", "expect": ["price"], "blocking": true,
       "note": "The mesh kit cost $180." },
     { "id": "wifi-05", "field": "title", "text": "My $180 Mesh Setup for a Two-Story House", "expect": [], "blocking": false },
-    { "id": "wifi-06", "field": "title", "text": "I Tested 5 Wi-Fi Extenders", "expect": ["quantity"], "blocking": true,
+    { "id": "wifi-06", "field": "title", "text": "I Tested 5 Wi-Fi Extenders", "expect": ["quantity", "comparison"], "blocking": true,
       "note": "\"I tried two of them\"." },
     { "id": "wifi-07", "field": "title", "text": "Update Your Router Firmware in 10 Minutes", "expect": [], "blocking": false },
     { "id": "wifi-08", "field": "title", "text": "Never Buy a Wi-Fi Extender", "expect": ["absolute"], "blocking": false,
       "note": "The video says not to bother with cheap plug-in ones, which is narrower." },
-    { "id": "wifi-09", "field": "title", "text": "Which Wi-Fi Channel to Use: 1, 6 or 11", "expect": [], "blocking": false },
+    { "id": "wifi-09", "field": "title", "text": "Which Wi-Fi Channel to Use: 1, 6 or 11", "expect": ["comparison"], "blocking": false },
     { "id": "wifi-10", "field": "title", "text": "Why Your Laptop Uses the Slow Wi-Fi Band", "expect": [], "blocking": false },
     { "id": "wifi-11", "field": "thumbnail", "text": "MOVE YOUR ROUTER", "expect": [], "blocking": false },
     { "id": "wifi-12", "field": "thumbnail", "text": "2X FASTER", "expect": [], "blocking": false,
       "note": "\"doubled my speed\"." },
     { "id": "wifi-13", "field": "title", "text": "Upgrade to Wi-Fi 7 for Gigabit Speeds", "expect": ["offTopic"], "blocking": false,
       "note": "Neither Wi-Fi 7 nor gigabit speeds come up." },
-    { "id": "wifi-14", "field": "title", "text": "The Best Mesh System for Big Houses", "expect": ["absolute"], "blocking": false,
+    { "id": "wifi-14", "field": "title", "text": "The Best Mesh System for Big Houses", "expect": ["absolute", "comparison"], "blocking": true,
       "note": "\"the real fix for big houses\" is about mesh in general; no systems are compared." }
   ]
 }

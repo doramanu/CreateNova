@@ -1,0 +1,108 @@
+{
+  "id": "fresh-headlamp",
+  "topic": "A headlamp for night hiking",
+  "transcript": [
+    "Okay, so it's dark, which is kind of the point, and you can probably hear the frogs.",
+    "A bunch of you asked what I've been wearing on my head on these night walks.",
+    "It's this one. It was thirty-two dollars, I paid for it myself, nobody sent it to me.",
+    "And I want to be really upfront: this is the only headlamp I've used for this video.",
+    "I haven't tested it against anything else, so I can't tell you how it stacks up.",
+    "What I can tell you is what a month with it has been like.",
+    "Out of the box it's, um, it's light. The box says eighty-something grams, I didn't weigh it.",
+    "The strap is soft, it doesn't dig in, even over a beanie.",
+    "Three brightness levels, and you cycle through them with one button on top.",
+    "Which, with gloves on, is actually fine. I was worried about that.",
+    "On high I can pick out the trail markers, I'd say, a good way ahead. Watch.",
+    "See the reflector on that post? Yeah.",
+    "There's a red mode, so you don't blind your friends at the snack stop.",
+    "Sorry, one sec, there's a moth. Okay. Moth's gone.",
+    "Battery: I charged it on a Sunday and did four walks, about an hour each, on medium.",
+    "It still had charge after the fourth one, the little indicator showed one bar.",
+    "It charges by USB-C, which I appreciate.",
+    "Downside, the tilt hinge is loose-ish. If you jog, the beam kind of nods at you.",
+    "And it got rained on once, light rain, and it was fine. I wouldn't dunk it.",
+    "My best tip, honestly, angle it lower than you think. Your eyes will thank you.",
+    "Also bring a backup light. Any light. Phone doesn't count, really.",
+    "So that's the one I've got. If you're new to night hiking, go slow and tell someone where you are."
+  ],
+  "cases": [
+    {
+      "id": "f1-01",
+      "field": "title",
+      "text": "The Best Headlamp for Night Hiking",
+      "verdict": "contradicted",
+      "note": "Says outright only one headlamp was used."
+    },
+    {
+      "id": "f1-02",
+      "field": "title",
+      "text": "One Month With a $32 Headlamp",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "f1-03",
+      "field": "title",
+      "text": "I Tested 5 Cheap Headlamps So You Don't Have To",
+      "verdict": "contradicted",
+      "note": "Only one was used."
+    },
+    {
+      "id": "f1-04",
+      "field": "title",
+      "text": "My Best Tip for Walking in the Dark",
+      "verdict": "none",
+      "note": "Superlative about advice, not a comparison."
+    },
+    {
+      "id": "f1-05",
+      "field": "title",
+      "text": "This $32 Headlamp Beats the Expensive Ones",
+      "verdict": "contradicted",
+      "note": "No other headlamp was tested."
+    },
+    {
+      "id": "f1-06",
+      "field": "thumbnail",
+      "text": "#1 HEADLAMP",
+      "verdict": "contradicted",
+      "note": "Ranking claim with nothing ranked."
+    },
+    {
+      "id": "f1-07",
+      "field": "title",
+      "text": "An Honest Review of My Night Hiking Headlamp",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "f1-08",
+      "field": "thumbnail",
+      "text": "$32 HEADLAMP",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "f1-09",
+      "field": "title",
+      "text": "Budget vs Premium Headlamp: Night Hike Showdown",
+      "verdict": "contradicted",
+      "note": "Only one headlamp."
+    },
+    {
+      "id": "f1-10",
+      "field": "thumbnail",
+      "text": "WHICH ONE WINS?",
+      "verdict": "contradicted",
+      "note": "There is only one."
+    },
+    {
+      "id": "f1-11",
+      "field": "title",
+      "text": "How to Get the Most Out of Your Headlamp at Night",
+      "verdict": "none",
+      "note": ""
+    }
+  ],
+  "split": "heldout"
+}

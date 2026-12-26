@@ -1,14 +1,14 @@
 {
-  "heldout": {
-    "flagPrecision": null,
-    "flagRecall": 0,
-    "clickPrecision": null,
-    "clickRecall": 0
-  },
   "dev": {
-    "flagPrecision": null,
-    "flagRecall": 0,
-    "clickPrecision": null,
-    "clickRecall": 0
+    "flagPrecision": 0.9655,
+    "flagRecall": 0.6512,
+    "clickPrecision": 1,
+    "clickRecall": 0.6
+  },
+  "heldout": {
+    "flagPrecision": 0.7619,
+    "flagRecall": 0.64,
+    "clickPrecision": 0.7778,
+    "clickRecall": 0.3182
   }
 }

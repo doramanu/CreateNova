@@ -1,0 +1,106 @@
+{
+  "id": "fresh-soldering",
+  "topic": "First solder joints: two solders, one iron",
+  "transcript": [
+    "Welcome to the bench. Ignore the mess, the mess is load-bearing.",
+    "Today is for people who have never soldered anything, and I'm going to do two things.",
+    "One, show you my iron. Two, settle leaded versus lead-free for practice.",
+    "The iron first. It's this little USB-C one. It's what I've got, it's the one I use.",
+    "I'm not reviewing irons today, I haven't put it up against any others.",
+    "It heats in, what, under half a minute. Nice.",
+    "Now solder. Two spools, one leaded, one lead-free.",
+    "Same board, same tip, I'll do ten joints with each.",
+    "Heat the pad and the leg together, then feed the solder to the joint, not to the iron.",
+    "That's leaded. Flows like butter, look at that little volcano shape.",
+    "Now lead-free. Needs more heat, I'm bumping it up.",
+    "Hmm. See, it's grainy, and this one balled up on me.",
+    "Out of ten leaded joints, nine were good. Lead-free, I got six.",
+    "For a beginner practicing, leaded is the one I'd hand you. Much more forgiving.",
+    "With the caveat: wash your hands, don't eat at the bench, get some ventilation.",
+    "And if you're making something you'll sell, check the rules, lead-free may be required.",
+    "Someone always asks about soldering guns. I've heard people like them for big wires, that's all I'll say.",
+    "Sorry, delivery at the door. Back.",
+    "Your first joints will be ugly. Mine were criminal. Keep going."
+  ],
+  "cases": [
+    {
+      "id": "f6-01",
+      "field": "title",
+      "text": "Leaded vs Lead-Free Solder: Which Should Beginners Use?",
+      "verdict": "supported",
+      "note": "Both tested, leaded picked."
+    },
+    {
+      "id": "f6-02",
+      "field": "title",
+      "text": "The Best Soldering Iron for Beginners",
+      "verdict": "contradicted",
+      "note": "Says the iron was not put up against others."
+    },
+    {
+      "id": "f6-03",
+      "field": "title",
+      "text": "Lead-Free Solder Is Better Than Leaded for Practice",
+      "verdict": "contradicted",
+      "note": "Leaded is picked."
+    },
+    {
+      "id": "f6-04",
+      "field": "thumbnail",
+      "text": "LEADED WINS",
+      "verdict": "supported",
+      "note": ""
+    },
+    {
+      "id": "f6-05",
+      "field": "title",
+      "text": "Soldering Iron vs Soldering Gun",
+      "verdict": "unclear",
+      "note": "The gun is only mentioned in passing.",
+      "disputed": "contradicted"
+    },
+    {
+      "id": "f6-06",
+      "field": "title",
+      "text": "Your First Solder Joint, Step by Step",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "f6-07",
+      "field": "thumbnail",
+      "text": "UGLY JOINTS?",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "f6-08",
+      "field": "title",
+      "text": "I Compared USB-C Soldering Irons",
+      "verdict": "contradicted",
+      "note": "Only one iron, not compared."
+    },
+    {
+      "id": "f6-09",
+      "field": "title",
+      "text": "The Biggest Mistake New Solderers Make",
+      "verdict": "none",
+      "note": "Superlative about a mistake."
+    },
+    {
+      "id": "f6-10",
+      "field": "title",
+      "text": "10 Joints Each: The Easier Solder for Beginners",
+      "verdict": "supported",
+      "note": ""
+    },
+    {
+      "id": "f6-11",
+      "field": "thumbnail",
+      "text": "9 vs 6",
+      "verdict": "supported",
+      "note": "Good joints for the two solders."
+    }
+  ],
+  "split": "heldout"
+}

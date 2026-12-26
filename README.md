@@ -18,7 +18,7 @@
   - **Shapes and stickers:** arrows, circles, boxes and emoji stickers.
   - **Layer tools:** rotate, flip, hide, lock, duplicate and snapping guides, plus brightness, contrast and saturation for photos.
 - **Backgrounds.** Your own photo, a photo extended to 16:9, or one generated from a description written from the transcript (Pollinations for free, or OpenAI with your key). Generated backgrounds are scenes only: CreateNova never generates people, so the face in a thumbnail is always your own photo.
-- **Promise checking.** Every title and thumbnail is checked against the transcript as you type: counts, prices, durations, first-person claims, absolute words, and titles too close to a reference. Each flag shows its evidence, and most come with a one-click fix.
+- **Promise checking.** Every title and thumbnail is checked against the transcript as you type: counts, prices, durations, first-person claims, absolute words, comparisons and rankings, and titles too close to a reference. Each flag shows its evidence, and most come with a one-click fix.
 - **Brand kit.** Colours, text style and your photo, applied to new options automatically or to existing ones in one click.
 - **Export.** A phone-feed preview and a checklist (1280×720, PNG or JPEG, under 2 MB), then a ZIP with the images, `titles.txt` and a manifest that pins each file to the exact version exported.
 - **Upload kit.** Chapters checked against YouTube's rules, a description, tags, hashtags and a Studio checklist with copy buttons.

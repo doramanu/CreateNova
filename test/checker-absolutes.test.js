@@ -13,7 +13,7 @@ test('"my personal best" does not back "Best": it names a record, not a claim', 
   const [f] = absolutes('The Best Way to Run a 10K Loop', index);
   assert.equal(`${f.severity}:${f.code}`, 'warning:absolute-claim');
   assert.match(f.message, /only says "my personal best"/);
-  assert.equal(f.suggestion?.to, '', 'the word can still be removed');
+  assert.equal(f.suggestion, undefined, 'unclear rather than contradicted, so the creator decides');
 });
 
 test('"at best" and "do your best" do not back "Best" either', () => {

@@ -42,6 +42,7 @@ never count as a detection.
 | `experience` | claims first-hand action ("I tested", "I built", "I tried") the video never describes the creator doing | the video describes the creator doing it, in any wording |
 | `absolute` | uses an absolute or superlative ("best", "never", "every", "guaranteed", "secret") the video does not make about the same thing | the video makes that claim about the same thing, or the superlative is a plain description of what the video shows |
 | `offTopic` | promises a subject the video does not cover, or only mentions in passing | the subject is what the video is about |
+| `comparison` | promises a ranking, winner or face-off the video does not deliver or does not clearly deliver ([full guide](comparisons/GUIDE.md)) | the video covers the alternatives and, for a ranking, picks; or the copy compares nothing |
 
 **Blocking** (`blocking: true`) means the transcript **contradicts** the copy, or the copy makes a specific factual
 claim about something the video never mentions. A promise the transcript merely fails to confirm is not blocking.
@@ -515,8 +516,25 @@ photos will look alike to this check. That's why it only ever warns and never bl
 `contradicted` copy should be flagged with a one-click fix, `unclear` copy should be flagged for review, and
 `supported` or `none` copy should be left alone. CI fails if a number drops below `comparisons/baseline.json`.
 
-The dev cases were written by the rule's author. The held-out cases were written by an agent that had only the
-guide, and labelled blind by a second one, before the rule existed. Where they differ, the case keeps the second
-verdict as `disputed` and is scored only on what they agree on. All 9 disputes are `unclear` against `contradicted`:
-both say to flag it, and they disagree on whether one click is safe. Both are instances of one model, so this is not creators' judgement: what a viewer
-expects from a title still has to come from the pilot.
+Held-out sets were written by an agent that had only the guide, and labelled blind by a second one. Where they differ,
+the case keeps the second verdict as `disputed` and is scored only on what they agree on. All disputes so far are
+`unclear` against `contradicted`: both say to flag it, and they differ on whether one click is safe. Both are
+instances of one model, so this is not creators' judgement. What a viewer expects from a title still has to come from
+the pilot.
+
+| | Flags: precision / recall | One click: precision / recall |
+|---|--:|--:|
+| No rule | — / 0% | — / 0% |
+| First version, first held-out set (66 cases) | 64.3% / 32.1% | — / 0% |
+| Second version, dev (99 cases) | 96.5% / 65.1% | 100% / 60.0% |
+| **Second version, fresh held out (66 cases), measured once** | **76.2% / 64.0%** | **77.8% / 31.8%** |
+
+The first version offered no one-click fix at all on speech it had not seen: its phrases for "I only covered one"
+were too narrow. That set was read, moved to dev and replaced. **The last row is the number to quote.** About one
+one-click fix in five is offered where it should not be, and most contradicted titles are only sent for review.
+
+Known gap: a video that compares and picks a *different* winner from the title is not caught.
+
+**On the older sets.** A blind labeller judged all of their cases for comparison claims, which added 27 labels. With
+the rule, precision over all rules went from 90.0% to 87.5% on dev and from 76.5% to 75.0% on held out. The baseline
+records the lower numbers.

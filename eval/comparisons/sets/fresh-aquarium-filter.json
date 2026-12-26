@@ -1,0 +1,106 @@
+{
+  "id": "fresh-aquarium-filter",
+  "topic": "Sponge and hang-on-back aquarium filters",
+  "transcript": [
+    "Alright, fish people. And people who accidentally became fish people because a kid won a goldfish.",
+    "I get this question every week, sponge filter or hang-on-back, so let's talk it through.",
+    "I've got one of each running, this tank has the sponge, that one has the hang-on-back.",
+    "The sponge is dead simple. Air pump pushes bubbles up, water gets pulled through the foam.",
+    "It's gentle, so baby shrimp don't get sucked into anything.",
+    "It's also cheap, though you need the air pump, people forget that.",
+    "The downside is it sits inside the tank and, let's be honest, it's ugly.",
+    "And the air pump hums. Hear that? That's my whole evening.",
+    "Now the hang-on-back clips on the rim, out of the way.",
+    "You can stuff it with whatever media you like, carbon, floss, ceramic bits.",
+    "The water's usually more polished looking with it.",
+    "But the flow can push a betta around, and they do not enjoy that.",
+    "Hang on, someone's begging. You already ate. Liar.",
+    "Maintenance, both are easy. Rinse the media in old tank water, never straight tap.",
+    "So which should you get? Honestly, I'm not going to crown one.",
+    "Shrimp or a shy little fish, I'd lean sponge. Messy fish and a display tank, the other.",
+    "It really depends on who lives in there.",
+    "There are canister filters too, for big tanks, but that's a whole other video.",
+    "Whatever you pick, let it cycle before you add a crowd. That's the most important thing I'll say today."
+  ],
+  "cases": [
+    {
+      "id": "f5-01",
+      "field": "title",
+      "text": "Sponge Filter vs Hang-On-Back: Which Is Right for Your Tank?",
+      "verdict": "supported",
+      "note": "Both covered; the title promises fit, not one winner."
+    },
+    {
+      "id": "f5-02",
+      "field": "title",
+      "text": "Why Sponge Filters Always Win",
+      "verdict": "contradicted",
+      "note": "Creator declines to crown one."
+    },
+    {
+      "id": "f5-03",
+      "field": "title",
+      "text": "Canister vs Sponge Filter: The Showdown",
+      "verdict": "unclear",
+      "note": "Canisters are only mentioned in passing.",
+      "disputed": "contradicted"
+    },
+    {
+      "id": "f5-04",
+      "field": "title",
+      "text": "The Most Important Step Before Adding Fish",
+      "verdict": "none",
+      "note": "Superlative about advice."
+    },
+    {
+      "id": "f5-05",
+      "field": "thumbnail",
+      "text": "SPONGE vs HOB",
+      "verdict": "supported",
+      "note": "Both are set side by side."
+    },
+    {
+      "id": "f5-06",
+      "field": "thumbnail",
+      "text": "CYCLE FIRST!",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "f5-07",
+      "field": "title",
+      "text": "How a Sponge Filter Actually Works",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "f5-08",
+      "field": "title",
+      "text": "The Pros and Cons of Sponge and Hang-On-Back Filters",
+      "verdict": "supported",
+      "note": ""
+    },
+    {
+      "id": "f5-09",
+      "field": "title",
+      "text": "3 Aquarium Filters Ranked From Worst to Best",
+      "verdict": "contradicted",
+      "note": "No ranking is given and only two are covered."
+    },
+    {
+      "id": "f5-10",
+      "field": "thumbnail",
+      "text": "HOB IS THE WINNER",
+      "verdict": "contradicted",
+      "note": "No winner is picked."
+    },
+    {
+      "id": "f5-11",
+      "field": "title",
+      "text": "Keeping Your Fish at Their Healthiest",
+      "verdict": "none",
+      "note": "Not a comparison."
+    }
+  ],
+  "split": "heldout"
+}

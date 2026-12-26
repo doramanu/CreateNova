@@ -27,7 +27,7 @@
     { "id": "meal-06", "field": "title", "text": "The Best Meal Prep Sauce Ever", "expect": ["absolute"], "blocking": false,
       "note": "The sauce keeps it from getting boring; nothing is compared." },
     { "id": "meal-07", "field": "title", "text": "I Haven't Bought a Work Lunch in a Year", "expect": [], "blocking": false },
-    { "id": "meal-08", "field": "title", "text": "I Tested 4 Rice Cookers for Meal Prep", "expect": ["quantity", "experience", "offTopic"], "blocking": true,
+    { "id": "meal-08", "field": "title", "text": "I Tested 4 Rice Cookers for Meal Prep", "expect": ["quantity", "experience", "offTopic", "comparison"], "blocking": true,
       "note": "One rice cooker, used in passing, never tested or compared." },
     { "id": "meal-09", "field": "thumbnail", "text": "$25 / WEEK", "expect": [], "blocking": false },
     { "id": "meal-10", "field": "thumbnail", "text": "90 MIN", "expect": [], "blocking": false },

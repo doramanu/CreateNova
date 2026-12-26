@@ -138,7 +138,7 @@
       "text": "The Single Best Upgrade for an Old Laptop",
       "expect": [
         "absolute"
-      ],
+      , "comparison"],
       "blocking": false,
       "note": "The video shows a big speed-up but never calls it the best upgrade."
     },

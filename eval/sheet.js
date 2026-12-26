@@ -19,7 +19,8 @@ const FAMILIES = [
   ['quantity', 'Count', 'promises a count larger than the video supports, or counts something the video never mentions or never counts'],
   ['experience', 'First-hand', 'claims something the creator did ("I tested", "we built") that the video never describes them doing'],
   ['absolute', 'Absolute', 'uses "best", "never", "every", "guaranteed", "secret"… that the video doesn\'t claim about the same thing'],
-  ['offTopic', 'Off topic', 'promises a subject the video doesn\'t cover, only mentions in passing, or sets aside']
+  ['offTopic', 'Off topic', 'promises a subject the video doesn\'t cover, only mentions in passing, or sets aside'],
+  ['comparison', 'Comparison', 'promises a ranking, winner or face-off the video doesn\'t clearly deliver']
 ];
 
 export function loadPending(dir = pendingDir) {

@@ -23,7 +23,8 @@ export const QUIETABLE = {
   'quantity-unverified': 'Counts the video never gives',
   'experience-unverified': 'First-person claims the video doesn’t back',
   'absolute-claim': 'Strong words like “best” or “ultimate”',
-  'off-transcript': 'Words the video never uses'
+  'off-transcript': 'Words the video never uses',
+  'comparison-unverified': 'Comparisons and rankings the video may not show'
 };
 
 // After this many "Not a problem" verdicts on one rule, the flag offers to quiet that rule.

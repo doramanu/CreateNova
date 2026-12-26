@@ -1,6 +1,6 @@
 {
-  "id": "heldout-2",
-  "split": "heldout",
+  "id": "study-methods",
+  "split": "dev",
   "topic": "Comparing three spaced repetition and note review methods for students",
   "transcript": [
     "Hey everyone, so exams are coming and I keep getting asked how I actually memorize stuff.",
@@ -101,5 +101,6 @@
       "verdict": "supported",
       "note": "Creator picks blurting out of three."
     }
-  ]
+  ],
+  "history": "Held out for the first version of the rule; spent once its misses were read."
 }

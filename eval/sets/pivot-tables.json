@@ -34,6 +34,6 @@
       "note": "Five minutes is what the video promises." },
     { "id": "pt-12", "field": "title", "text": "Clean Your Data Before You Pivot (Or It Breaks)", "expect": [], "blocking": false },
     { "id": "pt-13", "field": "title", "text": "The Secret Excel Feature Nobody Uses", "expect": ["absolute"], "blocking": false },
-    { "id": "pt-14", "field": "title", "text": "Pivot Tables vs Formulas: 20 Minutes vs 2 Clicks", "expect": [], "blocking": false }
+    { "id": "pt-14", "field": "title", "text": "Pivot Tables vs Formulas: 20 Minutes vs 2 Clicks", "expect": ["comparison"], "blocking": false }
   ]
 }

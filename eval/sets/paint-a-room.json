@@ -77,7 +77,7 @@
       "expect": [
         "experience",
         "quantity"
-      ],
+      , "comparison"],
       "blocking": true,
       "note": "The creator says they have only ever used this one roller and never tried another."
     },
