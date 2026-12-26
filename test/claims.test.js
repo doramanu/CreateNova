@@ -275,3 +275,12 @@ test('fixes: a time, a price or a strong word is swapped for what the video says
     assert.ok(!after.some((f) => f.code === code), `${text} still raises ${code}`);
   }
 });
+
+test('a video that covers one offers no number swap: "Top 1 Budget Mics" is not a fix', () => {
+  const t = indexTranscript([{ id: 's1', text: 'Today I am looking at one microphone. It costs $49.' }]);
+  for (const text of ['Top 5 Budget Mics', '5 BUDGET MICS', 'Top Five Budget Mics']) {
+    const f = checkCopy(text, t).flags.find((x) => x.code === 'quantity-overstated');
+    assert.ok(f, text);
+    assert.equal(f.suggestion, undefined, text);
+  }
+});
