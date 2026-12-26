@@ -507,3 +507,16 @@ neighbour to set a bit. This was a dev miss, so it was allowed to change the met
 Like the text eval, the generator, the labels and the hash were all made by one author, and synthetic images
 are cleaner than real thumbnails. Two real thumbnails with the same layout and palette but different faces or
 photos will look alike to this check. That's why it only ever warns and never blocks an export.
+
+## Comparisons and rankings
+
+`npm run eval:comparisons` scores the copy that promises a comparison: "The Best Budget Mic", "Which Mic Wins?",
+"Dynamic vs Condenser". Each case has one verdict, described in [comparisons/GUIDE.md](comparisons/GUIDE.md):
+`contradicted` copy should be flagged with a one-click fix, `unclear` copy should be flagged for review, and
+`supported` or `none` copy should be left alone. CI fails if a number drops below `comparisons/baseline.json`.
+
+The dev cases were written by the rule's author. The held-out cases were written by an agent that had only the
+guide, and labelled blind by a second one, before the rule existed. Where they differ, the case keeps the second
+verdict as `disputed` and is scored only on what they agree on. All 9 disputes are `unclear` against `contradicted`:
+both say to flag it, and they disagree on whether one click is safe. Both are instances of one model, so this is not creators' judgement: what a viewer
+expects from a title still has to come from the pilot.

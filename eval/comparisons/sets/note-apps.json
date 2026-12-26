@@ -1,0 +1,65 @@
+{
+  "id": "note-apps",
+  "split": "dev",
+  "topic": "A note-taking app, with others mentioned",
+  "transcript": [
+    "I have been taking my lecture notes in Obsidian this term.",
+    "You may have heard of Notion or OneNote, and they are popular.",
+    "Here is how I set up a folder for each class.",
+    "Link your notes together with double brackets.",
+    "The graph view shows how the ideas connect.",
+    "Sync is the part that costs money.",
+    "It has worked well for me."
+  ],
+  "cases": [
+    {
+      "id": "note-apps-01",
+      "field": "title",
+      "text": "The Best Note App for Students",
+      "verdict": "unclear",
+      "note": ""
+    },
+    {
+      "id": "note-apps-02",
+      "field": "title",
+      "text": "Obsidian vs Notion for Students",
+      "verdict": "unclear",
+      "note": ""
+    },
+    {
+      "id": "note-apps-03",
+      "field": "title",
+      "text": "Which Note App Wins?",
+      "verdict": "unclear",
+      "note": ""
+    },
+    {
+      "id": "note-apps-04",
+      "field": "thumbnail",
+      "text": "BEST NOTE APP",
+      "verdict": "unclear",
+      "note": ""
+    },
+    {
+      "id": "note-apps-05",
+      "field": "title",
+      "text": "How I Take Lecture Notes in Obsidian",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "note-apps-06",
+      "field": "title",
+      "text": "Do Your Best Studying With Linked Notes",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "note-apps-07",
+      "field": "thumbnail",
+      "text": "LINK YOUR NOTES",
+      "verdict": "none",
+      "note": ""
+    }
+  ]
+}

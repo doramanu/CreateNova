@@ -1,0 +1,107 @@
+{
+  "id": "heldout-6",
+  "split": "heldout",
+  "topic": "Language learning apps and a shadowing routine for Spanish listening",
+  "transcript": [
+    "Okay, quick one about listening, because reading Spanish I'm fine, and then a person talks and I fall over.",
+    "For two months I used two things for the same fifteen minutes, alternating days.",
+    "One was a flashcard style app with audio, the other was a podcast for learners.",
+    "The app is tidy. Streaks, little sounds, very pleased with itself.",
+    "The problem is it's one sentence at a time, spoken super slowly.",
+    "The podcast is two people actually chatting, slowed down a bit but with all the ums.",
+    "For listening specifically, the podcast was better for me, not close.",
+    "I could follow a waiter last week. I almost cried into the bread.",
+    "The app did help me with vocabulary, I'll give it that.",
+    "Now, the second half. Shadowing. This is where you repeat right behind the speaker.",
+    "I only do it one way. Headphones in, one minute clip, three passes.",
+    "First pass just listen, second pass mumble along, third pass with the transcript.",
+    "I've seen people do it walking, or without any text at all.",
+    "Maybe those are great, I haven't really tried them properly.",
+    "I did walk once and nearly stepped into a bike lane, so.",
+    "Anyway, the three pass thing is what stuck for me.",
+    "Do it with something you'd actually listen to, or you'll quit, I promise.",
+    "My pronunciation is still very Ohio. We're working on it."
+  ],
+  "cases": [
+    {
+      "id": "h6-01",
+      "field": "title",
+      "text": "App vs Podcast: Which Fixed My Spanish Listening?",
+      "verdict": "supported",
+      "note": "Both used for two months; podcast preferred."
+    },
+    {
+      "id": "h6-02",
+      "field": "title",
+      "text": "Podcasts Beat My Flashcard App for Listening",
+      "verdict": "supported",
+      "note": "Stated preference for listening."
+    },
+    {
+      "id": "h6-03",
+      "field": "title",
+      "text": "The App Is Still the Best Way to Train Your Ear",
+      "verdict": "contradicted",
+      "note": "The podcast is preferred for listening."
+    },
+    {
+      "id": "h6-04",
+      "field": "title",
+      "text": "The Best Shadowing Method, Tested Against the Rest",
+      "verdict": "unclear",
+      "note": "Other shadowing styles are only mentioned and not properly tried.",
+      "disputed": "contradicted"
+    },
+    {
+      "id": "h6-05",
+      "field": "title",
+      "text": "I Compared 5 Language Apps",
+      "verdict": "contradicted",
+      "note": "Only one app and one podcast."
+    },
+    {
+      "id": "h6-06",
+      "field": "title",
+      "text": "My 3-Pass Shadowing Routine",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h6-07",
+      "field": "title",
+      "text": "Do This to Finally Understand Spoken Spanish",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h6-08",
+      "field": "thumbnail",
+      "text": "APP vs PODCAST",
+      "verdict": "supported",
+      "note": "Face-off delivered."
+    },
+    {
+      "id": "h6-09",
+      "field": "thumbnail",
+      "text": "WALKING OR SITTING?",
+      "verdict": "unclear",
+      "note": "Walking was tried once, not properly compared.",
+      "disputed": "contradicted"
+    },
+    {
+      "id": "h6-10",
+      "field": "thumbnail",
+      "text": "I ALMOST CRIED",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h6-11",
+      "field": "title",
+      "text": "The Best Spanish Podcast for Beginners",
+      "verdict": "unclear",
+      "note": "Only one podcast discussed, with nothing saying whether others were compared.",
+      "disputed": "contradicted"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "heldout": {
+    "flagPrecision": null,
+    "flagRecall": 0,
+    "clickPrecision": null,
+    "clickRecall": 0
+  },
+  "dev": {
+    "flagPrecision": null,
+    "flagRecall": 0,
+    "clickPrecision": null,
+    "clickRecall": 0
+  }
+}

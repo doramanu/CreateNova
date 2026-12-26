@@ -1,0 +1,73 @@
+{
+  "id": "three-mics",
+  "split": "dev",
+  "topic": "Three budget microphones",
+  "transcript": [
+    "I tested three budget microphones for voiceovers, all under $50.",
+    "The first mic is a $39 dynamic mic.",
+    "The second mic is a $45 condenser.",
+    "The third is a $25 lapel mic.",
+    "The dynamic mic picked up the least room noise.",
+    "The condenser sounded bright but caught every echo.",
+    "My winner is the $39 dynamic mic.",
+    "It is the best value of the three."
+  ],
+  "cases": [
+    {
+      "id": "three-mics-01",
+      "field": "title",
+      "text": "The Best Budget Mic Under $50",
+      "verdict": "supported",
+      "note": ""
+    },
+    {
+      "id": "three-mics-02",
+      "field": "title",
+      "text": "Which Budget Mic Wins?",
+      "verdict": "supported",
+      "note": ""
+    },
+    {
+      "id": "three-mics-03",
+      "field": "title",
+      "text": "Dynamic vs Condenser: Which Budget Mic?",
+      "verdict": "supported",
+      "note": ""
+    },
+    {
+      "id": "three-mics-04",
+      "field": "title",
+      "text": "3 Budget Mics Ranked",
+      "verdict": "supported",
+      "note": ""
+    },
+    {
+      "id": "three-mics-05",
+      "field": "thumbnail",
+      "text": "WINNER: $39",
+      "verdict": "supported",
+      "note": ""
+    },
+    {
+      "id": "three-mics-06",
+      "field": "title",
+      "text": "The $39 Mic That Beat a $45 One",
+      "verdict": "supported",
+      "note": ""
+    },
+    {
+      "id": "three-mics-07",
+      "field": "title",
+      "text": "Fix Echoey Voiceovers",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "three-mics-08",
+      "field": "thumbnail",
+      "text": "TOO MUCH ECHO?",
+      "verdict": "none",
+      "note": ""
+    }
+  ]
+}

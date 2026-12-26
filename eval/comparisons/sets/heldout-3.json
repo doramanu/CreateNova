@@ -1,0 +1,104 @@
+{
+  "id": "heldout-3",
+  "split": "heldout",
+  "topic": "Comparing seed starting mixes",
+  "transcript": [
+    "Alright, seed starting time, and my windowsill is already a disaster.",
+    "Last year people asked what I put in the little cells, so this spring I set up a side by side.",
+    "On the left, the bagged seed starting mix from the garden center.",
+    "In the middle, coir bricks, you soak them and they puff up, it's weirdly satisfying.",
+    "And on the right, plain potting soil straight from the sack in the shed.",
+    "Same seeds, basil and lettuce, same tray, same window, watered on the same mornings.",
+    "I did turn the trays every couple of days so nobody got the good spot.",
+    "Okay, jumping ahead to week three. Let's look.",
+    "The potting soil side is patchy. There's bark chunks in it and some seedlings just hit a wall.",
+    "Also I got fungus gnats over there. Lovely. Thank you.",
+    "Coir came up really evenly, I was impressed.",
+    "But then they went a bit pale on me, because there's basically no food in the stuff.",
+    "The bagged mix, these are the chunkiest, greenest ones. You can see it from across the room.",
+    "It's not the cheapest, and the bag was rock dry when I opened it, so pre wet it.",
+    "Still, that's the one I'm buying again. It beat the other two for me, pretty clearly.",
+    "If you already have coir, use it, just start feeding it once the true leaves show.",
+    "Plain potting soil I'd leave for the bigger pots later on.",
+    "My cat has knocked over exactly one tray, which for her is restraint."
+  ],
+  "cases": [
+    {
+      "id": "h3-01",
+      "field": "title",
+      "text": "Seed Starting Mix vs Coir vs Potting Soil",
+      "verdict": "supported",
+      "note": "All three compared."
+    },
+    {
+      "id": "h3-02",
+      "field": "title",
+      "text": "I Tried 3 Seed Starting Soils. Here's My Winner",
+      "verdict": "supported",
+      "note": "Three tried and the bagged mix picked."
+    },
+    {
+      "id": "h3-03",
+      "field": "title",
+      "text": "Why Coir Is the Best Thing to Start Seeds In",
+      "verdict": "contradicted",
+      "note": "The video picks the bagged mix."
+    },
+    {
+      "id": "h3-04",
+      "field": "title",
+      "text": "The One Seed Starting Mix I'd Buy Again",
+      "verdict": "supported",
+      "note": "Picks it over two others."
+    },
+    {
+      "id": "h3-05",
+      "field": "title",
+      "text": "Potting Soil Beats Expensive Seed Mix",
+      "verdict": "contradicted",
+      "note": "Potting soil did worse."
+    },
+    {
+      "id": "h3-06",
+      "field": "title",
+      "text": "The Best Way to Water Seedlings",
+      "verdict": "none",
+      "note": "No watering methods compared."
+    },
+    {
+      "id": "h3-07",
+      "field": "title",
+      "text": "Fungus Gnats Ruined My Seed Tray",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h3-08",
+      "field": "thumbnail",
+      "text": "WINNER?",
+      "verdict": "supported",
+      "note": "A winner is picked among three."
+    },
+    {
+      "id": "h3-09",
+      "field": "thumbnail",
+      "text": "WEEK 3",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h3-10",
+      "field": "thumbnail",
+      "text": "COIR WINS",
+      "verdict": "contradicted",
+      "note": "A different winner is picked."
+    },
+    {
+      "id": "h3-11",
+      "field": "title",
+      "text": "I Tested 7 Seed Starting Mixes",
+      "verdict": "contradicted",
+      "note": "Only three."
+    }
+  ]
+}
