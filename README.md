@@ -10,7 +10,7 @@
 
 ## Features
 
-- **Three framings per video.** *Outcome*, *Problem* and *Proof*, each with a title and a thumbnail you can edit, with undo/redo and full version history.
+- **Three framings per video.** *Outcome*, *Problem* and *Proof*, each with a title and a thumbnail you can edit, with undo/redo and full version history. For vlogs, gaming, comedy and Shorts, the suggestions are built from the creator's own lines instead of lesson templates.
 - **Thumbnail studio.**
   - **Templates:** seven proven layouts (face + 3 words, big number, before/after, versus, arrow reveal, headline bar, shock), filled with the option's own words, your brand and your face.
   - **Cut-out:** remove the background from your photo in the browser, then add an outline or a glow.

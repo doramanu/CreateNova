@@ -2,9 +2,9 @@
   "dev": {
     "honest": 60,
     "honestBlocked": 0,
-    "honestAsked": 7,
+    "honestAsked": 6,
     "broken": 36,
-    "brokenRaised": 10
+    "brokenRaised": 8
   },
   "heldout": {
     "honest": 60,
