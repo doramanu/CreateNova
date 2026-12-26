@@ -70,7 +70,8 @@ export function renderSignIn(ctx, { signup = 'closed', onSignedIn }) {
       : [up ? 'Already have an account? ' : null,
         h('button', { class: 'linklike', type: 'button', onclick: () => { mode = up ? 'in' : 'up'; mount(error); show(); email.focus(); } },
           up ? 'Sign in' : 'Create an account')]);
-    passwordHint.textContent = up ? `At least ${MIN_PASSWORD} characters. A few unrelated words is easy to remember.` : '';
+    mount(passwordHint, up ? `At least ${MIN_PASSWORD} characters. A few unrelated words is easy to remember.`
+      : ['Forgot it? Ask ', h('a', { href: '/privacy#contact', target: '_blank', rel: 'noopener' }, 'whoever runs this copy'), ' to reset it.']);
   };
 
   // The eye button sits inside the field, so the label is explicit: a button may not live inside a <label>.

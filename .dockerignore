@@ -10,6 +10,7 @@ test
 scripts
 !scripts/backup.mjs
 !scripts/pilot-report.mjs
+!scripts/reset-password.mjs
 docs
 *.log
 eval

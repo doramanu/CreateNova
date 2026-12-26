@@ -4,6 +4,7 @@
 // npm run pilot -- --new-invite            replace the invite code; existing accounts keep working
 // npm run pilot -- --backups D:/bk         keep the daily backups there from now on
 // npm run pilot -- --port 3200             use another port from now on
+// npm run pilot -- --reset-password a@b.co  a temporary password for a creator who forgot theirs
 // npm run pilot -- --report --out p.md     the pilot report for these creators (see docs/PILOT.md)
 //
 // Accounts and invites on, its own data folder, a checked backup now and every day it runs. It only answers on
@@ -48,7 +49,7 @@ let flags;
 try {
   flags = parseArgs({ options: {
     name: { type: 'string' }, contact: { type: 'string' }, port: { type: 'string' }, backups: { type: 'string' },
-    'new-invite': { type: 'boolean' }, report: { type: 'boolean' }, out: { type: 'string' }, json: { type: 'string' }
+    'new-invite': { type: 'boolean' }, report: { type: 'boolean' }, 'reset-password': { type: 'string' }, out: { type: 'string' }, json: { type: 'string' }
   } }).values;
 } catch (err) { fail(err.message); }
 
@@ -56,7 +57,11 @@ const home = pilotHome();
 let saved;
 try { saved = readSettings(home); } catch (err) { fail(err.message); }
 
-if (flags.report) {
+if (flags['reset-password'] !== undefined) {
+  process.env.DATA_DIR = pilotPaths(home).data;
+  process.argv.splice(2, Infinity, flags['reset-password']);
+  await import('./reset-password.mjs');
+} else if (flags.report) {
   process.env.DATA_DIR = pilotPaths(home).data;
   process.argv.push('--no-local'); // nobody uses this copy without an account
   await import('./pilot-report.mjs');

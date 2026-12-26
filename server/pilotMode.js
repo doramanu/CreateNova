@@ -3,13 +3,12 @@
 // docs/PILOT.md) is what gives it a public HTTPS address.
 import fs from 'node:fs';
 import path from 'node:path';
-import { randomInt } from 'node:crypto';
 import { loadConfig } from './config.js';
 import { takenAt } from './backup.js';
+import { readableCode } from './lib/codes.js';
 
 export const PILOT_PORT = 3100; // not 3000, so your own copy can keep running next to it
 const SETTINGS_FILE = 'pilot.json';
-const CODE_LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789'; // nothing that looks like something else when read aloud
 
 /** Where the pilot lives: next to your own data, never in it, so creators' work and yours can't mix. */
 export function pilotHome(env = process.env) {
@@ -27,11 +26,6 @@ export function saveSettings(home, settings) {
   fs.writeFileSync(path.join(home, SETTINGS_FILE), `${JSON.stringify(settings, null, 2)}\n`, { mode: 0o600 });
 }
 
-export function newInviteCode() {
-  const group = () => Array.from({ length: 4 }, () => CODE_LETTERS[randomInt(CODE_LETTERS.length)]).join('');
-  return [group(), group(), group(), group()].join('-');
-}
-
 /** What was saved, with this run's flags on top. The first run makes the invite code; later runs keep it. */
 export function mergeSettings(saved, flags = {}) {
   const port = Number(flags.port ?? saved.port ?? PILOT_PORT);
@@ -40,7 +34,7 @@ export function mergeSettings(saved, flags = {}) {
     contact: String(flags.contact ?? saved.contact ?? '').trim(),
     port,
     backups: flags.backups ? path.resolve(flags.backups) : saved.backups || null,
-    inviteCode: flags['new-invite'] || !saved.inviteCode ? newInviteCode() : saved.inviteCode
+    inviteCode: flags['new-invite'] || !saved.inviteCode ? readableCode() : saved.inviteCode
   };
 }
 

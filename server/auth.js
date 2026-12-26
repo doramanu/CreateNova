@@ -13,6 +13,7 @@ import rateLimit from 'express-rate-limit';
 import fs from 'node:fs';
 import path from 'node:path';
 import { HttpError, badRequest, conflict } from './lib/errors.js';
+import { readableCode } from './lib/codes.js';
 import { LOCAL_USER_ID } from './db.js';
 import { createDemoProject } from './demo.js';
 import { POLICY_VERSION } from './privacy.js';
@@ -63,6 +64,19 @@ export function passwordProblem(password, email = '') {
 export function normalizeEmail(value) {
   const email = String(value ?? '').trim().toLowerCase();
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
+}
+
+/**
+ * For whoever runs the server (scripts/reset-password.mjs), never a route: the app sends no email, so it can't check
+ * that a request really comes from the account's owner. Replaces the password with a random one and ends every
+ * session. Null when no account has that email.
+ */
+export async function resetPassword(store, email) {
+  const creds = store.getCredentials(email);
+  if (!creds) return null;
+  const password = readableCode();
+  store.setPassword(creds.user.id, await hashPassword(password));
+  return { password, signedOut: store.deleteSessions(creds.user.id) };
 }
 
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
