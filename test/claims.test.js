@@ -301,3 +301,14 @@ test('comparisons: blocked with a rewrite when the video covers one, reviewed wh
   assert.equal(find('The Best Budget Mic Under $50', 'I tested three microphones. My winner is the $39 one.'), undefined);
   for (const honest of ['The Best Way to Place Your Mic', 'Do Your Best Work', 'Python in VS Code']) assert.equal(find(honest, one), undefined, honest);
 });
+
+test('messages show the words of the copy, not the stems the checker compares', () => {
+  const index = indexTranscript([{ id: 's1', text: 'Today I am looking at one microphone, and I use it every day.' }]);
+  const { flags } = checkCopy('Every Temple Worth Exploring', index, 'title');
+  const off = flags.find((f) => f.code === 'off-transcript');
+  assert.match(off.message, /temple/);
+  assert.match(off.message, /exploring/);
+  // The identity of a flag stays the stem, so a creator's earlier verdict still finds it.
+  assert.match(off.match, /explor(?!ing)/);
+  assert.match(flags.find((f) => f.code === 'absolute-claim').message, /every temple\./);
+});
