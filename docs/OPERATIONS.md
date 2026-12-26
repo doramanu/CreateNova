@@ -6,7 +6,8 @@ how fast it is.
 ## Running it for other people
 
 By default CreateNova is a single-person app on `127.0.0.1`, and anyone who can reach it acts as the
-one local user. For a pilot or a small team, turn accounts on and put it behind HTTPS.
+one local user. For a pilot or a small team, turn accounts on and put it behind HTTPS. For a few creators and no
+server, `npm run pilot` does this on your own computer ([PILOT.md](PILOT.md#free-from-your-own-computer)).
 
 **Settings.** The server refuses to start with the dangerous combinations.
 

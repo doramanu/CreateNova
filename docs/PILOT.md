@@ -8,13 +8,57 @@ answers what that can't:
 
 ## Setup
 
+### Free, from your own computer
+
+```bash
+npm run pilot
+```
+
+The first run asks for your name and an email address or web page, which creators see on the privacy policy. It
+then prints an invite code and starts a second copy of the app at `http://127.0.0.1:3100`. Your own copy on port
+3000 can keep running beside it. In pilot mode:
+
+- Every creator needs an account, and nobody can make one without the invite code.
+- Creators' work is kept in its own folder next to yours (`<your data folder>-pilot`, or `PILOT_DIR`).
+- A checked backup is made at every restart, and daily while it runs. Backups older than 30 days are deleted.
+- Only this computer can open it until you make a link.
+
+**Make the link** with [Tailscale Funnel](https://tailscale.com/kb/1223/funnel). It's free for non-commercial use,
+and creators don't have to install anything.
+
+1. Install Tailscale on this computer and sign in.
+2. Give the computer a neutral name in Tailscale. The name is part of the public address, and it goes into a
+   [permanent public record](https://tailscale.com/kb/1153/enabling-https).
+3. With the pilot running, enter `tailscale funnel --bg 3100`. The first time, approve Funnel in the browser page
+   it opens. It then prints your address, like `https://studio.example-name.ts.net`. A new address can take 10
+   minutes to work.
+4. Open the address on your phone with Wi-Fi off. Sign up with the invite code, package a video and read
+   `/privacy`, all before you invite anyone.
+
+**While the pilot runs:**
+- Creators can use it only while this computer is on, awake, online and running `npm run pilot`. Turn off sleep in
+  your power settings, or agree on hours with them.
+- The link comes back by itself after a restart. The app doesn't: run `npm run pilot` again.
+- Keep backups on another disk with `npm run pilot -- --backups D:/createnova-backups`. The default folder is on the
+  same disk as the data.
+- If the invite code gets out, run `npm run pilot -- --new-invite`. Existing accounts keep working.
+- There's no "forgot password" link. Ask creators to save theirs in a password manager.
+- Your `.env` still applies, so with an OpenAI key set, creators' requests are billed to you.
+
+**To stop:** press Ctrl+C, then enter `tailscale funnel reset`. That closes every link Funnel has open on this
+computer. When the pilot is over and you have the report, delete the pilot folder and its backups.
+
+### On a server
+
 Run one server with accounts on (see [OPERATIONS.md](OPERATIONS.md) for HTTPS and backups):
 
 ```bash
 AUTH=on SIGNUP=invite INVITE_CODE=<12+ random characters> npm start
 ```
 
-Give each participant the invite code. Ask them to:
+### What to ask creators
+
+Give each participant the address and the invite code. Ask them to:
 1. Sign up.
 2. Tick **Help improve the checker** on their Account page, if they agree.
 3. Package the next two or three videos they publish.
@@ -26,6 +70,7 @@ The checkbox is off by default. Unticking it removes the account from the next r
 ```bash
 npm run pilot-report                          # markdown to stdout
 npm run pilot-report -- --out pilot.md --json pilot.json
+npm run pilot -- --report --out pilot.md      # for a pilot started with npm run pilot
 ```
 
 It's safe to run while the server is up. It uses a read-only connection and nothing extra is tracked: the
