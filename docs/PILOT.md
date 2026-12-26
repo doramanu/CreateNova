@@ -36,7 +36,8 @@ accounts that opted in, plus the built-in local user, whose data belongs to whoe
 | Section | What it counts |
 | --- | --- |
 | How far projects get | Projects started, with a transcript, generated, edited, exported, with a test result recorded |
-| Exported options | How many shipped, how many were edited first, median edits before export, median hours to first export |
+| Exported options | How many shipped, how many were edited first, median edits before export, median hours to first export and to the first export a Studio test was run on |
+| Suggested wording | Per rule: one-click suggestions **offered** and **used**, then whether each was **kept** in the export, **changed** first or never exported |
 | The promise checker in use | Per rule: flags raised, then whether each was **fixed by an edit**, **gone in a new take**, **restored away**, **exported anyway** or **still open** |
 | Creators' verdicts on flags | Per rule: how many flags creators marked **Fair** or **Not a problem**, creator-judged precision (fair / both), the reasons given, and how many accounts quieted each "check this" rule |
 | Tests and lessons | Finished tests by outcome, lessons saved and linked to briefs |

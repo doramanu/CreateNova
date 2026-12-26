@@ -1007,6 +1007,24 @@ try {
   await ev(`window.fetch = window.__realFetch; delete window.__hooks`);
   ok('an export the server refuses shows the server\'s reason once and goes through when acknowledged (2 requests, no loop)');
 
+  // A ranking the video doesn't deliver: flagged, rewritten in one click, saved as offered.
+  const oneMic = await ev(`(async () => {
+    const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CreateNova': '1' }, body: JSON.stringify(body) }).then((r) => r.json());
+    const { project } = await post('/api/projects', { title: 'One mic', transcript: 'Today I am looking at one microphone. It costs $49. I have been using it for a week.' });
+    await post('/api/projects/' + project.id + '/generate', {});
+    return project.id;
+  })()`);
+  await waitFor(`(async () => (await (await fetch('/api/projects/${oneMic}')).json()).variants.filter((v) => v.version > 0).length === 3)()`, 'one-mic options');
+  await ev(`location.hash = '#/p/${oneMic}/package'`);
+  await waitFor(`location.hash.includes('${oneMic}') && document.querySelectorAll('.option canvas').length === 3`, 'one-mic package');
+  await ev(`document.querySelector('.option').click()`);
+  await ev(`(() => { const t = document.querySelector('.option textarea'); t.value = 'The Best Budget Mic Under $50'; t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await waitFor(`document.querySelector('.inspector .flag.error')?.textContent.includes('promises a comparison')`, 'comparison flag');
+  await shot('02c-comparison');
+  await click('.inspector .flag.error button.primary', 'Apply: I Used a $49 Mic');
+  await waitFor(`(async () => (await (await fetch('/api/projects/${oneMic}')).json()).variants[0].title === 'I Used a $49 Mic: Here’s What I Found')()`, 'rewrite saved as offered');
+  ok('a ranking the video does not deliver is flagged with its passage; the one-click rewrite saves exactly as offered');
+
   const metrics = await (await fetch(`${appUrl}api/metrics`, { headers: { 'X-CreateNova': '1' } })).json();
   ok(`metrics: ${metrics.options.total} options generated, failure rate ${metrics.options.failureRate}, p95 ${metrics.options.p95Ms} ms`);
 
