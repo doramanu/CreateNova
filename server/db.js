@@ -388,6 +388,9 @@ const MIGRATIONS = [
    ALTER TABLE flag_feedback_new RENAME TO flag_feedback;` }
 ];
 
+/** The schema version this copy of the app uses. */
+export const SCHEMA_VERSION = MIGRATIONS.length;
+
 // `upTo` stops at an older schema version; only the migration tests use it.
 export function openDb(file, { upTo = MIGRATIONS.length } = {}) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });

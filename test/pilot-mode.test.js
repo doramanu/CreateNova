@@ -10,7 +10,8 @@ import { APP } from './helpers.js';
 import { loadConfig } from '../server/config.js';
 import { checkConfig } from '../server/index.js';
 import { verifyBackup } from '../server/backup.js';
-import { pilotHome, mergeSettings, settingsProblems, pilotEnv, backupDue, newInviteCode, readSettings, saveSettings, syncedFolder } from '../server/pilotMode.js';
+import { readableCode } from '../server/lib/codes.js';
+import { pilotHome, mergeSettings, settingsProblems, pilotEnv, backupDue, readSettings, saveSettings, syncedFolder } from '../server/pilotMode.js';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/pilot.mjs', import.meta.url));
 const tempDir = (t) => {
@@ -52,7 +53,7 @@ test('settings are kept between runs, and the invite code changes only when aske
   const next = mergeSettings(readSettings(home), { 'new-invite': true });
   assert.notEqual(next.inviteCode, first.inviteCode);
   assert.equal(next.name, 'Ana');
-  assert.equal(new Set(Array.from({ length: 200 }, newInviteCode)).size, 200);
+  assert.equal(new Set(Array.from({ length: 200 }, readableCode)).size, 200);
 
   assert.equal(settingsProblems(mergeSettings({})).length, 2, 'a name and a contact are required');
   assert.match(settingsProblems(mergeSettings({}, { name: 'Ana', contact: 'ask me' })).join(), /--contact/);
@@ -126,6 +127,9 @@ test('npm run pilot: sign-up by invite over a proxy, a backup on restart, and it
   assert.equal(verifyBackup(path.join(home, 'backups', name)).database.rows.users, 2, 'the creator and the built-in local user');
   assert.equal((await signUp('c@example.com', inviteCode)).status, 403, 'the old code is dead');
   assert.equal((await signUp('c@example.com', readSettings(home).inviteCode)).status, 201);
+  const reset = spawnSync(process.execPath, [SCRIPT, '--reset-password', 'c@example.com'], { env, encoding: 'utf8' });
+  assert.equal(reset.status, 0, reset.stderr);
+  assert.match(reset.stdout, /1 signed-in session was ended/);
   const report = spawnSync(process.execPath, [SCRIPT, '--report'], { env, encoding: 'utf8' });
   assert.equal(report.status, 0, report.stderr);
   assert.match(report.stdout, /By video type/);

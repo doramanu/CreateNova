@@ -93,3 +93,4 @@ jobs:
           docker exec cn npm run backup
           docker exec cn sh -c 'npm run backup -- --verify /backups/$(ls /backups | tail -1)'
           docker exec cn npm run pilot-report
+          docker exec cn npm run reset-password -- nobody@example.com 2>&1 | grep 'no account uses'
