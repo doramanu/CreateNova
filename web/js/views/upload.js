@@ -102,7 +102,7 @@ export async function render(ctx) {
   function renderTitleStatus() {
     const v = ready.find((x) => x.slot === kit.titleSlot);
     const errors = v ? review[v.id]?.counts.error || 0 : 0;
-    mount(titleChip, v ? (errors ? h('span', { class: 'chip err' }, icon('alert'), `${errors} unsupported`) : h('span', { class: 'chip ok' }, icon('check'), 'Backed by the video')) : null);
+    mount(titleChip, v ? (errors ? h('span', { class: 'chip err' }, icon('alert'), `${errors} unsupported`) : review[v.id]?.thin ? h('span', { class: 'chip warn' }, icon('alert'), 'Not enough speech to check') : h('span', { class: 'chip ok' }, icon('check'), 'Backed by the video')) : null);
   }
   function renderTitle() {
     if (!ready.length) {

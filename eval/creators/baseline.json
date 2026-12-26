@@ -1,0 +1,16 @@
+{
+  "dev": {
+    "honest": 60,
+    "honestBlocked": 0,
+    "honestAsked": 7,
+    "broken": 36,
+    "brokenRaised": 10
+  },
+  "heldout": {
+    "honest": 60,
+    "honestBlocked": 0,
+    "honestAsked": 5,
+    "broken": 36,
+    "brokenRaised": 6
+  }
+}

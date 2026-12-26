@@ -538,3 +538,18 @@ Known gap: a video that compares and picks a *different* winner from the title i
 **On the older sets.** A blind labeller judged all of their cases for comparison claims, which added 27 labels. With
 the rule, precision over all rules went from 90.0% to 87.5% on dev and from 76.5% to 75.0% on held out. The baseline
 records the lower numbers.
+
+## Creators who show more than they say
+
+`npm run eval:creators` scores the "Vlog, gaming, comedy or Shorts" video type on titles from 24 invented videos
+(`creators/dev.json` and `creators/heldout.json`, 96 cases each), written and labelled by agents that never saw the
+checker. Held out, before and after the video type stopped treating unnarrated words and actions as things to check:
+
+| | Before | After |
+|---|--:|--:|
+| Honest titles blocked | 0 of 60 | 0 of 60 |
+| Honest titles questioned | 21 of 60 | 5 of 60 |
+| Broken titles raised | 16 of 36 | 6 of 36 |
+
+So it stays out of the way, and misses most broken titles. The rules match words, and most of these need someone
+to understand what happened in the video. One model wrote and labelled both sets; no creator has judged them.

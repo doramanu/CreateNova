@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { indexTranscript, checkCopy } from '../shared/claims.js';
+import { indexTranscript, checkCopy, tooLittleSpeech } from '../shared/claims.js';
 import { startTestServer } from './helpers.js';
 
 const say = (format, ...lines) => indexTranscript(lines.map((text, i) => ({ id: `s${i + 1}`, text })), { format });
@@ -44,4 +44,25 @@ test('a project keeps its video type, and only a known one', async (t) => {
   assert.equal((await srv.call('PATCH', url, { format: 'lesson' })).body.project.format, 'lesson');
   assert.equal((await srv.call('PATCH', url, { format: 'music' })).status, 400);
   assert.equal((await srv.call('GET', url)).body.project.format, 'lesson');
+});
+
+test('a transcript with next to no speech is not called checked', () => {
+  const segments = (text) => [{ id: 's1', text }];
+  assert.equal(tooLittleSpeech(segments('[Music] [Applause] ♪ la la la ♪ okay wow')), true);
+  assert.equal(tooLittleSpeech([]), true);
+  assert.equal(tooLittleSpeech(segments('Today I am looking at one microphone. It costs $49. I have been using it for a week.')), false);
+});
+
+test('"twenty four hours" is twenty four, and a word the copy rules out is not set aside', () => {
+  const day = say('lesson', 'We are only eating orange food for twenty four hours.', 'I had one hour of sleep.');
+  assert.equal(of('Orange Food for 24 Hours', day, 'quantity-overstated'), undefined);
+  const skip = say('lesson', 'I am not doing foundation, it is too humid.');
+  assert.equal(of('NO FOUNDATION', skip, 'off-topic-set-aside'), undefined);
+  assert.equal(of('My Foundation Routine', skip, 'off-topic-set-aside')?.severity, 'error');
+});
+
+test('unnarrated words and actions are notes in a vlog, not things to check', () => {
+  const trip = say('vlog', 'Okay we just landed, look at this view.');
+  const flags = checkCopy('I Missed the Last Ferry', trip, 'title').flags;
+  assert.ok(flags.length && flags.every((f) => f.severity === 'info'), JSON.stringify(flags));
 });

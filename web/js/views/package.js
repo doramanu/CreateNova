@@ -95,6 +95,7 @@ export async function render(ctx) {
       return h('span', { class: 'opt-status err', title: text }, icon('x', 'ico'), h('span', { class: 'txt' }, text));
     }
     if (r.counts.warning) return h('span', { class: 'opt-status warn' }, icon('alert', 'ico'), h('span', { class: 'txt' }, `${r.counts.warning} to review`));
+    if (r.thin) return h('span', { class: 'opt-status warn' }, icon('alert', 'ico'), h('span', { class: 'txt' }, 'Not enough speech to check'));
     return h('span', { class: 'opt-status ok' }, icon('check', 'ico'), h('span', { class: 'txt' }, 'Backed by the video'));
   }
 
@@ -1020,7 +1021,8 @@ export async function render(ctx) {
         h('h3', null, `Option ${v.slot + 1} · ${v.angleLabel}`),
         r.counts.error || toReview
           ? h('p', null, h('strong', null, [r.counts.error && `${r.counts.error} unsupported`, toReview && `${toReview} to review`].filter(Boolean).join(' · ')))
-          : h('p', { class: 'summary-ok' }, quieted.length ? 'Nothing to review, apart from rules you quieted.' : 'Every promise here is backed by the transcript.'),
+          : h('p', { class: r.thin ? 'muted' : 'summary-ok' }, r.thin ? 'This video has too little speech to check. Compare the title and thumbnail with the video yourself.'
+            : quieted.length ? 'Nothing to review, apart from rules you quieted.' : 'Every promise here is backed by the transcript.'),
         h('p', { class: 'muted small' }, `${r.coverage.found.length} of ${r.coverage.found.length + r.coverage.missing.length} key title words come up in the video.`)),
       flags.length ? h('div', { class: 'stack-sm' }, flags.map((f) => h('div', { class: `flag ${f.severity}` },
         h('div', { class: 'where' }, `${f.field} · ${f.severity === 'error' ? 'unsupported' : f.severity === 'warning' ? 'check this' : 'note'}`),
