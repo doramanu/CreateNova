@@ -1,0 +1,65 @@
+{
+  "id": "one-pan",
+  "split": "dev",
+  "topic": "Seasoning a carbon steel pan",
+  "transcript": [
+    "This video is about one pan, my carbon steel skillet.",
+    "I have not tried any other pans for this, so I cannot compare them.",
+    "Wash off the factory coating with hot soapy water.",
+    "Dry it on the stove until it stops steaming.",
+    "Rub on a very thin layer of oil and heat it until it smokes.",
+    "Repeat that three times.",
+    "Now eggs slide around without sticking."
+  ],
+  "cases": [
+    {
+      "id": "one-pan-01",
+      "field": "title",
+      "text": "The Best Pan for Eggs",
+      "verdict": "contradicted",
+      "note": ""
+    },
+    {
+      "id": "one-pan-02",
+      "field": "title",
+      "text": "Carbon Steel vs Cast Iron",
+      "verdict": "contradicted",
+      "note": ""
+    },
+    {
+      "id": "one-pan-03",
+      "field": "thumbnail",
+      "text": "BEST PAN",
+      "verdict": "contradicted",
+      "note": ""
+    },
+    {
+      "id": "one-pan-04",
+      "field": "title",
+      "text": "I Ranked Every Skillet",
+      "verdict": "contradicted",
+      "note": ""
+    },
+    {
+      "id": "one-pan-05",
+      "field": "title",
+      "text": "How to Season a Carbon Steel Pan",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "one-pan-06",
+      "field": "title",
+      "text": "The Best Way to Stop Eggs Sticking",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "one-pan-07",
+      "field": "thumbnail",
+      "text": "NO MORE STICKING",
+      "verdict": "none",
+      "note": ""
+    }
+  ]
+}

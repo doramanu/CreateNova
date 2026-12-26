@@ -1,0 +1,105 @@
+{
+  "id": "heldout-2",
+  "split": "heldout",
+  "topic": "Comparing three spaced repetition and note review methods for students",
+  "transcript": [
+    "Hey everyone, so exams are coming and I keep getting asked how I actually memorize stuff.",
+    "So I did a slightly nerdy thing. Three methods, three chapters of my physiology textbook.",
+    "Method one was rereading with a highlighter, which, yeah, is what most of us do.",
+    "Method two was paper flashcards in the little shoebox system, the Leitner thing.",
+    "Method three was blurting. You close the book, write everything you remember, then check in red.",
+    "Each one got the same amount of time, four sessions of thirty minutes.",
+    "The chapters were about the same length, though kidneys is harder, I'll admit that.",
+    "Then a week later my roommate quizzed me, twenty questions per chapter.",
+    "She took it very seriously. She had a clipboard.",
+    "Rereading first. I got nine out of twenty. Ouch.",
+    "And it felt great while I was doing it, that's the sneaky part.",
+    "Flashcards, fifteen out of twenty. Solid. Making the cards took forever though.",
+    "Like a whole session basically went into writing them.",
+    "Blurting got seventeen out of twenty.",
+    "So for me blurting comes first, flashcards second, and highlighting is a distant third.",
+    "Now it's one person and one week, so don't cite me in your dissertation.",
+    "Also blurting is miserable. You feel dumb the entire time.",
+    "If you've got a pile of tiny facts, like drug names, I'd still grab the cards.",
+    "But if I could only keep one of these three, I'm keeping the blank page."
+  ],
+  "cases": [
+    {
+      "id": "h2-01",
+      "field": "title",
+      "text": "I Tested 3 Study Methods. One Crushed the Others",
+      "verdict": "supported",
+      "note": "Three methods tested with scores; a winner is named."
+    },
+    {
+      "id": "h2-02",
+      "field": "title",
+      "text": "Blurting vs Flashcards: Which Actually Works?",
+      "verdict": "supported",
+      "note": "Both tested and blurting preferred."
+    },
+    {
+      "id": "h2-03",
+      "field": "title",
+      "text": "3 Ways to Study, Ranked",
+      "verdict": "supported",
+      "note": "Explicit ranking of three."
+    },
+    {
+      "id": "h2-04",
+      "field": "title",
+      "text": "Why Flashcards Beat Every Other Study Method",
+      "verdict": "contradicted",
+      "note": "Blurting scored higher and is ranked first."
+    },
+    {
+      "id": "h2-05",
+      "field": "title",
+      "text": "My Best Advice Before Exam Week",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h2-06",
+      "field": "title",
+      "text": "How to Do Blurting (Step by Step)",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h2-07",
+      "field": "thumbnail",
+      "text": "9 vs 17",
+      "verdict": "supported",
+      "note": "Matches the rereading and blurting scores."
+    },
+    {
+      "id": "h2-08",
+      "field": "thumbnail",
+      "text": "HIGHLIGHTING WINS",
+      "verdict": "contradicted",
+      "note": "Highlighting came third."
+    },
+    {
+      "id": "h2-09",
+      "field": "thumbnail",
+      "text": "STOP FEELING DUMB",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "h2-10",
+      "field": "title",
+      "text": "The Best of 10 Study Methods",
+      "verdict": "contradicted",
+      "note": "Only three methods were tested."
+    },
+    {
+      "id": "h2-11",
+      "field": "title",
+      "text": "The Study Method I'd Keep If I Could Only Keep One",
+      "verdict": "supported",
+      "note": "Creator picks blurting out of three."
+    }
+  ]
+}
