@@ -1025,6 +1025,23 @@ try {
   await waitFor(`(async () => (await (await fetch('/api/projects/${oneMic}')).json()).variants[0].title === 'I Used a $49 Mic: Here’s What I Found')()`, 'rewrite saved as offered');
   ok('a ranking the video does not deliver is flagged with its passage; the one-click rewrite saves exactly as offered');
 
+  // The same silence blocks a lesson and asks in a vlog.
+  const typeTitle = (value) => ev(`(() => { const t = document.querySelector('.option textarea'); t.value = ${JSON.stringify(value)}; t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await typeTitle('5 Temples You Must See');
+  await waitFor(`document.querySelector('.inspector .flag.error')?.textContent.includes('never mentions')`, 'unsaid count blocks a lesson');
+  await waitFor(`(async () => (await (await fetch('/api/projects/${oneMic}')).json()).variants[0].title === '5 Temples You Must See')()`, 'title saved');
+  await ev(`location.hash = '#/p/${oneMic}/brief'`);
+  await waitFor(`!!document.querySelector('#f-format')`, 'video type field');
+  await ev(`(() => { const s = document.querySelector('#f-format'); s.value = 'vlog'; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await waitFor(`(async () => (await (await fetch('/api/projects/${oneMic}')).json()).project.format === 'vlog')()`, 'video type saved');
+  await ev(`location.hash = '#/p/${oneMic}/package'`);
+  await waitFor(`document.querySelectorAll('.option canvas').length === 3`, 'vlog package');
+  await ev(`document.querySelector('.option').click()`);
+  await waitFor(`document.querySelector('.inspector .flag.warning')?.parentElement.textContent.includes('shown on screen?')`, 'vlog asks');
+  if (await ev(`document.querySelector('.inspector').textContent.includes('never mentions')`)) throw new Error('the vlog still blocks the unsaid count');
+  await shot('02d-vlog');
+  ok('in a vlog, a count the video never says is asked about instead of blocking');
+
   const metrics = await (await fetch(`${appUrl}api/metrics`, { headers: { 'X-CreateNova': '1' } })).json();
   ok(`metrics: ${metrics.options.total} options generated, failure rate ${metrics.options.failureRate}, p95 ${metrics.options.p95Ms} ms`);
 

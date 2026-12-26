@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { indexTranscript, checkCopy } from '../shared/claims.js';
+import { startTestServer } from './helpers.js';
+
+const say = (format, ...lines) => indexTranscript(lines.map((text, i) => ({ id: `s${i + 1}`, text })), { format });
+const of = (title, index, code) => checkCopy(title, index, 'title').flags.find((f) => f.code === code);
+
+const TRIP = ['Okay we just landed, look at this view.', 'This noodle stall is $6 and it is so good.'];
+
+test('a claim the video never says blocks a lesson and asks in a vlog', () => {
+  for (const [title, code] of [['5 Temples You Must See', 'quantity-unsupported'], ['A $500 Day in Bangkok', 'price-mismatch'],
+    ['3 Noodle Stalls You Need', 'quantity-overstated']]) {
+    assert.equal(of(title, say('lesson', ...TRIP), code)?.severity, 'error', title);
+    const asked = of(title, say('vlog', ...TRIP), code);
+    assert.equal(asked?.severity, 'warning', title);
+    assert.match(asked.message, /on screen\?/);
+    assert.equal(asked.ask, undefined);
+    assert.equal(asked.suggestion, undefined, 'no one-click fix for a question');
+  }
+});
+
+test('what the video says against the copy still blocks a vlog', () => {
+  const index = say('vlog', 'I have never tried street food, so today I am only watching.', 'The whole walk took me three hours.',
+    'I packed two outfits.');
+  assert.equal(of('I Tried Street Food', index, 'experience-contradicted')?.severity, 'error');
+  assert.equal(of('A 1 Hour Walk', index, 'duration-mismatch')?.severity, 'error');
+  assert.equal(of('My 5 Outfits', index, 'quantity-overstated')?.severity, 'error');
+});
+
+test('a lesson is the default', () => {
+  assert.equal(indexTranscript([]).format, 'lesson');
+});
+
+test('a project keeps its video type, and only a known one', async (t) => {
+  const srv = await startTestServer();
+  t.after(() => srv.close());
+  const made = await srv.call('POST', '/api/projects', { title: 'Trip', format: 'vlog' });
+  assert.equal(made.body.project.format, 'vlog');
+  const url = `/api/projects/${made.body.project.id}`;
+  assert.equal((await srv.call('PATCH', url, { format: 'lesson' })).body.project.format, 'lesson');
+  assert.equal((await srv.call('PATCH', url, { format: 'music' })).status, 400);
+  assert.equal((await srv.call('GET', url)).body.project.format, 'lesson');
+});

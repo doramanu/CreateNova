@@ -366,7 +366,9 @@ const MIGRATIONS = [
   // the list), and the ideas and lessons a deleted project or test leaves behind.
   `CREATE INDEX exports_project ON exports(project_id, created_at);
    CREATE INDEX ideas_project ON ideas(project_id);
-   CREATE INDEX lessons_experiment ON lessons(experiment_id);`
+   CREATE INDEX lessons_experiment ON lessons(experiment_id);`,
+  // 20: what kind of video a project is. In a vlog, a claim the transcript never says asks instead of blocking.
+  `ALTER TABLE projects ADD COLUMN format TEXT NOT NULL DEFAULT 'lesson' CHECK (format IN ('lesson', 'vlog'));`
 ];
 
 // `upTo` stops at an older schema version; only the migration tests use it.

@@ -108,7 +108,7 @@ export function pilotReport(db, { includeLocal = true, now = new Date() } = {}) 
   const people = db.prepare('SELECT id, is_local FROM users WHERE pilot_opt_in = 1 OR (is_local = 1 AND ?) ORDER BY is_local DESC, created_at')
     .all(includeLocal ? 1 : 0);
 
-  const projectsOf = db.prepare('SELECT id, transcript, created_at FROM projects WHERE owner_id = ? AND is_demo = 0');
+  const projectsOf = db.prepare('SELECT * FROM projects WHERE owner_id = ? AND is_demo = 0');
   const variantsOf = db.prepare('SELECT id FROM variants WHERE project_id = ?');
   const versionsOf = db.prepare('SELECT version, source, data, created_at FROM variant_versions WHERE variant_id = ? ORDER BY version');
   const exportsOf = db.prepare('SELECT id, manifest, created_at FROM exports WHERE project_id = ? ORDER BY created_at');
@@ -141,7 +141,7 @@ export function pilotReport(db, { includeLocal = true, now = new Date() } = {}) 
       funnel.started++;
       const segments = parseTranscript(p.transcript);
       if (segments.length) funnel.transcript++;
-      const index = indexTranscript(segments);
+      const index = indexTranscript(segments, { format: p.format });
       const exports = exportsOf.all(p.id).map((e) => ({ ...parse(e.manifest), rowId: e.id, createdAt: e.created_at }));
       const exportedBy = new Map();
       for (const e of exports) for (const v of e.variants || []) {

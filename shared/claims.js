@@ -104,8 +104,14 @@ const PACKAGING_WORDS = new Set(['video', 'watch', 'youtube', 'tutorial', 'guide
   'win', 'winner', 'beat', 'faster', 'slower', 'cheaper', 'easier', 'harder', 'worth', 'worse', 'bad', 'good', 'great',
   ...ABSOLUTE_WORDS.flatMap((w) => w.split(' '))].map(stem));
 
+/**
+ * What kind of video the copy is for. A lesson or review says what it delivers, so a claim the transcript never
+ * mentions blocks. A vlog often shows things without saying them, so the same claim is a question for the creator.
+ */
+export const VIDEO_FORMATS = ['lesson', 'vlog'];
+
 /** Index a transcript once; reuse it for every title and thumbnail check. */
-export function indexTranscript(segments) {
+export function indexTranscript(segments, { format = 'lesson' } = {}) {
   const docs = segments.map((s) => {
     const tokens = tokenize(s.text);
     // Counting view: money removed, so "$39 dynamic mic" is not read as "39 mics", and "two hundred subs" read as 200.
@@ -122,7 +128,7 @@ export function indexTranscript(segments) {
   const setAside = new Set();
   for (const x of sentences.filter((x) => x.setAside)) for (const st of x.stems) setAside.add(st);
   for (const x of sentences.filter((x) => !x.setAside)) for (const st of x.stems) setAside.delete(st);
-  return { segments, docs, df, sentences, setAside, duration: transcriptDuration(segments), counted: countedWithoutNumbers(docs) };
+  return { format, segments, docs, df, sentences, setAside, duration: transcriptDuration(segments), counted: countedWithoutNumbers(docs) };
 }
 
 const plural = (t) => looksPlural(t) && !t.includes("'");
@@ -284,7 +290,9 @@ function checkPrices(text, field, index, flags) {
       const listed = [...new Set(transcriptPrices.map((p) => `$${p.value.toLocaleString('en-US')}`))].slice(0, 4).join(', ');
       flags.push(flag('error', 'price-mismatch', field, m[0].trim(),
         `"${m[0].trim()}" doesn't match the prices in the video (${listed}).`,
-        { evidence, suggestion: priceFix(m, isCeiling, isFloor, amount, transcriptPrices.filter((p) => copyIsRate || !p.rate)) }));
+        { evidence, suggestion: priceFix(m, isCeiling, isFloor, amount, transcriptPrices.filter((p) => copyIsRate || !p.rate)),
+          // A day's total or a price on a sign can be shown without being said.
+          ask: `The prices you say (${listed}) don't include "${m[0].trim()}". Is it shown or added up on screen? Check before you publish.` }));
     } else {
       flags.push(flag('warning', 'price-unverified', field, m[0].trim(),
         `The transcript never mentions a price, so "${m[0].trim()}" can't be checked.`));
@@ -435,13 +443,15 @@ function checkQuantities(text, field, index, flags, fullText = text) {
     }
     if (!mentions.length) {
       flags.push(flag('error', 'quantity-unsupported', field, phrase,
-        `The video never mentions "${noun}", so "${phrase}" isn't backed by anything you say.`));
+        `The video never mentions "${noun}", so "${phrase}" isn't backed by anything you say.`,
+        { ask: `You never say "${noun}". Is "${phrase}" shown on screen? Check before you publish.` }));
       return;
     }
     if (!quantities.length && n >= 2 && !unit && !CONTENT_NOUNS.has(nounStem) && onlySingular(index, nounStem)) {
       // The video only ever says "a patch kit" or "the rice cooker": it covers one.
       flags.push(flag('error', 'quantity-overstated', field, phrase,
-        `"${phrase}" promises ${n.toLocaleString('en-US')}, but the video only talks about one ${singularIn(index, nounStem) || noun.toLowerCase()}.`, { evidence: mentions.slice(0, 4) }));
+        `"${phrase}" promises ${n.toLocaleString('en-US')}, but the video only talks about one ${singularIn(index, nounStem) || noun.toLowerCase()}.`, { evidence: mentions.slice(0, 4),
+          ask: `You only talk about one ${singularIn(index, nounStem) || noun.toLowerCase()}. Are there ${n.toLocaleString('en-US')} on screen? Check before you publish.` }));
       return;
     }
     if (!quantities.length) {
@@ -792,8 +802,20 @@ export function checkCopy(text, index, field = 'title', { fixes = true } = {}) {
     flags.push(flag('info', 'off-transcript', field, cov.missing.join(', '),
       `Not mentioned in the video: ${cov.missing.join(', ')}.`));
   }
+  settleUnheard(index, flags);
   if (fixes) verifyFixes(text, index, field, flags);
   return { flags, evidence: rankEvidence(text, index), coverage: cov };
+}
+
+/**
+ * A flag with `ask` rests only on the transcript not saying something. In a vlog that isn't enough to block: the
+ * flag becomes a question. What the video says against the copy still blocks.
+ */
+function settleUnheard(index, flags) {
+  for (const f of flags) {
+    if (index.format === 'vlog' && f.ask) Object.assign(f, { severity: 'warning', message: f.ask });
+    delete f.ask;
+  }
 }
 
 /**
