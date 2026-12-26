@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadComparisonSets, scoreComparisons } from '../eval/comparisons.js';
+import { comparisonClaim } from '../shared/comparisons.js';
 
 const set = (cases) => [{ split: 'dev', segments: [{ id: 's1', text: 'One kettle.' }], cases }];
 const c = (id, text, verdict) => ({ id, field: 'title', text, verdict });
@@ -28,4 +29,9 @@ test('the comparison sets load, with both splits and every verdict', () => {
   assert.equal(new Set(cases.map((x) => x.id)).size, cases.length);
   assert.equal(new Set(cases.filter((x) => x.split === 'dev').map((x) => x.verdict)).size, 4);
   assert.ok(cases.some((x) => x.split === 'heldout'));
+});
+
+test('ranked play and a count of wins are gaming terms, not comparisons', () => {
+  for (const title of ['Ranked Night With the Squad', 'Solo Ranked Grind to Diamond', 'I Finally Ranked Up', '3 Wins Off the Next Rank']) assert.equal(comparisonClaim(title), null, title);
+  for (const title of ['5 Budget Mics Ranked', 'Every Boss Ranked', 'Which Mic Wins?', 'This Mic Wins']) assert.ok(comparisonClaim(title), title);
 });

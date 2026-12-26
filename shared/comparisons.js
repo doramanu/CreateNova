@@ -13,6 +13,9 @@ const METHOD_NOUNS = new Set(['way', 'time', 'advice', 'tip', 'method', 'practic
   'work', 'result', 'start', 'habit', 'moment', 'version', 'value', 'mistake', 'reason', 'lesson', 'step', 'guide', 'secret', 'level',
   'ratio', 'amount', 'temperature', 'order', 'place', 'spot', 'position', 'routine', 'schedule'].map(stem));
 const POSSESSIVES = new Set(['my', 'your', 'our', 'their', 'his', 'her', 'personal', 'at']);
+// "Ranked Night", "Solo Ranked Grind": a game mode, not a ranking. So is "I Ranked Up", and "3 Wins in a Row" is a score.
+const RANKED_PLAY = new Set(['up', 'night', 'grind', 'game', 'games', 'match', 'matches', 'session', 'solo', 'duo', 'duos', 'squads', 'queue',
+  'climb', 'mode', 'play', 'season', 'lobby', 'lobbies', 'run']);
 // Words that end the name of the thing being ranked.
 const AFTER_NOUN = new Set(['win', 'wins', 'won', 'beat', 'beats', 'ranked', 'compared', 'tested', 'reviewed', 'is', 'are', 'should',
   'ever', 'vs', 'versus', 'in', 'on', 'for', 'under', 'below', 'over']);
@@ -64,9 +67,9 @@ export function comparisonClaim(text) {
     const noun = at > 0 && isContentToken(tokens[at - 1]) ? [at - 1] : [];
     return claim('pick', original[at], noun);
   }
-  const ranked = tokens.findIndex((t) => t === 'ranked' || t === 'compared' || t === 'showdown' || t === 'shootout');
+  const ranked = tokens.findIndex((t, i) => (t === 'ranked' && !(i === 0 || RANKED_PLAY.has(tokens[i + 1]))) || t === 'compared' || t === 'showdown' || t === 'shootout');
   if (ranked >= 0) return claim('pick', original[ranked], ranked > 0 && isContentToken(tokens[ranked - 1]) ? [ranked - 1] : []);
-  const wins = tokens.findIndex((t) => t === 'wins' || t === 'winner' || t === 'beats' || t === 'beat');
+  const wins = tokens.findIndex((t, i) => (t === 'wins' && parseNumber(tokens[i - 1]) === null) || t === 'winner' || t === 'beats' || t === 'beat');
   if (wins >= 0) return claim('pick', original[wins], wins > 0 && isContentToken(tokens[wins - 1]) ? [wins - 1] : []);
   // "I Compared 5 Apps", "I Tried 5 Ways": several of something, first-hand.
   const trial = tokens.findIndex((t, i) => (t === 'i' || t === "i've") && ['tested', 'tried', 'compared', 'ranked'].includes(tokens[i + 1])
