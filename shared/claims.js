@@ -452,10 +452,11 @@ function checkQuantities(text, field, index, flags, fullText = text) {
     const from = writtenAs(fullText, original[i]);
     // "100,000" -> "1,000": a number written with commas keeps them.
     const replacement = from.includes(',') ? supported.toLocaleString('en-US') : formatNumberLike(supported, original[i] || tok);
-    const suggestion = { label: `Use ${replacement}`, from, to: replacement };
+    // A count of one can't be swapped in: "Top 5 Mics" would become "Top 1 Mics".
+    const suggestion = supported >= 2 ? { label: `Use ${replacement}`, from, to: replacement } : null;
     flags.push(flag('error', 'quantity-overstated', field, phrase,
       `"${phrase}" promises ${n.toLocaleString('en-US')}, but the video covers ${supported.toLocaleString('en-US')}.`,
-      { evidence: [...new Set(quantities.map((q) => q.segmentId))].slice(0, 4), suggestion: { text: applySuggestion(fullText, suggestion), ...suggestion } }));
+      { evidence: [...new Set(quantities.map((q) => q.segmentId))].slice(0, 4), suggestion: suggestion ? { text: applySuggestion(fullText, suggestion), ...suggestion } : undefined }));
   });
 }
 
