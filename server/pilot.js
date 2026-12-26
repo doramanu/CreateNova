@@ -9,7 +9,7 @@
 // write the checker, which the labelled eval cannot provide.
 
 import { parseTranscript } from '../shared/transcript.js';
-import { indexTranscript, checkCopy, familyOf, FAMILIES } from '../shared/claims.js';
+import { indexTranscript, checkCopy, familyOf, FAMILIES, VIDEO_FORMATS } from '../shared/claims.js';
 import { thumbnailTextOf } from '../shared/layers.js';
 import { REASONS, QUIETABLE } from '../shared/feedback.js';
 import { applySuggestion } from '../shared/rewrite.js';
@@ -114,7 +114,7 @@ export function pilotReport(db, { includeLocal = true, now = new Date() } = {}) 
   const exportsOf = db.prepare('SELECT id, manifest, created_at FROM exports WHERE project_id = ? ORDER BY created_at');
   const testsOf = db.prepare('SELECT outcome, export_id FROM experiments WHERE project_id = ?');
   const lessonsOf = db.prepare('SELECT COUNT(*) AS n FROM lessons WHERE owner_id = ?');
-  const verdictsOf = db.prepare(`SELECT f.code, f.severity, f.verdict, f.reason FROM flag_feedback f JOIN variants v ON v.id = f.variant_id
+  const verdictsOf = db.prepare(`SELECT f.code, f.severity, f.verdict, f.reason, p.id AS project_id FROM flag_feedback f JOIN variants v ON v.id = f.variant_id
     JOIN projects p ON p.id = v.project_id WHERE p.owner_id = ? AND p.is_demo = 0`);
   const quietOf = db.prepare('SELECT code FROM quiet_rules WHERE owner_id = ?');
   const lessonLinksOf = db.prepare('SELECT COUNT(*) AS n FROM project_lessons pl JOIN projects p ON p.id = pl.project_id WHERE p.owner_id = ? AND p.is_demo = 0');
@@ -131,12 +131,18 @@ export function pilotReport(db, { includeLocal = true, now = new Date() } = {}) 
   const judged = Object.fromEntries(FAMILIES.map((f) => [f, { fair: 0, wrong: 0, reasons: Object.fromEntries(Object.keys(REASONS).map((k) => [k, 0])) }]));
   // How many accounts quieted each "check this" rule: the strongest sign a rule annoys the people it serves.
   const quieted = Object.fromEntries(Object.keys(QUIETABLE).map((c) => [c, 0]));
+  // The same signals per video type: a rule that serves lessons can annoy people whose videos show more than they say.
+  const byType = Object.fromEntries(VIDEO_FORMATS.map((f) => [f, { projects: 0, exported: 0, flagsRaised: 0, flagsFixed: 0, flagsExported: 0, fair: 0, wrong: 0, shown: 0 }]));
   let lessons = 0, lessonLinks = 0;
 
   let anon = 0;
   for (const person of people) {
     const row = { account: person.is_local ? 'local' : `A${++anon}`, projects: 0, exported: 0, tested: 0, flagsRaised: 0, flagsFixed: 0, flagsExported: 0 };
+    const typeOf = new Map();
     for (const p of projectsOf.all(person.id)) {
+      const type = byType[p.format || 'lesson']; // databases from before schema 20 have no type
+      typeOf.set(p.id, type);
+      type.projects++;
       row.projects++;
       funnel.started++;
       const segments = parseTranscript(p.transcript);
@@ -158,9 +164,11 @@ export function pilotReport(db, { includeLocal = true, now = new Date() } = {}) 
         const words = suggestionLifecycle(versions, shipped, index);
         for (const f of FAMILIES) for (const k of WORDING) wording[f][k] += words[f][k];
         for (const f of FAMILIES) for (const [k, n] of Object.entries(tally[f])) checker[f][k] += n;
-        row.flagsRaised += FAMILIES.reduce((s, f) => s + tally[f].raised, 0);
-        row.flagsFixed += FAMILIES.reduce((s, f) => s + tally[f].fixed, 0);
-        row.flagsExported += FAMILIES.reduce((s, f) => s + tally[f].exported, 0);
+        for (const total of [row, type]) {
+          total.flagsRaised += FAMILIES.reduce((s, f) => s + tally[f].raised, 0);
+          total.flagsFixed += FAMILIES.reduce((s, f) => s + tally[f].fixed, 0);
+          total.flagsExported += FAMILIES.reduce((s, f) => s + tally[f].exported, 0);
+        }
         for (const version of shipped) {
           const edits = versions.filter((v) => v.version <= version && v.source === 'edit').length;
           exportedOptions.total++;
@@ -173,6 +181,7 @@ export function pilotReport(db, { includeLocal = true, now = new Date() } = {}) 
       if (exports.length) {
         funnel.exported++;
         row.exported++;
+        type.exported++;
         hoursToFirstExport.push((Date.parse(exports[0].createdAt) - Date.parse(p.created_at)) / 3600000);
       }
       const tests = testsOf.all(p.id);
@@ -188,6 +197,9 @@ export function pilotReport(db, { includeLocal = true, now = new Date() } = {}) 
       if (!fam) continue;
       judged[fam][v.verdict]++;
       if (v.reason) judged[fam].reasons[v.reason]++;
+      const type = typeOf.get(v.project_id);
+      type[v.verdict]++;
+      if (v.reason === 'shown') type.shown++;
     }
     for (const q of quietOf.all(person.id)) if (q.code in quieted) quieted[q.code]++;
     lessons += lessonsOf.get(person.id).n;
@@ -207,12 +219,14 @@ export function pilotReport(db, { includeLocal = true, now = new Date() } = {}) 
     wording,
     judged,
     quieted,
+    byType,
     tests: { finished: Object.values(outcomes).reduce((a, b) => a + b, 0), outcomes },
     lessons: { saved: lessons, linkedToBriefs: lessonLinks },
     perAccount: accounts
   };
 }
 
+const TYPE_LABEL = { lesson: 'Lesson or review', vlog: 'Vlog, gaming, comedy or Shorts' };
 const pct = (n, d) => (d ? `${Math.round((100 * n) / d)}%` : '–');
 
 export function pilotMarkdown(r) {
@@ -252,6 +266,11 @@ export function pilotMarkdown(r) {
     'Accounts that quieted a "check this" rule for themselves:', '',
     '| Rule | Accounts |', '|---|--:|',
     ...Object.entries(r.quieted || {}).map(([code, n]) => `| ${QUIETABLE[code]} (${code}) | ${n} |`),
+    '',
+    '## By video type', '',
+    'Compare the two groups here before changing a rule for everyone.', '',
+    '| Video type | Projects | Exported | Flags raised | Fixed by an edit | Exported anyway | Fair | Not a problem | of which shown on screen |', '|---|--:|--:|--:|--:|--:|--:|--:|--:|',
+    ...Object.entries(r.byType || {}).map(([type, t]) => `| ${TYPE_LABEL[type]} | ${t.projects} | ${t.exported} | ${t.flagsRaised} | ${t.flagsFixed} (${pct(t.flagsFixed, t.flagsRaised)}) | ${t.flagsExported} (${pct(t.flagsExported, t.flagsRaised)}) | ${t.fair} | ${t.wrong} | ${t.shown} |`),
     '',
     '## Tests and lessons', '',
     `Finished tests: ${r.tests.finished}${r.tests.finished ? ` (${Object.entries(r.tests.outcomes).map(([k, n]) => `${n} ${k}`).join(', ')})` : ''}. Lessons saved: ${r.lessons.saved}; linked to briefs ${r.lessons.linkedToBriefs} times.`, '',

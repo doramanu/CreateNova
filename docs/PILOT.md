@@ -40,6 +40,7 @@ accounts that opted in, plus the built-in local user, whose data belongs to whoe
 | Suggested wording | Per rule: one-click suggestions **offered** and **used**, then whether each was **kept** in the export, **changed** first or never exported |
 | The promise checker in use | Per rule: flags raised, then whether each was **fixed by an edit**, **gone in a new take**, **restored away**, **exported anyway** or **still open** |
 | Creators' verdicts on flags | Per rule: how many flags creators marked **Fair** or **Not a problem**, creator-judged precision (fair / both), the reasons given, and how many accounts quieted each "check this" rule |
+| By video type | Projects, exports, flags and verdicts for **Lesson or review** and for **Vlog, gaming, comedy or Shorts**, side by side, with how many flags creators said were shown on screen |
 | Tests and lessons | Finished tests by outcome, lessons saved and linked to briefs |
 | Per account | The same totals per account, labelled A1, A2, … |
 
@@ -63,7 +64,7 @@ appears. How that version was made says what happened:
 
 Under each warning or error, the inspector asks "Was this right?" with **Fair** and **Not a problem**. After
 "Not a problem" a creator can pick why, from a fixed list: it's said in the video but not the transcript, it's
-fair framing, the checker misread the words, or something else. After three "Not a problem" verdicts on the
+shown on screen, it's fair framing, the checker misread the words, or something else. After three "Not a problem" verdicts on the
 same "check this" rule, the flag offers to quiet that rule for their account; quieted flags fold into a
 section with **Turn back on**. Rules that block export can't be quieted.
 

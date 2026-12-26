@@ -10,6 +10,7 @@ export const VERDICTS = ['fair', 'wrong'];
 // Why a flag was "Not a problem". Optional, and a fixed list so the report can count it without storing any text.
 export const REASONS = {
   'in-video': 'It’s said in the video, just not in the transcript',
+  shown: 'It’s shown on screen, not said',
   framing: 'It’s fair framing for this video',
   misread: 'The checker misread the words',
   other: 'Something else'
