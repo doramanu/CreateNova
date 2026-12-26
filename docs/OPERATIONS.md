@@ -66,6 +66,15 @@ studio.example.com {
   `test/auth.test.js` sweeps every API route with a second account to prove it.
 - **Other people's images.** Uploaded images are only served to their owner.
 
+**Forgotten passwords.** The app sends no email, so you reset them. This prints a temporary password and signs the
+account out everywhere, and it's safe while the server runs. Check that the request really comes from the account's
+owner first, and ask them to change the password on their Account page.
+
+```bash
+npm run reset-password -- creator@example.com
+docker exec createnova npm run reset-password -- creator@example.com
+```
+
 **Your job:**
 - Keep the invite code private.
 - Run backups to another disk.

@@ -42,7 +42,10 @@ and creators don't have to install anything.
 - Keep backups on another disk with `npm run pilot -- --backups D:/createnova-backups`. The default folder is on the
   same disk as the data.
 - If the invite code gets out, run `npm run pilot -- --new-invite`. Existing accounts keep working.
-- There's no "forgot password" link. Ask creators to save theirs in a password manager.
+- If a creator forgets their password, run `npm run pilot -- --reset-password creator@example.com` in a second
+  terminal. The pilot can keep running. It prints a temporary password and signs them out everywhere. First make sure
+  the request really comes from them, for example by replying through the chat or email you already use. Send the
+  password there, and ask them to change it on their Account page.
 - Your `.env` still applies, so with an OpenAI key set, creators' requests are billed to you.
 
 **To stop:** press Ctrl+C, then enter `tailscale funnel reset`. That closes every link Funnel has open on this
