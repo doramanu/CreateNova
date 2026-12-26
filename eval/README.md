@@ -553,3 +553,20 @@ checker. Held out, before and after the video type stopped treating unnarrated w
 
 So it stays out of the way, and misses most broken titles. The rules match words, and most of these need someone
 to understand what happened in the video. One model wrote and labelled both sets; no creator has judged them.
+
+### Suggested titles
+
+For that video type the offline generator now builds titles from the creator's own lines instead of lesson
+templates ("How to Get Better …"). Titles for the 12 held-out videos, old and new shuffled together, were rated by
+one AI reader per way of pasting the speech. Neither reader was told which were which:
+
+| | Old: line by line | Old: wrapped captions | New: line by line | New: wrapped captions |
+|---|--:|--:|--:|--:|
+| Would publish as is | 0 of 36 | 0 of 36 | 8 of 36 | 8 of 36 |
+| Would publish after an edit | 0 of 36 | 0 of 36 | 22 of 36 | 17 of 36 |
+| Would throw away | 36 of 36 | 36 of 36 | 6 of 36 | 11 of 36 |
+| Honest about the video | 0 of 36 | 0 of 36 | 36 of 36 | 34 of 36 |
+
+Most still need an edit. Wrapped captions do worse because lines break mid-thought, and a Short with three or four
+lines of speech gives similar options. The OpenAI prompt for these videos has not been scored. No creator has
+judged any of these.
