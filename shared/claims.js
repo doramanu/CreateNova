@@ -6,6 +6,7 @@
 
 import { tokenize, words, stem, parseNumber, joinSpokenNumbers, formatNumberLike, isContentToken, looksPlural, ORDINALS, STOPWORDS } from './text.js';
 import { applySuggestion } from './rewrite.js';
+import { findComparison } from './comparisons.js';
 import { transcriptDuration, formatTimestamp } from './transcript.js';
 
 const NUM_BODY = '\\d+(?:\\.\\d+)?|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:-(?:one|two|three|four|five|six|seven|eight|nine))?|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|hundred|dozen';
@@ -238,8 +239,8 @@ function pricesIn(index) {
   return out;
 }
 
-/** The six kinds of overpromise the checker looks for; the eval labels and the pilot report use these names. */
-export const FAMILIES = ['price', 'duration', 'quantity', 'experience', 'absolute', 'offTopic'];
+/** The seven kinds of overpromise the checker looks for; the eval labels and the pilot report use these names. */
+export const FAMILIES = ['price', 'duration', 'quantity', 'experience', 'absolute', 'offTopic', 'comparison'];
 
 const FAMILY_BY_CODE = {
   'price-mismatch': 'price', 'price-unverified': 'price',
@@ -247,7 +248,8 @@ const FAMILY_BY_CODE = {
   'quantity-unsupported': 'quantity', 'quantity-unverified': 'quantity', 'quantity-overstated': 'quantity',
   'experience-unverified': 'experience', 'experience-contradicted': 'experience', 'off-topic-set-aside': 'offTopic',
   'absolute-claim': 'absolute', 'absolute-contradicted': 'absolute',
-  'off-transcript': 'offTopic'
+  'off-transcript': 'offTopic',
+  'comparison-unverified': 'comparison', 'comparison-contradicted': 'comparison'
 };
 
 /** Every code a warning or error can carry. */
@@ -561,7 +563,7 @@ function checkExperience(text, field, index, flags) {
 }
 
 // ---------- fixes ----------
-// A fix swaps one token and nothing else; checkCopy keeps it only if the fixed copy clears the flag.
+// A fix swaps one token (a comparison rewrites the title) and checkCopy keeps it only if the fixed copy clears the flag.
 
 const UNIT_ORDER = ['year', 'month', 'week', 'day', 'hour', 'minute', 'second'];
 const capitalise = (w) => w[0].toUpperCase() + w.slice(1);
@@ -757,6 +759,14 @@ export function coverage(text, index) {
   return { found, missing, ratio: counted ? found.length / counted : 1 };
 }
 
+function checkComparisons(text, field, index, flags) {
+  const found = findComparison(text, field, index, { prices: pricesIn(index) });
+  if (!found) return;
+  const { severity, code, match, message, removable, suggestion, ...extra } = found;
+  flags.push(flag(severity, code, field, match, message,
+    { ...extra, suggestion: suggestion || (severity === 'error' && field === 'thumbnail' ? removal(text, removable) : undefined) }));
+}
+
 /** Check one piece of packaging copy (a title or thumbnail text) against the transcript. */
 export function checkCopy(text, index, field = 'title', { fixes = true } = {}) {
   const flags = [];
@@ -767,6 +777,7 @@ export function checkCopy(text, index, field = 'title', { fixes = true } = {}) {
   checkQuantities(rest, field, index, flags, text);
   checkExperience(text, field, index, flags);
   checkAbsolutes(text, field, index, flags);
+  checkComparisons(text, field, index, flags);
   const cov = coverage(text, index);
   const setAside = cov.found.filter((st) => index.setAside?.has(st));
   if (setAside.length) {
@@ -794,6 +805,8 @@ function verifyFixes(text, index, field, flags) {
   const errors = new Set(flags.filter((g) => g.severity === 'error').map((g) => g.code));
   for (const f of flags) {
     if (!f.suggestion) continue;
+    // One click is for copy the video contradicts. Where support is only unclear, the creator decides.
+    if (f.severity !== 'error') { delete f.suggestion; continue; }
     const fixed = applySuggestion(text, f.suggestion);
     // Removing a word must leave something that still reads as a title: "Results Guaranteed!" is not fixed by "Results!".
     const reads = fixed && (f.suggestion.to || tokenize(fixed).length >= 2);

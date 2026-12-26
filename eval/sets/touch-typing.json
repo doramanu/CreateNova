@@ -142,7 +142,7 @@
       "text": "BEST FREE TYPING SITE",
       "expect": [
         "absolute"
-      ],
+      , "comparison"],
       "blocking": false,
       "note": "The creator names two free sites but never calls either one the best."
     },

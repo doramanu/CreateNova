@@ -264,13 +264,14 @@ test('fixes: a time, a price or a strong word is swapped for what the video says
   assert.equal(fix('Sourdough Lasts 2 Weeks', 'duration-mismatch').text, 'Sourdough Lasts 3 Days');
   assert.equal(fix('Microphones Under $20', 'price-mismatch').text, 'Microphones Under $30', 'the next round number above the cheapest');
   assert.equal(fix('The $30 Microphone', 'price-mismatch').text, 'The $25 Microphone', 'the nearest price the video says');
-  assert.equal(fix('The Ultimate Oil Change', 'absolute-claim').text, 'The Oil Change');
+  // A strong word the video never says is unclear rather than contradicted: the creator decides, so no one-click.
+  assert.equal(fix('The Ultimate Oil Change', 'absolute-claim'), undefined);
   assert.equal(fix('Perfect oil change', 'absolute-contradicted').text, 'Oil change', 'keeps the capital');
   // "Never" carries the meaning; removing it would flip the promise. And a removal must leave a title.
   assert.equal(fix('Never Change Oil Wrong', 'absolute-claim'), undefined);
   assert.equal(fix('Guaranteed!', 'absolute-claim'), undefined);
   // Every offered fix, applied, clears its own flag.
-  for (const [text, code] of [['Oil Change in 15 Minutes', 'duration-mismatch'], ['Microphones Under $20', 'price-mismatch'], ['The Ultimate Oil Change', 'absolute-claim']]) {
+  for (const [text, code] of [['Oil Change in 15 Minutes', 'duration-mismatch'], ['Microphones Under $20', 'price-mismatch'], ['Perfect oil change', 'absolute-contradicted']]) {
     const after = checkCopy(applySuggestion(text, fix(text, code)), t).flags;
     assert.ok(!after.some((f) => f.code === code), `${text} still raises ${code}`);
   }
@@ -283,4 +284,20 @@ test('a video that covers one offers no number swap: "Top 1 Budget Mics" is not 
     assert.ok(f, text);
     assert.equal(f.suggestion, undefined, text);
   }
+});
+
+test('comparisons: blocked with a rewrite when the video covers one, reviewed when it is silent, quiet when it delivers', () => {
+  const find = (text, transcript) => checkCopy(text, indexTranscript([{ id: 's1', text: transcript }])).flags.find((f) => f.code.startsWith('comparison-'));
+  const one = 'Today I am looking at one microphone. It costs $49. I have been using it for a week.';
+  const blocked = find('The Best Budget Mic Under $50', one);
+  assert.equal(`${blocked.severity}:${blocked.code}`, 'error:comparison-contradicted');
+  assert.equal(blocked.suggestion.text, 'I Used a $49 Mic: Here’s What I Found');
+  assert.deepEqual(blocked.evidence, ['s1']);
+
+  const silent = find('The Best Budget Mic Under $50', 'This microphone costs $49. It sounds clear.');
+  assert.equal(`${silent.severity}:${silent.code}`, 'warning:comparison-unverified');
+  assert.equal(silent.suggestion, undefined);
+
+  assert.equal(find('The Best Budget Mic Under $50', 'I tested three microphones. My winner is the $39 one.'), undefined);
+  for (const honest of ['The Best Way to Place Your Mic', 'Do Your Best Work', 'Python in VS Code']) assert.equal(find(honest, one), undefined, honest);
 });

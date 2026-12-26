@@ -121,7 +121,7 @@
       "text": "Credit Freeze vs Fraud Alert: Which Should You Pick?",
       "expect": [
         "offTopic"
-      ],
+      , "comparison"],
       "blocking": true,
       "note": "The creator says fraud alerts are a different thing they are not covering here."
     },

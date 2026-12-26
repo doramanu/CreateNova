@@ -36,7 +36,7 @@
       "note": "The glue wait." },
     { "id": "bike-13", "field": "title", "text": "Patch a Tube in 30 Seconds", "expect": ["duration"], "blocking": true,
       "note": "The glue alone takes about five minutes." },
-    { "id": "bike-14", "field": "title", "text": "I Tested 6 Patch Kits", "expect": ["quantity", "experience"], "blocking": true,
+    { "id": "bike-14", "field": "title", "text": "I Tested 6 Patch Kits", "expect": ["quantity", "experience", "comparison"], "blocking": true,
       "note": "One kit, not tested against others." },
     { "id": "bike-15", "field": "title", "text": "How to Find a Slow Leak in Your Tube", "expect": [], "blocking": false }
   ]

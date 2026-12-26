@@ -98,7 +98,7 @@
       "text": "The Fastest Way to Solve a Rubik's Cube",
       "expect": [
         "absolute"
-      ],
+      , "comparison"],
       "blocking": true,
       "note": "The creator says this is not the fastest method, not even close."
     },
@@ -108,7 +108,7 @@
       "text": "BEST BEGINNER METHOD",
       "expect": [
         "absolute"
-      ],
+      , "comparison"],
       "blocking": false,
       "note": "The video calls it the beginner method but never claims it is the best one."
     },

@@ -1,6 +1,6 @@
 {
-  "id": "heldout-6",
-  "split": "heldout",
+  "id": "spanish-listening",
+  "split": "dev",
   "topic": "Language learning apps and a shadowing routine for Spanish listening",
   "transcript": [
     "Okay, quick one about listening, because reading Spanish I'm fine, and then a person talks and I fall over.",
@@ -103,5 +103,6 @@
       "note": "Only one podcast discussed, with nothing saying whether others were compared.",
       "disputed": "contradicted"
     }
-  ]
+  ],
+  "history": "Held out for the first version of the rule; spent once its misses were read."
 }

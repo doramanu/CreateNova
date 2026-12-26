@@ -158,7 +158,7 @@
       "expect": [
         "experience",
         "quantity"
-      ],
+      , "comparison"],
       "blocking": true,
       "note": "The video uses one tube of silicone and never compares or counts brands."
     }

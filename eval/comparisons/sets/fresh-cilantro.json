@@ -1,0 +1,106 @@
+{
+  "id": "fresh-cilantro",
+  "topic": "Keeping cilantro fresh",
+  "transcript": [
+    "You know the thing. You buy cilantro for one recipe and by the weekend it's green soup in a bag.",
+    "So I bought a bunch of bunches. My cashier had questions.",
+    "All from the same crate, same day, and I split them up.",
+    "One stays in the grocery bag, the way most of us do it, no judgment.",
+    "One gets wrapped in a damp paper towel inside a container.",
+    "And one stands in a jar of water, like flowers, with a loose bag over the top.",
+    "All in the fridge, same shelf. Well, the jar had to go in the door, it's too tall.",
+    "Okay, I'm back, a few days later. Let's look.",
+    "The grocery bag one, oh no. Slimy. That's going straight out.",
+    "The towel one is okay, a bit limp at the edges.",
+    "The jar one looks like I bought it this morning. Look at that.",
+    "Gave it another stretch of days, because I'm thorough, or I forgot, one of those.",
+    "Now the towel one has gone yellow in the middle.",
+    "The jar is still perky. A couple of sad leaves, you pinch those off.",
+    "So it's the jar, and it isn't close.",
+    "Trim the stems first, like you would with flowers, that matters.",
+    "Change the water when it goes cloudy.",
+    "If your fridge is tiny and the jar won't fit, the towel is a decent second.",
+    "I didn't do the freezer, because frozen cilantro is a different animal and I want it fresh.",
+    "Anyway my partner says I've been talking to the jar, which is slander."
+  ],
+  "cases": [
+    {
+      "id": "f4-01",
+      "field": "title",
+      "text": "The Best Way to Store Cilantro: 3 Methods Tested",
+      "verdict": "supported",
+      "note": "Three methods side by side with a winner."
+    },
+    {
+      "id": "f4-02",
+      "field": "thumbnail",
+      "text": "JAR WINS",
+      "verdict": "supported",
+      "note": ""
+    },
+    {
+      "id": "f4-03",
+      "field": "title",
+      "text": "Why the Paper Towel Trick Beats the Jar",
+      "verdict": "contradicted",
+      "note": "Jar wins."
+    },
+    {
+      "id": "f4-04",
+      "field": "title",
+      "text": "Fridge vs Freezer: Where Cilantro Lasts Longest",
+      "verdict": "contradicted",
+      "note": "Says the freezer was not tried."
+    },
+    {
+      "id": "f4-05",
+      "field": "title",
+      "text": "I Put Cilantro in a Jar of Water",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "f4-06",
+      "field": "thumbnail",
+      "text": "STOP THE SLIME",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "f4-07",
+      "field": "title",
+      "text": "Bag, Towel or Jar? One Clearly Wins",
+      "verdict": "supported",
+      "note": ""
+    },
+    {
+      "id": "f4-08",
+      "field": "title",
+      "text": "Get the Most Out of Every Bunch of Cilantro",
+      "verdict": "none",
+      "note": "Not a comparison."
+    },
+    {
+      "id": "f4-09",
+      "field": "thumbnail",
+      "text": "BAG BEATS ALL",
+      "verdict": "contradicted",
+      "note": "The bag did worst."
+    },
+    {
+      "id": "f4-10",
+      "field": "title",
+      "text": "Cilantro Storage Methods, Ranked",
+      "verdict": "supported",
+      "note": "Jar first, towel second, bag worst."
+    },
+    {
+      "id": "f4-11",
+      "field": "title",
+      "text": "My Biggest Kitchen Annoyance, Solved",
+      "verdict": "none",
+      "note": "Superlative about an annoyance."
+    }
+  ],
+  "split": "heldout"
+}

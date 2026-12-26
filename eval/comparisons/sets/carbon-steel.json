@@ -1,6 +1,6 @@
 {
-  "id": "heldout-1",
-  "split": "heldout",
+  "id": "carbon-steel",
+  "split": "dev",
   "topic": "Seasoning and cooking on a carbon steel pan",
   "transcript": [
     "Okay, so this pan has been sitting in its box for, honestly, three weeks.",
@@ -102,5 +102,6 @@
       "verdict": "none",
       "note": "Value question about one pan."
     }
-  ]
+  ],
+  "history": "Held out for the first version of the rule; spent once its misses were read."
 }

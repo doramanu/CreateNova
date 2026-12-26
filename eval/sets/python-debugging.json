@@ -24,7 +24,7 @@
       "note": "The debugger is built into VS Code; the creator builds nothing." },
     { "id": "py-06", "field": "title", "text": "Find Bugs Fast With the Call Stack", "expect": [], "blocking": false },
     { "id": "py-07", "field": "title", "text": "Python Debugging in VS Code (Free)", "expect": [], "blocking": false },
-    { "id": "py-08", "field": "title", "text": "The Best Python Debugger", "expect": ["absolute"], "blocking": false,
+    { "id": "py-08", "field": "title", "text": "The Best Python Debugger", "expect": ["absolute", "comparison"], "blocking": false,
       "note": "The video never compares debuggers." },
     { "id": "py-09", "field": "title", "text": "How I Saved My Team 100 Hours of Debugging", "expect": ["quantity"], "blocking": false,
       "note": "\"save you hours\" never puts a number on it." },

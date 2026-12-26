@@ -1,0 +1,106 @@
+{
+  "id": "fresh-window-drafts",
+  "topic": "Insulating a cold window",
+  "transcript": [
+    "Hi, welcome back to the coldest room in my house. This is my office. Feel sorry for me.",
+    "I've got two identical windows on the same wall, which is perfect for an experiment.",
+    "Left window gets the shrink film kit, the one with the double-sided tape and the hair dryer.",
+    "Right window gets bubble wrap, stuck on with a mist of water. Very glamorous.",
+    "The film kit was fourteen dollars. The bubble wrap was about six.",
+    "Film took me twenty-five minutes, mostly swearing at the tape.",
+    "Bubble wrap took five. Honestly maybe four.",
+    "Then I put a thermometer on the inside surface of each one, same height.",
+    "Outside was minus three both nights I checked.",
+    "Before anything, the bare glass read six degrees on both.",
+    "With bubble wrap, the inner surface read eleven.",
+    "With the film, it read fourteen. That's a real difference, I did not expect that much.",
+    "Second night, basically the same numbers, within half a degree.",
+    "The catch is the view. Bubble wrap turns your window into a shower door.",
+    "Film, you can barely tell it's there once you dryer the wrinkles out.",
+    "Cat tried to investigate the film. We had a conversation.",
+    "So if you ask me, the film wins. Warmer and I can still see the bins outside.",
+    "Bubble wrap is fine for a window you don't look through, like a garage.",
+    "I haven't tried heavy curtains, so no opinion there, maybe another video.",
+    "And take the tape off gently in spring or you'll take the paint with it."
+  ],
+  "cases": [
+    {
+      "id": "f3-01",
+      "field": "title",
+      "text": "Window Film vs Bubble Wrap: Which Is Warmer?",
+      "verdict": "supported",
+      "note": "Both measured side by side, film wins."
+    },
+    {
+      "id": "f3-02",
+      "field": "title",
+      "text": "Bubble Wrap Beats Window Film (Seriously)",
+      "verdict": "contradicted",
+      "note": "Film is picked."
+    },
+    {
+      "id": "f3-03",
+      "field": "title",
+      "text": "My Coldest Room Needed Help",
+      "verdict": "none",
+      "note": "Superlative about a room."
+    },
+    {
+      "id": "f3-04",
+      "field": "thumbnail",
+      "text": "FILM WINS",
+      "verdict": "supported",
+      "note": ""
+    },
+    {
+      "id": "f3-05",
+      "field": "title",
+      "text": "Curtains vs Window Film: The Winner Surprised Me",
+      "verdict": "contradicted",
+      "note": "Says curtains were not tried."
+    },
+    {
+      "id": "f3-06",
+      "field": "thumbnail",
+      "text": "6° → 14°",
+      "verdict": "none",
+      "note": "Before and after figure, no comparison of alternatives claimed."
+    },
+    {
+      "id": "f3-07",
+      "field": "title",
+      "text": "I Tested Two Cheap Window Insulators So You Can Pick",
+      "verdict": "supported",
+      "note": ""
+    },
+    {
+      "id": "f3-08",
+      "field": "title",
+      "text": "How to Put Up Shrink Film Without Wrinkles",
+      "verdict": "none",
+      "note": ""
+    },
+    {
+      "id": "f3-09",
+      "field": "thumbnail",
+      "text": "BUBBLE WRAP WINS",
+      "verdict": "contradicted",
+      "note": "Film wins."
+    },
+    {
+      "id": "f3-10",
+      "field": "title",
+      "text": "The Warmest of the Two: A $14 Kit or $6 Bubble Wrap",
+      "verdict": "supported",
+      "note": ""
+    },
+    {
+      "id": "f3-11",
+      "field": "title",
+      "text": "Do Your Best to Beat the Winter Draft",
+      "verdict": "none",
+      "note": "Not a comparison."
+    }
+  ],
+  "split": "heldout"
+}
