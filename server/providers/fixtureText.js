@@ -5,13 +5,15 @@
 import { tokenize, stem, parseNumber, isContentToken, looksPlural, titleCase, STOPWORDS } from '../../shared/text.js';
 import { indexTranscript, rankEvidence, quantitiesFor, pricesInText, withoutPrices } from '../../shared/claims.js';
 import { findComparison } from '../../shared/comparisons.js';
+import { ownWordsCopy } from './ownWords.js';
 import { ProviderError } from '../lib/errors.js';
 import { summarizePatterns, analyzeTitle, PATTERN_LABEL } from '../../shared/patterns.js';
 
 // Words that make poor topics on their own: verbs and fillers a transcript uses for everything.
 const WEAK_TOPIC = new Set(['make', 'made', 'want', 'need', 'take', 'takes', 'use', 'try', 'know', 'show', 'today', 'video',
   'thing', 'anything', 'something', 'everything', 'probably', 'still', 'start', 'pick', 'grab', 'leave', 'let', 'put',
-  'change', 'changes', 'fix', 'fixes', 'help', 'works', 'work']);
+  'change', 'changes', 'fix', 'fixes', 'help', 'works', 'work', 'cost', 'costs', 'look', 'looking', 'using', 'used', 'nope', 'wow',
+  'coming', 'back']);
 
 const topicWord = (t) => isContentToken(t) && !WEAK_TOPIC.has(t) && !NOT_A_THING.has(stem(t)) && t.length > 2;
 
@@ -26,7 +28,7 @@ function inferTopic(segments) {
       toks.forEach((t, i) => {
         if (!topicWord(t)) return;
         words.set(stem(t), { word: t, n: (words.get(stem(t))?.n || 0) + 1 });
-        if (i + 1 < toks.length && topicWord(toks[i + 1])) {
+        if (i + 1 < toks.length && topicWord(toks[i + 1]) && stem(t) !== stem(toks[i + 1])) {
           const key = `${t} ${toks[i + 1]}`;
           pairs.set(key, (pairs.get(key) || 0) + 1);
         }
@@ -148,6 +150,13 @@ function applyLessons(copy, lessons, analysis, angle, variation) {
   return { ...copy, title, rationale };
 }
 
+/** The same credits for copy made of the creator's own words, which no reference or lesson may reword. */
+function creditSources(copy, references, lessons, angle) {
+  const untouched = { topic: '', title: copy.title };
+  const shaped = applyReferenceStyle(copy, references, untouched, angle, 1); // take 1: the first take is the one that may turn into a question
+  return { ...applyLessons(shaped, lessons, untouched, angle, 1), title: copy.title };
+}
+
 export function createFixtureTextProvider({ failSlots = [] } = {}) {
   return {
     name: 'fixture',
@@ -156,6 +165,15 @@ export function createFixtureTextProvider({ failSlots = [] } = {}) {
         throw new ProviderError(`Fixture provider was told to fail option ${slot + 1} (FIXTURE_FAIL_SLOTS).`, { code: 'fixture_failure' });
       }
       if (!segments.length) throw new ProviderError('Add a transcript before generating.', { code: 'no_transcript' });
+      if (project.format === 'vlog') {
+        const { scene, ...own } = ownWordsCopy({ project, segments, angle, variation });
+        const copy = creditSources(own, references, lessons, angle);
+        return {
+          ...copy,
+          evidenceSegmentIds: rankEvidence(copy.title, indexTranscript(segments)).map((e) => e.segmentId),
+          imagePrompt: `${scene}, ${angle.label.toLowerCase()} mood, cinematic lighting, empty space for text, no lettering`
+        };
+      }
       const analysis = analyzeTranscript(segments, project);
       const options = TEMPLATES[angle.key];
       const shaped = applyReferenceStyle(options[variation % options.length](analysis), references, analysis, angle, variation);
