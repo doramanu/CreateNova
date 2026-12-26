@@ -710,7 +710,7 @@ function checkAbsolutes(text, field, index, flags) {
         if (scope && !uses.some(({ x, i }) => x.stems.slice(i + 1, i + 4).includes(scope))) {
           const said = uses[0].x.tokens.slice(uses[0].i, uses[0].i + 3).join(' ');
           flags.push(flag('warning', 'absolute-claim', field, word,
-            `The video says "${said}", which is not a claim about every ${scope}.`, { evidence: hits.slice(0, 3) }));
+            `The video says "${said}", which is not a claim about every ${asWritten(text, [scope])[0]}.`, { evidence: hits.slice(0, 3) }));
           continue;
         }
       }
@@ -781,6 +781,12 @@ export function coverage(text, index) {
   return { found, missing, ratio: counted ? found.length / counted : 1 };
 }
 
+/** Stems as the copy writes them, for messages people read: "templ" is shown as "temples". */
+function asWritten(text, stems) {
+  const tokens = tokenize(text);
+  return stems.map((st) => tokens.find((t) => stem(t) === st) || st);
+}
+
 function checkComparisons(text, field, index, flags) {
   const found = findComparison(text, field, index, { prices: pricesIn(index) });
   if (!found) return;
@@ -809,12 +815,13 @@ export function checkCopy(text, index, field = 'title', { fixes = true } = {}) {
     flags.push(flag('error', 'off-topic-set-aside', field, setAside.join(', '),
       `The video sets this aside: "${where.text.trim()}"`, { evidence: [where.id] }));
   }
+  const missing = asWritten(text, cov.missing).join(', ');
   if (cov.missing.length && cov.ratio < 0.5) {
     flags.push(flag('warning', 'off-transcript', field, cov.missing.join(', '),
-      `Most key words here (${cov.missing.join(', ')}) never come up in the video.`));
+      `Most key words here (${missing}) never come up in the video.`));
   } else if (cov.missing.length) {
     flags.push(flag('info', 'off-transcript', field, cov.missing.join(', '),
-      `Not mentioned in the video: ${cov.missing.join(', ')}.`));
+      `Not mentioned in the video: ${missing}.`));
   }
   settleUnheard(index, flags);
   if (fixes) verifyFixes(text, index, field, flags);
